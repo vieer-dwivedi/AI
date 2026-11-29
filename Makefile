@@ -1,4 +1,4 @@
-.PHONY: setup seed run test eval eval-cases eval-safety lint clean
+.PHONY: setup seed run stop docker-seed test eval eval-cases eval-safety lint clean
 
 # Provider extra: make setup EXTRA=openai (default: anthropic)
 EXTRA ?= anthropic
@@ -10,8 +10,16 @@ seed:
 	uv run python data/seed.py
 	uv run python -m ingest.contracts
 
+# Docker: seed the mounted ./data volume once (no local uv needed), then start api + carrier + console.
+# Provider: set LLM_EXTRA=google (or openai, ollama) in .env, or run: docker compose build --build-arg LLM_EXTRA=google
+docker-seed:
+	docker compose run --rm --no-deps api sh -c "python data/seed.py && python -m ingest.contracts"
+
 run:
 	docker compose up --build
+
+stop:
+	docker compose down
 
 test:
 	uv run pytest

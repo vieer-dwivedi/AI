@@ -3,9 +3,10 @@
 .env
 .env.*
 !.env.example
-__pycache__/
-*.pyc
+**/__pycache__/
+**/*.pyc
 data/*.db
+data/*.db-journal
 data/chroma/
 traces/
 evals/reports/

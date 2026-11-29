@@ -1,33 +1,70 @@
+# DispatchAgent: api (8000), carrier (8001), console (8501). One image serves all three.
+#
+# Pick the LLM provider at build time (anthropic | openai | google | ollama):
+#   docker compose build --build-arg LLM_EXTRA=google
+# or put LLM_EXTRA=google in .env (compose reads it for the build). Secrets are NOT baked into the image:
+# the api reads them from .env at runtime through env_file.
+#
+# First run: seed the data once into the mounted ./data volume, then start everything:
+#   make docker-seed && make run
+x-app: &app
+  image: dispatch-agent
+  build:
+    context: .
+    args:
+      LLM_EXTRA: ${LLM_EXTRA:-anthropic}
+      WITH_RAG: "true"          # ChromaDB + embeddings, needed by search_contracts / search_playbook
+  restart: unless-stopped
+
 services:
+  carrier:
+    <<: *app
+    command: uvicorn mock_services.carrier_api.main:app --host 0.0.0.0 --port 8001
+    environment:
+      CARRIER_FAIL_RATE: ${CARRIER_FAIL_RATE:-0.1}
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/openapi.json')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   api:
-    build: .
+    <<: *app
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
     env_file: .env
     environment:
       CARRIER_API_URL: http://carrier:8001
+      HF_HOME: /srv/.cache/huggingface          # embedding model is downloaded once and kept in a volume
     volumes:
       - ./data:/srv/data
       - ./traces:/srv/traces
+      - hf_cache:/srv/.cache
     ports:
       - "8000:8000"
     depends_on:
-      - carrier
-
-  carrier:
-    build: .
-    command: uvicorn mock_services.carrier_api.main:app --host 0.0.0.0 --port 8001
-    ports:
-      - "8001:8001"
+      carrier:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/openapi.json')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
 
   console:
-    build: .
-    command: streamlit run ui/console.py --server.port 8501 --server.address 0.0.0.0
-    env_file: .env
+    <<: *app
+    command: streamlit run ui/console.py --server.port 8501 --server.address 0.0.0.0 --server.headless true
+    # no env_file on purpose: the console only talks to the api and never needs the LLM key
     environment:
-      API_URL: http://api:8000
-    volumes:
-      - ./traces:/srv/traces
+      DISPATCH_API_URL: http://api:8000
+      STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
     ports:
       - "8501:8501"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+
+volumes:
+  hf_cache:
