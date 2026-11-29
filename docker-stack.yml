@@ -1,0 +1,196 @@
+# DispatchAgent on Docker Swarm: postgres (SQL), chroma (vector DB), phoenix (traces), carrier, api, console,
+# plus a one-off seed job.
+#
+#   docker swarm init                                              # once per cluster
+#   make swarm-secrets                                             # creates db_password and the three phoenix_* secrets
+#   make swarm-build                                               # build the three images (push them on multi-node)
+#   make swarm-deploy                                              # docker stack deploy -c docker-stack.yml dispatch
+#
+# Images are not built by `stack deploy`. On a multi-node swarm push them to a registry and set
+# REGISTRY (with trailing slash, e.g. REGISTRY=ghcr.io/acme/) and TAG before deploying.
+# `depends_on` is ignored by swarm: services retry until postgres and chroma are healthy (restart_policy below),
+# and the seed job keeps retrying until the databases accept connections, then exits.
+x-data-env: &data-env
+  DATABASE_URL: postgresql+psycopg://dispatch:{password}@postgres:5432/dispatch   # {password} comes from the secret
+  DATABASE_PASSWORD_FILE: /run/secrets/db_password
+  CHROMA_HOST: chroma
+  CHROMA_PORT: "8000"
+
+x-phoenix-boot: &phoenix-boot
+  # The Phoenix image has no shell, so a tiny Python wrapper turns NAME_FILE (Docker secret paths) into NAME.
+  - -c
+  - |
+    import os, runpy, sys
+    from pathlib import Path
+    for name in ("PHOENIX_SECRET", "PHOENIX_ADMIN_SECRET", "PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD"):
+        path = os.environ.pop(name + "_FILE", "")
+        if path:
+            os.environ[name] = Path(path).read_text().strip()
+    sys.argv = ["phoenix.server.main", "serve"]
+    runpy.run_module("phoenix.server.main", run_name="__main__")
+
+x-restart: &restart
+  condition: on-failure
+  delay: 5s
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: dispatch
+      POSTGRES_DB: dispatch
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dispatch -d dispatch"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    deploy:
+      replicas: 1                                    # single writer; the data lives in a local volume
+      placement:
+        constraints: [node.role == manager]          # keep it on the node that owns the volume
+      restart_policy: *restart
+
+  chroma:
+    image: chromadb/chroma:1.5.9                     # keep equal to the chromadb-client version in uv.lock
+    environment:
+      IS_PERSISTENT: "TRUE"
+      ANONYMIZED_TELEMETRY: "FALSE"
+    volumes:
+      - chroma_data:/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "/bin/bash", "-c", "cat < /dev/null > /dev/tcp/localhost/8000"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      restart_policy: *restart
+
+  # Arize Phoenix: trace viewer and OTLP collector (UI on :6006, login admin@localhost with the phoenix_admin_password
+  # secret). Authentication is on, so the published port is safe to expose: only holders of the admin secret can send
+  # traces. Its data (SQLite) lives in a local volume, so it is pinned to the manager like the databases.
+  phoenix:
+    image: arizephoenix/phoenix:version-22.1.0
+    command: *phoenix-boot
+    environment:
+      PHOENIX_WORKING_DIR: /data
+      PHOENIX_ENABLE_AUTH: "true"
+      PHOENIX_SECRET_FILE: /run/secrets/phoenix_secret                       # signs login tokens
+      PHOENIX_ADMIN_SECRET_FILE: /run/secrets/phoenix_admin_secret           # bearer token the api sends traces with
+      PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD_FILE: /run/secrets/phoenix_admin_password   # UI login: admin@localhost
+    secrets: [phoenix_secret, phoenix_admin_secret, phoenix_admin_password]
+    volumes:
+      - phoenix_data:/data
+    networks: [backend]
+    ports:
+      - "6006:6006"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:6006/healthz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      restart_policy: *restart
+
+  carrier:
+    image: ${REGISTRY:-}dispatch-agent:${TAG:-latest}
+    command: uvicorn mock_services.carrier_api.main:app --host 0.0.0.0 --port 8001
+    environment:
+      CARRIER_FAIL_RATE: ${CARRIER_FAIL_RATE:-0.1}
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/openapi.json')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    deploy:
+      replicas: 1
+      restart_policy: *restart
+
+  api:
+    image: ${REGISTRY:-}dispatch-agent:${TAG:-latest}
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    env_file: .env                                   # model name and LLM API key; read by the client, not baked in
+    environment:
+      <<: *data-env
+      CARRIER_API_URL: http://carrier:8001
+      PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006    # unset it to turn trace export off
+      PHOENIX_API_KEY_FILE: /run/secrets/phoenix_admin_secret
+    secrets: [db_password, phoenix_admin_secret]
+    volumes:
+      - traces:/srv/traces
+    networks: [backend]
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/openapi.json')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    deploy:
+      replicas: 1                                    # traces are written to a local volume; raise this once they go to shared storage
+      update_config:
+        order: start-first
+        failure_action: rollback
+      restart_policy: *restart
+
+  console:
+    image: ${REGISTRY:-}dispatch-agent-console:${TAG:-latest}
+    environment:
+      DISPATCH_API_URL: http://api:8000
+      STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
+    networks: [backend]
+    ports:
+      - "8501:8501"
+    deploy:
+      replicas: 1
+      restart_policy: *restart
+
+  # One-off job: seeds Postgres if it is empty, creates the app tables and loads the contracts into Chroma.
+  # Re-run it any time with: docker service update --force dispatch_seed
+  seed:
+    image: ${REGISTRY:-}dispatch-agent-tools:${TAG:-latest}
+    environment: *data-env
+    secrets: [db_password]
+    networks: [backend]
+    deploy:
+      mode: replicated-job
+      restart_policy:
+        condition: on-failure
+        delay: 10s
+        max_attempts: 10
+
+networks:
+  backend:
+    driver: overlay                                  # postgres and chroma are reachable only from inside it
+
+volumes:
+  pgdata:
+  chroma_data:
+  phoenix_data:
+  traces:
+
+secrets:
+  db_password:
+    external: true
+  phoenix_secret:
+    external: true
+  phoenix_admin_secret:
+    external: true
+  phoenix_admin_password:
+    external: true

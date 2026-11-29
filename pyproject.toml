@@ -5,11 +5,9 @@ description = "Forward Deployed Engineering demo: agentic AI for shipment except
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-  # LLM layer (provider-agnostic via init_chat_model)
   "langchain",
   "langchain-core",
   "python-dotenv",
-  # Tooling and services
   "mcp<2",
   "fastapi",
   "uvicorn",
@@ -17,12 +15,19 @@ dependencies = [
   "pydantic-settings",
   "sqlalchemy",
   "httpx",
-  "reportlab",
-  "streamlit",
+  "psycopg[binary]>=3.2",          # Postgres driver (DATABASE_URL=postgresql+psycopg://...)
   "simpleeval",
   "pyyaml",
   "opentelemetry-api",
   "opentelemetry-sdk",
+  # Traces to Arize Phoenix: OTLP over HTTP plus automatic LangChain spans (prompts, tokens, tool calls)
+  "opentelemetry-exporter-otlp-proto-http",
+  "openinference-instrumentation-langchain",
+  # Vector DB: the Chroma server runs in its own container, so only the thin HTTP client is installed here.
+  # onnxruntime runs the embedding model on CPU (replaces sentence-transformers and its ~2 GB of torch).
+  "chromadb-client",
+  "onnxruntime",
+  "tokenizers",
 ]
 
 [project.optional-dependencies]
@@ -31,8 +36,10 @@ anthropic = ["langchain-anthropic"]
 openai = ["langchain-openai"]
 google = ["langchain-google-genai"]
 ollama = ["langchain-ollama"]
-# Contract RAG (Step 6) pulls in large packages, so it is opt-in:  uv sync --extra rag
-rag = ["chromadb", "sentence-transformers", "pdfplumber"]
+# Ops console (Streamlit), only needed by the console service:  uv sync --extra console
+console = ["streamlit"]
+# Seeding and contract ingestion (PDF generation and parsing), a one-off job:  uv sync --extra tools
+tools = ["reportlab", "pdfplumber"]
 
 [dependency-groups]
 dev = ["pytest", "ruff"]

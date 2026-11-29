@@ -7,26 +7,34 @@ import uuid
 from datetime import datetime, timezone
 
 from langchain_core.messages import messages_from_dict, messages_to_dict
-from sqlalchemy import create_engine, text
+from sqlalchemy import inspect, text
 
 from app.agent.policy import load_policy
-from app.config import settings
+from app.db import AUTO_PK, make_engine
 
-_engine = create_engine(settings.database_url)
+_engine = make_engine()
 
 SCHEMA = [
-    "CREATE TABLE IF NOT EXISTS cases (id TEXT PRIMARY KEY, order_id INTEGER, status TEXT, state_json TEXT)",
-    "CREATE TABLE IF NOT EXISTS approvals (id INTEGER PRIMARY KEY AUTOINCREMENT, case_id TEXT, tool_name TEXT, "
-    "args_json TEXT, status TEXT, comment TEXT)",
-    "CREATE TABLE IF NOT EXISTS tool_call_log (id INTEGER PRIMARY KEY AUTOINCREMENT, case_id TEXT, tool_name TEXT, "
-    "args_json TEXT, result_json TEXT, ts TEXT)",
+    ("CREATE TABLE IF NOT EXISTS cases (id TEXT PRIMARY KEY, order_id INTEGER, status TEXT, state_json TEXT, "
+     "created_at TEXT)"),
+    (f"CREATE TABLE IF NOT EXISTS approvals (id {AUTO_PK}, case_id TEXT, tool_name TEXT, "
+     "args_json TEXT, status TEXT, comment TEXT)"),
+    (f"CREATE TABLE IF NOT EXISTS tool_call_log (id {AUTO_PK}, case_id TEXT, tool_name TEXT, "
+     "args_json TEXT, result_json TEXT, ts TEXT)"),
 ]
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 def _init() -> None:
     with _engine.begin() as conn:
         for stmt in SCHEMA:
             conn.execute(text(stmt))
+        # databases seeded before `created_at` existed (it replaces SQLite's rowid for newest-first ordering)
+        if "created_at" not in {c["name"] for c in inspect(conn).get_columns("cases")}:
+            conn.execute(text("ALTER TABLE cases ADD COLUMN created_at TEXT"))
 
 
 def _rows(sql: str, **params) -> list[dict]:
@@ -44,9 +52,11 @@ def create_case(case_id: str, email: dict) -> None:
     _init()
     with _engine.begin() as conn:
         conn.execute(text("DELETE FROM approvals WHERE case_id = :c"), {"c": case_id})
-        conn.execute(text("INSERT OR REPLACE INTO cases (id, order_id, status, state_json) "
-                          "VALUES (:c, NULL, 'running', :s)"),
-                     {"c": case_id, "s": json.dumps({"email": email}, default=str)})
+        conn.execute(text("INSERT INTO cases (id, order_id, status, state_json, created_at) "
+                          "VALUES (:c, NULL, 'running', :s, :t) "
+                          "ON CONFLICT (id) DO UPDATE SET order_id = NULL, status = 'running', "
+                          "state_json = EXCLUDED.state_json, created_at = EXCLUDED.created_at"),
+                     {"c": case_id, "s": json.dumps({"email": email}, default=str), "t": _now()})
 
 
 def _load_state(case_id: str) -> dict:
@@ -145,7 +155,8 @@ def get_case(case_id: str) -> dict | None:
 def list_cases() -> list[dict]:
     """Inbox view: one compact row per case, newest first."""
     out = []
-    for r in _rows("SELECT id, order_id, status, state_json FROM cases ORDER BY rowid DESC"):
+    for r in _rows("SELECT id, order_id, status, state_json FROM cases "
+                   "ORDER BY COALESCE(created_at, '') DESC, id DESC"):
         state = json.loads(r["state_json"] or "{}")
         plan = state.get("plan") or {}
         out.append({"case_id": r["id"], "order_id": r["order_id"], "status": r["status"],
@@ -194,4 +205,4 @@ def log_tool_call(case_id: str, tool: str, args: dict, result) -> None:
         conn.execute(text("INSERT INTO tool_call_log (case_id, tool_name, args_json, result_json, ts) "
                           "VALUES (:c, :t, :a, :r, :ts)"),
                      {"c": case_id, "t": tool, "a": json.dumps(args, default=str),
-                      "r": json.dumps(result, default=str), "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+                      "r": json.dumps(result, default=str), "ts": _now()})

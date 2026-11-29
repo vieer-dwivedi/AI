@@ -3,12 +3,16 @@
 .env
 .env.*
 !.env.example
+secrets/
 **/__pycache__/
 **/*.pyc
 data/*.db
 data/*.db-journal
 data/chroma/
 traces/
-evals/reports/
+evals/
+tests/
+docs/
+steps.md
 .pytest_cache/
 .ruff_cache/

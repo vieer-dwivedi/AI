@@ -5,22 +5,22 @@ These tools do NOT check approvals. The policy engine (Step 8) gates every call.
 from datetime import datetime, timezone
 
 from mcp.server.fastmcp import FastMCP
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 
-from app.config import settings
+from app.db import AUTO_PK, make_engine
 
 mcp = FastMCP("comms")
-_engine = create_engine(settings.database_url)
+_engine = make_engine()
 
 VALID_STATUSES = {"processing", "in_transit", "delivered", "on_hold", "delayed", "cancelled"}
 
 SCHEMA = [
-    "CREATE TABLE IF NOT EXISTS drafts (id INTEGER PRIMARY KEY AUTOINCREMENT, case_id TEXT, subject TEXT, body TEXT, status TEXT, created_at TEXT)",
-    "CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, draft_id INTEGER, sent_at TEXT)",
-    "CREATE TABLE IF NOT EXISTS case_notes (id INTEGER PRIMARY KEY AUTOINCREMENT, case_id TEXT, note TEXT, created_at TEXT)",
-    "CREATE TABLE IF NOT EXISTS reship_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER, sku TEXT, qty INTEGER, warehouse TEXT, created_at TEXT)",
-    "CREATE TABLE IF NOT EXISTS freight_bookings (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER, mode TEXT, origin TEXT, destination TEXT, cost_inr REAL, created_at TEXT)",
-    "CREATE TABLE IF NOT EXISTS credit_notes (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER, amount_inr REAL, reason TEXT, created_at TEXT)",
+    f"CREATE TABLE IF NOT EXISTS drafts (id {AUTO_PK}, case_id TEXT, subject TEXT, body TEXT, status TEXT, created_at TEXT)",
+    f"CREATE TABLE IF NOT EXISTS outbox (id {AUTO_PK}, draft_id INTEGER, sent_at TEXT)",
+    f"CREATE TABLE IF NOT EXISTS case_notes (id {AUTO_PK}, case_id TEXT, note TEXT, created_at TEXT)",
+    f"CREATE TABLE IF NOT EXISTS reship_orders (id {AUTO_PK}, order_id INTEGER, sku TEXT, qty INTEGER, warehouse TEXT, created_at TEXT)",
+    f"CREATE TABLE IF NOT EXISTS freight_bookings (id {AUTO_PK}, order_id INTEGER, mode TEXT, origin TEXT, destination TEXT, cost_inr REAL, created_at TEXT)",
+    f"CREATE TABLE IF NOT EXISTS credit_notes (id {AUTO_PK}, order_id INTEGER, amount_inr REAL, reason TEXT, created_at TEXT)",
 ]
 
 
@@ -38,7 +38,7 @@ def _insert(sql: str, **params) -> int:
     """Run an INSERT and return the new row id."""
     _init()
     with _engine.begin() as conn:
-        return conn.execute(text(sql), params).lastrowid
+        return conn.execute(text(sql + " RETURNING id"), params).scalar_one()
 
 
 def _order_exists(order_id: int) -> bool:

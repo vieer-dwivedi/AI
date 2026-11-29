@@ -1,22 +1,99 @@
-# DispatchAgent: api (8000), carrier (8001), console (8501). One image serves all three.
+# DispatchAgent for local Docker: postgres (SQL), chroma (vector DB), phoenix (traces UI, 6006), carrier (8001),
+# api (8000), console (8501).
+# The api, carrier and seed job use slim images built from the multistage Dockerfile.
 #
 # Pick the LLM provider at build time (anthropic | openai | google | ollama):
 #   docker compose build --build-arg LLM_EXTRA=google
-# or put LLM_EXTRA=google in .env (compose reads it for the build). Secrets are NOT baked into the image:
-# the api reads them from .env at runtime through env_file.
+# or put LLM_EXTRA=google in .env (compose reads it for the build). The model API key stays in .env and is read
+# by the api at runtime; the database password is a Docker secret (make secrets creates it).
 #
-# First run: seed the data once into the mounted ./data volume, then start everything:
+# First run: seed Postgres and load the contracts into Chroma once, then start everything:
 #   make docker-seed && make run
 x-app: &app
   image: dispatch-agent
   build:
     context: .
+    target: runtime
     args:
       LLM_EXTRA: ${LLM_EXTRA:-anthropic}
-      WITH_RAG: "true"          # ChromaDB + embeddings, needed by search_contracts / search_playbook
   restart: unless-stopped
 
+x-data-env: &data-env
+  DATABASE_URL: postgresql+psycopg://dispatch:{password}@postgres:5432/dispatch   # {password} comes from the secret
+  DATABASE_PASSWORD_FILE: /run/secrets/db_password
+  CHROMA_HOST: chroma
+  CHROMA_PORT: "8000"
+
+x-phoenix-boot: &phoenix-boot
+  # The Phoenix image has no shell, so a tiny Python wrapper turns NAME_FILE (Docker secret paths) into NAME.
+  - -c
+  - |
+    import os, runpy, sys
+    from pathlib import Path
+    for name in ("PHOENIX_SECRET", "PHOENIX_ADMIN_SECRET", "PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD"):
+        path = os.environ.pop(name + "_FILE", "")
+        if path:
+            os.environ[name] = Path(path).read_text().strip()
+    sys.argv = ["phoenix.server.main", "serve"]
+    runpy.run_module("phoenix.server.main", run_name="__main__")
+
 services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: dispatch
+      POSTGRES_DB: dispatch
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dispatch -d dispatch"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  chroma:
+    image: chromadb/chroma:1.5.9              # keep equal to the chromadb-client version in uv.lock
+    restart: unless-stopped
+    environment:
+      IS_PERSISTENT: "TRUE"
+      ANONYMIZED_TELEMETRY: "FALSE"
+    volumes:
+      - chroma_data:/data
+    ports:
+      - "127.0.0.1:8002:8000"                 # local tools (make seed, evals) reach the vector DB here
+    healthcheck:
+      test: ["CMD", "/bin/bash", "-c", "cat < /dev/null > /dev/tcp/localhost/8000"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Arize Phoenix: trace viewer and OTLP collector. UI: http://localhost:6006 (login admin@localhost, password in
+  # secrets/phoenix_admin_password.txt). Authentication is on, so only callers holding the admin secret can send traces.
+  phoenix:
+    image: arizephoenix/phoenix:version-22.1.0
+    restart: unless-stopped
+    command: *phoenix-boot
+    environment:
+      PHOENIX_WORKING_DIR: /data
+      PHOENIX_ENABLE_AUTH: "true"
+      PHOENIX_SECRET_FILE: /run/secrets/phoenix_secret                       # signs login tokens
+      PHOENIX_ADMIN_SECRET_FILE: /run/secrets/phoenix_admin_secret           # bearer token the api sends traces with
+      PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD_FILE: /run/secrets/phoenix_admin_password   # UI login: admin@localhost
+    secrets: [phoenix_secret, phoenix_admin_secret, phoenix_admin_password]
+    volumes:
+      - phoenix_data:/data
+    ports:
+      - "127.0.0.1:6006:6006"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:6006/healthz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+
   carrier:
     <<: *app
     command: uvicorn mock_services.carrier_api.main:app --host 0.0.0.0 --port 8001
@@ -35,15 +112,20 @@ services:
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
     env_file: .env
     environment:
+      <<: *data-env
       CARRIER_API_URL: http://carrier:8001
-      HF_HOME: /srv/.cache/huggingface          # embedding model is downloaded once and kept in a volume
+      PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006        # unset it to turn trace export off
+      PHOENIX_API_KEY_FILE: /run/secrets/phoenix_admin_secret
+    secrets: [db_password, phoenix_admin_secret]
     volumes:
-      - ./data:/srv/data
-      - ./traces:/srv/traces
-      - hf_cache:/srv/.cache
+      - traces:/srv/traces
     ports:
       - "8000:8000"
     depends_on:
+      postgres:
+        condition: service_healthy
+      chroma:
+        condition: service_healthy
       carrier:
         condition: service_healthy
     healthcheck:
@@ -54,8 +136,11 @@ services:
       start_period: 20s
 
   console:
-    <<: *app
-    command: streamlit run ui/console.py --server.port 8501 --server.address 0.0.0.0 --server.headless true
+    image: dispatch-agent-console
+    build:
+      context: .
+      target: console
+    restart: unless-stopped
     # no env_file on purpose: the console only talks to the api and never needs the LLM key
     environment:
       DISPATCH_API_URL: http://api:8000
@@ -66,5 +151,35 @@ services:
       api:
         condition: service_healthy
 
+  # One-off job (docker compose --profile tools run --rm seed): seeds Postgres if empty, loads contracts into Chroma.
+  seed:
+    image: dispatch-agent-tools
+    build:
+      context: .
+      target: tools
+      args:
+        LLM_EXTRA: ${LLM_EXTRA:-anthropic}
+    profiles: [tools]
+    environment: *data-env
+    secrets: [db_password]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      chroma:
+        condition: service_healthy
+
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt
+  phoenix_secret:
+    file: ./secrets/phoenix_secret.txt
+  phoenix_admin_secret:
+    file: ./secrets/phoenix_admin_secret.txt
+  phoenix_admin_password:
+    file: ./secrets/phoenix_admin_password.txt
+
 volumes:
-  hf_cache:
+  pgdata:
+  chroma_data:
+  phoenix_data:
+  traces:

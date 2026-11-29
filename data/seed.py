@@ -2,15 +2,18 @@
 
 Build guide: steps.md, Step 2.
 """
+import argparse
 import json
 import random
+import sys
 from datetime import date, timedelta
 from pathlib import Path
 
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 from sqlalchemy import (Column, Date, Float, Integer, MetaData, String, Table,
-                        Text, create_engine, delete, insert, update)
+                        Text, create_engine, delete, func, inspect, insert, select, text, update)
+from sqlalchemy.engine import make_url
 
 random.seed(42)
 ROOT = Path(__file__).parent
@@ -38,7 +41,7 @@ contracts = Table("contracts", meta, Column("id", String, primary_key=True), Col
                   Column("grace_days", Integer), Column("pct_per_day", Float), Column("cap_pct", Float),
                   Column("pdf_path", String))
 cases = Table("cases", meta, Column("id", String, primary_key=True), Column("order_id", Integer),
-              Column("status", String), Column("state_json", Text))
+              Column("status", String), Column("state_json", Text), Column("created_at", String))
 approvals = Table("approvals", meta, Column("id", Integer, primary_key=True), Column("case_id", String),
                   Column("tool_name", String), Column("args_json", Text), Column("status", String),
                   Column("comment", Text))
@@ -77,14 +80,34 @@ def save_email(name, **fields):
     (EMAILS / f"{name}.json").write_text(json.dumps(fields, indent=2))
 
 
-def main():
-    DB.unlink(missing_ok=True)
+def _already_seeded(eng) -> bool:
+    if not inspect(eng).has_table("customers"):
+        return False
+    with eng.connect() as conn:
+        return conn.execute(select(func.count()).select_from(customers)).scalar_one() > 0
+
+
+def main(url: str | None = None, if_empty: bool = False):
+    """Seed the database at `url` (default: the SQLite file DB). With if_empty, leave a seeded database alone."""
+    url = url or f"sqlite:///{DB}"
+    sqlite = url.startswith("sqlite")
+    eng = create_engine(url)
+    if if_empty and _already_seeded(eng):
+        print("Database already seeded, nothing to do")
+        return
+    if sqlite:
+        eng.dispose()
+        Path(make_url(url).database).unlink(missing_ok=True)
+    else:                                    # a dedicated database: wipe it like deleting the SQLite file
+        with eng.begin() as conn:
+            conn.execute(text("DROP SCHEMA public CASCADE"))
+            conn.execute(text("CREATE SCHEMA public"))
     for d in (CONTRACTS, EMAILS):
         d.mkdir(parents=True, exist_ok=True)
         for f in d.glob("*"):
             if f.name != ".gitkeep":
                 f.unlink()
-    eng = create_engine(f"sqlite:///{DB}")
+    eng = create_engine(url)
     meta.create_all(eng)
 
     cust_rows, con_rows = [], []
@@ -176,8 +199,13 @@ def main():
         body = tpl.format(o=oid, d=random.randint(1, 8), r=random.choice(["customs hold", "weather", "port congestion"]))
         save_email(f"email_{i:02d}", id=f"email_{i:02d}", scenario=kind, order_id=oid, subject=f"Re: order {oid}", body=body)
 
-    print("Seeded: erp.db, 25 contracts, 40 emails")
+    print("Seeded: ERP database, 25 contracts, 40 emails")
 
 
 if __name__ == "__main__":
-    main()
+    # `python data/seed.py` only puts data/ on the path; DATABASE_URL / DATABASE_PASSWORD_FILE decide where to seed
+    sys.path.insert(0, str(ROOT.parent))
+    from app.config import settings
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--if-empty", action="store_true", help="skip when the database already has data")
+    main(settings.database_url, if_empty=parser.parse_args().if_empty)

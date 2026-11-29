@@ -238,7 +238,7 @@ def main(argv: list[str] | None = None) -> int:
             from app.observability import tracing
             from app.tools import comms_server, erp_server
         except ImportError as exc:
-            sys.exit(f"Missing dependency ({exc}). Install everything with: uv sync --extra anthropic --extra rag")
+            sys.exit(f"Missing dependency ({exc}). Install everything with: uv sync --extra anthropic --extra tools")
         if settings.database_url != os.environ["DATABASE_URL"]:
             sys.exit("Refusing to run: app.config was imported before the eval database was selected.")
         preflight(settings)

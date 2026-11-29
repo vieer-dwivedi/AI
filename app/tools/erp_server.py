@@ -1,11 +1,11 @@
 """MCP server: get_order, get_customer, check_inventory, calculate_penalty (Step 4)."""
 from mcp.server.fastmcp import FastMCP
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 
-from app.config import settings
+from app.db import make_engine
 
 mcp = FastMCP("erp")
-_engine = create_engine(settings.database_url)
+_engine = make_engine()
 
 
 def compute_penalty(order_value: float, delay_days: int, grace_days: int,
