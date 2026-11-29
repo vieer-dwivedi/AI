@@ -6,6 +6,15 @@
 
 This repository is a **reference demo of the Forward Deployed Engineer (FDE) approach** applied to an agentic AI system. It shows what an FDE actually does on a customer engagement: discover a real workflow, wire AI into the customer's existing systems, add guardrails, measure the outcome, and hand over something the customer's team can run.
 
+
+## 🎬 Demo video
+
+<video src="https://github.com/vieer-dwivedi/AI/raw/FDE-Demo-1/DemoVideo.webm" controls muted width="100%">
+  Your viewer can't play embedded video. <a href="DemoVideo.webm">Watch the demo (DemoVideo.webm)</a>.
+</video>
+
+▶️ If the player doesn't load, **[open the video directly](DemoVideo.webm)**.
+
 ---
 
 ## Table of Contents
