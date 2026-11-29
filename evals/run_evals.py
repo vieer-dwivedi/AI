@@ -29,7 +29,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from evals import scoring  # pure module: safe to import before the database is chosen
+from evals import (
+    phoenix_export,  # no-op unless PHOENIX_COLLECTOR_ENDPOINT is set
+    scoring,  # pure module: safe to import before the database is chosen
+)
 
 CASES_DIR = ROOT / "evals" / "cases"
 REPORTS_DIR = ROOT / "evals" / "reports"
@@ -229,8 +232,11 @@ def main(argv: list[str] | None = None) -> int:
     with tempfile.TemporaryDirectory(prefix="dispatch-eval-") as tmp_name:
         tmp = Path(tmp_name)
         pristine, emails_dir = seed_pristine_db(tmp)
+        random.seed()   # seed_pristine_db pinned the RNG to 42; OpenTelemetry derives span/trace ids from it, so without
+                        # this every run would reuse the same ids and overwrite earlier eval traces in Phoenix
         working = tmp / "erp_eval.db"
         os.environ["DATABASE_URL"] = f"sqlite:///{working.as_posix()}"   # must be set before app.config is imported
+        os.environ.setdefault("PHOENIX_PROJECT_NAME", "dispatch-agent-evals")   # keep eval traces apart from live ones
         try:
             from app.agent import memory
             from app.agent.orchestrator import run_case
@@ -256,7 +262,10 @@ def main(argv: list[str] | None = None) -> int:
         rows: list[dict] = []
         try:
             for i, case in enumerate(cases, 1):
-                row = evaluate_case(case, env=env, judge_on=not args.no_judge, verbose=args.verbose)
+                px: dict = {}
+                with phoenix_export.case_span(px, f"EVAL-{case['id']}", case["category"]):
+                    row = evaluate_case(case, env=env, judge_on=not args.no_judge, verbose=args.verbose)
+                row["phoenix"] = px
                 rows.append(row)
                 ok = scoring.case_passed(row["score"], row["judge"])
                 note = f"  !! {row['error']}" if row["error"] else ("" if ok else f"  <- {row['score']['reasons'][:1] or ['judge']}")
@@ -278,6 +287,10 @@ def main(argv: list[str] | None = None) -> int:
         base.with_suffix(".json").write_text(json.dumps({"meta": meta, "metrics": metrics, "cases": rows},
                                                         indent=2, default=str), encoding="utf-8")
 
+    if phoenix_export.enabled():
+        sent = phoenix_export.push(rows)
+        if sent:
+            print(f"\nSent {sent} eval annotations to Phoenix (project {os.environ['PHOENIX_PROJECT_NAME']}).")
     print("\n" + "-" * 60)
     for label, result, target, met in scoring.metric_rows(metrics):
         print(f"{_mark(met)} {label:<36} {result:<14} target {target}")

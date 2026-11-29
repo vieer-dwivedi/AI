@@ -23,7 +23,8 @@ def stack():
 
 
 def test_compose_services_on_the_documented_ports(compose):
-    assert set(compose) == {"postgres", "chroma", "carrier", "api", "console", "seed"}
+    assert set(compose) == {"postgres", "chroma", "phoenix", "carrier", "api", "console", "seed"}
+    assert compose["phoenix"]["ports"] == ["127.0.0.1:6006:6006"]   # trace UI: this machine only
     assert compose["api"]["ports"] == ["8000:8000"]
     assert compose["carrier"]["ports"] == ["8001:8001"]
     assert compose["console"]["ports"] == ["8501:8501"]
@@ -87,7 +88,7 @@ def test_chroma_server_matches_the_locked_client_version():
 # ---------------------------------------------------------------------------- swarm stack
 def test_stack_has_the_same_services_and_no_build_sections(stack):
     services = stack["services"]
-    assert set(services) == {"postgres", "chroma", "carrier", "api", "console", "seed"}
+    assert set(services) == {"postgres", "chroma", "phoenix", "carrier", "api", "console", "seed"}
     for name, service in services.items():
         assert "build" not in service, f"{name}: docker stack deploy ignores build"
         assert "depends_on" not in service, f"{name}: swarm ignores depends_on"
@@ -106,8 +107,9 @@ def test_stack_databases_are_internal_single_replica_with_volumes(stack):
 
 def test_stack_password_is_an_external_secret_used_by_postgres_api_and_seed(stack):
     assert stack["secrets"]["db_password"] == {"external": True}
-    for name in ("postgres", "api", "seed"):
+    for name in ("postgres", "seed"):
         assert stack["services"][name]["secrets"] == ["db_password"]
+    assert stack["services"]["api"]["secrets"] == ["db_password", "phoenix_admin_secret"]   # + key to send traces
     assert stack["services"]["postgres"]["environment"]["POSTGRES_PASSWORD_FILE"] == "/run/secrets/db_password"
     api_env = stack["services"]["api"]["environment"]
     assert api_env["DATABASE_PASSWORD_FILE"] == "/run/secrets/db_password" and "@postgres:5432/" in api_env["DATABASE_URL"]
@@ -150,7 +152,7 @@ def test_dockerfile_final_images_carry_no_uv_and_run_as_non_root():
 
 def test_heavy_libraries_are_not_runtime_dependencies():
     pyproject = (ROOT / "pyproject.toml").read_text()
-    dependencies = pyproject.split("[project.optional-dependencies]")[0]
+    dependencies = "\n".join(line.split("#")[0] for line in pyproject.split("[project.optional-dependencies]")[0].splitlines())
     for heavy in ("sentence-transformers", "torch", "streamlit", "reportlab", "pdfplumber", '"chromadb"'):
         assert heavy not in dependencies
 
@@ -166,3 +168,17 @@ def test_makefile_has_the_documented_targets():
     for target in ("setup", "secrets", "seed", "run", "test", "eval", "eval-safety", "clean", "docker-seed",
                    "swarm-build", "swarm-deploy", "swarm-seed", "swarm-rm"):
         assert re.search(rf"^{re.escape(target)}:", makefile, re.MULTILINE), target
+
+
+# ---------------------------------------------------------------------------- Phoenix (traces)
+def test_stack_phoenix_has_auth_secrets_and_is_wired_to_the_api(stack):
+    phoenix, api = stack["services"]["phoenix"], stack["services"]["api"]
+    assert phoenix["image"].startswith("arizephoenix/phoenix:version-")          # pinned, never :latest
+    assert phoenix["environment"]["PHOENIX_ENABLE_AUTH"] == "true"
+    assert phoenix["secrets"] == ["phoenix_secret", "phoenix_admin_secret", "phoenix_admin_password"]
+    assert all(stack["secrets"][n] == {"external": True} for n in phoenix["secrets"])
+    assert "phoenix_data:/data" in phoenix["volumes"]
+    assert phoenix["deploy"]["placement"]["constraints"] == ["node.role == manager"]   # SQLite volume lives there
+    assert api["environment"]["PHOENIX_COLLECTOR_ENDPOINT"] == "http://phoenix:6006"
+    assert api["environment"]["PHOENIX_API_KEY_FILE"] == "/run/secrets/phoenix_admin_secret"
+

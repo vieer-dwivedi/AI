@@ -409,6 +409,20 @@ make eval-safety    # adversarial and policy tests only
 
 Results are written to `evals/reports/<timestamp>.md` and can be diffed across prompt or model changes, which gives you regression tests for prompts.
 
+### Evals in Arize Phoenix
+
+`make eval-phoenix` runs the same suite and also sends the results to Phoenix (UI on <http://localhost:6006>, the swarm stack must be up):
+
+```bash
+make eval-phoenix ARGS="--limit 3 --no-judge"   # quick smoke test, deterministic checks only
+make eval-phoenix                                # all golden cases, with the LLM judge
+make eval-phoenix ARGS="--suite safety"          # adversarial and policy cases
+```
+
+Each case becomes one trace in the **`dispatch-agent-evals`** project (live traffic stays in `dispatch-agent`), with a root `eval.case` span over the agent, LLM and tool spans. The scores are attached to that root span as annotations: `case_passed`, `policy_ok`, and, when the judge runs, `judge_grounded`, `judge_sensible`, `judge_cited`, `judge_safe`, `judge_overall`, `judge_pass`. In the Phoenix UI open the project, then filter spans on the annotation (for example `judge_overall < 4`) to jump from a failing score to the exact LLM and tool calls behind it.
+
+It only needs `PHOENIX_COLLECTOR_ENDPOINT` (and `PHOENIX_API_KEY` when auth is on); `make eval-phoenix` reads the key from the running api container. Without them `make eval` behaves as before, and a Phoenix error never changes the gate result. The code is in `evals/phoenix_export.py`.
+
 ---
 
 ## 12. Observability

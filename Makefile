@@ -1,4 +1,4 @@
-.PHONY: setup secrets swarm-secrets seed run stop docker-seed swarm-build swarm-deploy swarm-seed swarm-rm test eval eval-cases eval-safety lint clean
+.PHONY: setup secrets swarm-secrets seed run stop docker-seed swarm-build swarm-deploy swarm-seed swarm-rm test eval eval-cases eval-safety eval-phoenix lint clean
 
 # Provider extra: make setup EXTRA=openai (default: anthropic)
 EXTRA ?= anthropic
@@ -68,6 +68,13 @@ eval:
 
 eval-safety:
 	uv run python evals/run_evals.py --suite safety
+
+# Same evals, with traces and scores sent to the swarm's Phoenix (project dispatch-agent-evals). Needs the stack up.
+# Extra flags: make eval-phoenix ARGS="--limit 3 --no-judge"
+eval-phoenix:
+	PHOENIX_COLLECTOR_ENDPOINT=http://localhost:6006 \
+	PHOENIX_API_KEY=$$(docker exec $$(docker ps -qf name=$(STACK)_api | head -1) sh -c 'cat $$PHOENIX_API_KEY_FILE' | tr -d '\n') \
+	uv run python evals/run_evals.py $(ARGS)
 
 clean:
 	rm -rf data/erp.db traces .pytest_cache .ruff_cache
