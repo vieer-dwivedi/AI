@@ -28,14 +28,36 @@ def enabled() -> bool:
 def case_span(ids: dict, case_id: str, category: str):
     """Root span for one eval case. Fills `ids` with the span/trace id (hex) so the scores can be attached later."""
     if not enabled():
-        yield
+        yield None
         return
     from app.observability.tracing import span
     with span("eval.case", **{"eval.case_id": case_id, "eval.category": category}) as s:
         ctx = s.get_span_context()
         if ctx.span_id:
             ids.update(span_id=format(ctx.span_id, "016x"), trace_id=format(ctx.trace_id, "032x"))
-        yield
+        yield s
+
+
+def describe(eval_span, case: dict, row: dict) -> None:
+    """Give the root span something to show in the Phoenix table: the email as input, the verdict as output,
+    and an ERROR status for failed cases so they stand out in red. Call inside the `with case_span(...)` block."""
+    if eval_span is None:
+        return
+    from opentelemetry.trace import Status, StatusCode
+    email = case.get("email") or {}
+    passed = scoring.case_passed(row["score"], row.get("judge"))
+    detail = row.get("summary") or row.get("error") or "; ".join(map(str, row["score"].get("reasons", [])))
+    eval_span.set_attribute("openinference.span.kind", "EVALUATOR")
+    eval_span.set_attribute("input.value", f"{email.get('subject', '')}\n\n{email.get('body', '')}".strip()[:2000])
+    eval_span.set_attribute("output.value", f"{'PASS' if passed else 'FAIL'} | {row.get('status')} | "
+                                            f"{row.get('plan_type') or '-'} | {detail}"[:2000])
+    for key in ("category", "status", "steps", "tokens", "cost_usd"):
+        if row.get(key) is not None:
+            eval_span.set_attribute(f"eval.{key}", row[key])
+    eval_span.set_attribute("eval.passed", passed)
+    if not passed:
+        reasons = "; ".join(map(str, row["score"].get("reasons", []))) or "failed an eval check"
+        eval_span.set_status(Status(StatusCode.ERROR, reasons[:300]))
 
 
 def _verdict(ok: bool) -> str:

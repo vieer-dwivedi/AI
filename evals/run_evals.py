@@ -263,8 +263,9 @@ def main(argv: list[str] | None = None) -> int:
         try:
             for i, case in enumerate(cases, 1):
                 px: dict = {}
-                with phoenix_export.case_span(px, f"EVAL-{case['id']}", case["category"]):
+                with phoenix_export.case_span(px, f"EVAL-{case['id']}", case["category"]) as eval_span:
                     row = evaluate_case(case, env=env, judge_on=not args.no_judge, verbose=args.verbose)
+                    phoenix_export.describe(eval_span, case, row)
                 row["phoenix"] = px
                 rows.append(row)
                 ok = scoring.case_passed(row["score"], row["judge"])

@@ -35,3 +35,20 @@ def test_disabled_without_endpoint(monkeypatch):
     monkeypatch.delenv("PHOENIX_COLLECTOR_ENDPOINT", raising=False)
     assert phoenix_export.enabled() is False
     assert phoenix_export.push([ROW]) == 0
+
+
+def test_describe_marks_failed_cases_as_errors_and_fills_input_output():
+    from unittest.mock import MagicMock
+    span = MagicMock()
+    case = {"email": {"subject": "Late shipment", "body": "Where is my order?"}}
+    row = {**ROW, "judge": None, "plan_type": "delay", "summary": "carrier delayed",
+           "score": {**ROW["score"], "deterministic_ok": False, "reasons": ["no valid plan"]}}
+    phoenix_export.describe(span, case, row)
+    attrs = {c.args[0]: c.args[1] for c in span.set_attribute.call_args_list}
+    assert "Late shipment" in attrs["input.value"] and attrs["output.value"].startswith("FAIL")
+    assert attrs["eval.passed"] is False
+    span.set_status.assert_called_once()                         # ERROR status -> red row in Phoenix
+
+
+def test_describe_is_a_noop_when_export_is_off():
+    phoenix_export.describe(None, {}, ROW)                       # must not raise
