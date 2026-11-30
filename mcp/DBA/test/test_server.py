@@ -10,10 +10,14 @@ def check(n, c, d=""):
 
 B = dict(birth="1990-05-15T10:30", timezone="Asia/Kolkata")
 tools = {t.name for t in asyncio.run(s.mcp.list_tools())}
-check("12 tools registered", tools == {"dba_year_convention_table", "dba_get_ladder", "dba_get_boundaries", "dba_find_periods",
+check("24 tools registered", tools == {"dba_year_convention_table", "dba_get_ladder", "dba_get_boundaries", "dba_find_periods",
                                       "dba_resolution_report", "dba_ayanamsa_shift_table", "dba_rahu_ketu",
                                       "dba_validation_register", "dba_backtest", "dba_stack_report", "dba_chance_baseline",
-                                      "dba_window_bands"}, tools)
+                                      "dba_window_bands", "dba_intersect_windows", "dba_stability_report",
+                                      "dba_lord_dossier", "dba_list_systems", "dba_nakshatra_dasha",
+                                      "dba_applicability_audit", "dba_multi_system_matrix", "dba_list_event_rules",
+                                      "dba_explain_rule", "dba_find_event_windows", "dba_rectify_dasha",
+                                      "dba_blind_recovery_test"}, tools)
 
 def call(name, **kw):
     return asyncio.run(s.mcp.call_tool(name, kw))
@@ -123,5 +127,104 @@ with tempfile.TemporaryDirectory() as td:
     except Exception:
         ok = True
     check("unknown ruleset field rejected", ok)
+
+# ---- Phase 5 tools (structure and self-consistency; astronomy values are checked by the pure tests)
+G = dict(latitude=28.6139, geo_longitude=77.209)
+iw = data(call("dba_intersect_windows", **B, rules=[{"lords_by_level": [["Sun", "Moon"]]}, {"lords_by_level": [["Sun", "Moon", "Mars"], ["Moon", "Mars"]]}]))
+check("intersect_windows: coverage <= each rule, expected_by_chance present",
+      iw["coverage"] <= min(r["coverage"] for r in iw["rules"]) + 1e-12 and 0 <= iw["expected_by_chance"] <= 1 and len(iw["rules"]) == 2, iw["coverage"])
+iu = data(call("dba_intersect_windows", **B, combine="union", rules=[{"lords_by_level": [["Sun"]]}, {"lords_by_level": [["Moon"]]}]))
+check("intersect_windows union of Sun and Moon Maha >= each", iu["coverage"] >= max(r["coverage"] for r in iu["rules"]) - 1e-12)
+for bad in ({"rules": []}, {"rules": [{"lords_by_level": [["Venus"]], "x": 1}]}):
+    try:
+        call("dba_intersect_windows", **B, **bad); ok = False
+    except Exception:
+        ok = True
+    check("intersect_windows rejects %s" % list(bad.values())[0].__class__.__name__, ok)
+sr = data(call("dba_stability_report", **B, **G, at="2000-01-01T00:00", birth_sigma_min=15, depth=4))
+check("stability report: moon + lagna rows, running lords, provenance", len(sr["moon"]["boundaries"]) == 3 and len(sr["lagna"]["boundaries"]) == 3
+      and sr["running_lords"]["nominal"][0] in ("Sun", "Moon") and sr["provenance"]["rule_id"], sr.get("lagna"))
+sn = data(call("dba_stability_report", **B, at="2000-01-01T00:00"))
+check("stability report without place: lagna omitted with a note", sn["lagna"] is None and "latitude" in sn["note"])
+dd = data(call("dba_lord_dossier", **B, **G, at="2000-01-01T00:00", depth=3))
+lords = list(dd["natal"]["dossiers"])
+check("dossier: one entry per distinct running lord, natal and timing split", 1 <= len(lords) <= 3 and "ladder" in dd["timing"] and "dossiers" in dd["natal"] and "lagna" in dd["natal"])
+check("dossier: ladder lords equal dossier keys", sorted({p["path"][-1] for p in dd["timing"]["ladder"]}) == sorted(lords))
+check("dossier: pairs = n choose 2", len(dd["natal"]["pairs_of_running_lords"]) == len(lords) * (len(lords) - 1) // 2)
+x = dd["natal"]["dossiers"][lords[0]]
+check("dossier fields present", all(k in x for k in ("sign", "nakshatra", "house_from_lagna", "dignity", "vargottama", "dispositor_chain", "aspected_by")) and 1 <= x["house_from_lagna"] <= 12, x)
+check("dossier provenance names the tables and the options", "NOT yet checked" in dd["provenance"]["source"] and "compound_relations" in dd["provenance"]["context_options"])
+try:
+    call("dba_lord_dossier", **B); ok = False
+except Exception:
+    ok = True
+check("dossier without latitude / geo_longitude rejected", ok)
+# ---- Phase 6 tools
+ls = data(call("dba_list_systems"))
+check("list_systems: 9 native, Ashtottari not native", len(ls["native"]) == 9 and "ashtottari" in ls["not_native"])
+yg = data(call("dba_nakshatra_dasha", **B, system="yogini", at="2000-01-01T00:00", depth=3))
+check("yogini: 8 Mahas, 3-level ladder, unverified items listed", len(yg["mahadashas"]) == 8 and len(yg["ladder"]) == 3
+      and yg["provenance"]["unverified"], yg["provenance"])
+aa = data(call("dba_applicability_audit", **B, **G))
+check("audit: 9 conditional systems", len(aa["systems"]) == 9)
+mm = data(call("dba_multi_system_matrix", **B, **G, at="2000-01-01T00:00", houses=[7, 2, 11], karakas=["Venus"]))
+check("matrix: two systems, base rate, independence warning", mm["n_systems"] == 2 and 0 <= mm["share_of_grahas_connected"] <= 1
+      and "not independent" in mm["independence"])
+xs = data(call("dba_intersect_windows", **B, rules=[{"lords_by_level": [["Venus"]]}, {"system": "yogini", "lords_by_level": [["Venus"]]}]))
+check("intersect across systems", xs["coverage"] <= min(r["coverage"] for r in xs["rules"]) + 1e-12 and xs["rules"][1]["system"] == "yogini")
+for name, kw in (("dba_nakshatra_dasha", {"system": "ashtottari"}),
+                 ("dba_intersect_windows", {"rules": [{"system": "yogini", "lords_by_level": [["Ketu"]]}]})):
+    try:
+        call(name, **B, **kw); ok = False
+    except Exception:
+        ok = True
+    check("%s rejects unsupported input" % name, ok)
+# ---- Phase 7 tools
+import json, tempfile
+lr = data(call("dba_list_event_rules"))
+check("event rules listed with grade and not-coded list", len(lr["rules"]) == 5 and "longevity_or_death" in lr["not_coded"])
+check("explain_rule", data(call("dba_explain_rule", event="marriage", include_supporting=True))["houses"] == [7, 2, 11])
+fw = data(call("dba_find_event_windows", **B, **G, event="marriage", systems=["vimshottari", "yogini"]))
+check("event windows: coverage and chance per system", set(fw["systems"]) == {"vimshottari", "yogini"} and all(
+      0 <= x["coverage"] <= 1 and x["chance"]["n_sets"] >= 1 for x in fw["systems"].values()), fw["systems"])
+EVS = [{"type": "marriage", "date": "2016-02"}, {"type": "career_advancement", "date": "2019-07-01"}, {"type": "childbirth", "date": "2020"}]
+rc = data(call("dba_rectify_dasha", **B, **G, events=EVS, window_min=20, step_min=2))
+check("rectify: 21 candidates, groups, estimate, boundary shift", rc["n_candidates"] == 21 and rc["groups"]
+      and -20 <= rc["estimate"]["offset_min"] <= 20 and rc["dasha_boundary_shift_days_per_birth_minute"] != 0)
+tmp = tempfile.mkdtemp()
+cf = os.path.join(tmp, "c.json")
+json.dump({"cases": [{"id": "a", "birth": B["birth"], "timezone": B["timezone"], "accuracy": "AA", "events": EVS},
+                     {"id": "b", "birth": "1985-03-02T04:10", "timezone": "Asia/Kolkata", "accuracy": "C", "events": EVS}]}, open(cf, "w"))
+br = data(call("dba_blind_recovery_test", cases_path=cf, places={"a": [28.6, 77.2], "b": [19.0, 72.8]}, window_min=20, step_min=4))
+check("blind recovery: one case used, low grade skipped", br["n_cases"] == 1 and br["skipped_cases"][0]["id"] == "b")
+for name, kw in (("dba_find_event_windows", {**G, "event": "death"}), ("dba_rectify_dasha", {**G, "events": [{"type": "marriage"}]}),
+                 ("dba_find_event_windows", {"event": "marriage"})):
+    try:
+        call(name, **B, **kw); ok = False
+    except Exception:
+        ok = True
+    check("%s rejects bad input" % name, ok)
+# ---- Phase 8: provenance on every output, limits
+NEED = {"tool", "rule_id", "school", "source", "options_used", "engine_version", "inputs_hash", "uncertainty", "truncated"}
+for name, kw in (("dba_year_convention_table", {}), ("dba_list_systems", {}), ("dba_list_event_rules", {}),
+                 ("dba_explain_rule", {"event": "marriage"}), ("dba_get_ladder", B), ("dba_rahu_ketu", B),
+                 ("dba_ayanamsa_shift_table", B), ("dba_applicability_audit", {**B, **G})):
+    pv = data(call(name, **kw))["provenance"]
+    check("%s: full provenance" % name, NEED <= set(pv), NEED - set(pv))
+fp = data(call("dba_find_periods", **B, lords_by_level=[["Sun"]]))
+check("later-phase results carry provenance", all(NEED <= set(x["provenance"]) for x in (fp, iw, sr, dd, yg, mm, fw, rc, br)))
+h = lambda **kw: data(call("dba_get_ladder", **B, **kw))["provenance"]["inputs_hash"]
+check("inputs_hash: stable, default == explicit default, changes with input", h() == h() == h(depth=6) != h(depth=5))
+check("birth data is not repeated in options_used", "birth" not in fp["provenance"]["options_used"])
+ft = data(call("dba_find_periods", **B, lords_by_level=[["Sun"], ["Sun", "Moon"], ["Venus"]], max_results=1))
+check("truncated flag reaches provenance", ft["truncated"] and ft["provenance"]["truncated"])
+for name, kw in (("dba_get_boundaries", {"maha_count": 10**7}), ("dba_find_periods", {"lords_by_level": [["Sun"]] * 6, "end": "2400-01-01T00:00"}),
+                 ("dba_find_event_windows", {**G, "event": "marriage", "level": 6}),
+                 ("dba_window_bands", {"lords_by_level": [["Sun"]] * 6, "birth_sigma_min": 15})):
+    try:
+        call(name, **B, **kw); ok = False
+    except Exception:
+        ok = True
+    check("limit enforced: %s" % name, ok)
 print("ALL PASSED" if not F else "FAILED %d" % len(F))
 sys.exit(1 if F else 0)

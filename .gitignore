@@ -5,6 +5,7 @@
 
 # Python virtual environments
 .venv/
+claude-env/
 venv/
 env/
 ENV/

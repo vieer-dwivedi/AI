@@ -110,3 +110,58 @@ def find_periods(moon_deg, predicate, level, t_from, t_to, year_days=v.DEFAULT_Y
         if truncated or m.start >= hi:
             break
     return {"periods": found, "truncated": truncated, "searched": (lo, hi)}
+
+
+def lord_set_windows(moon_deg, lords_by_level, mode, t_from, t_to, year_days=v.DEFAULT_YEAR_MODE, max_results=300000):
+    """Merged windows in [t_from, t_to) where the period's lord at each level is in the given set.
+
+    lords_by_level = [[Maha lords], [Antar lords], ...]; mode 'all' = every level must match, 'any' = at least one.
+    Returns {"windows", "truncated", "n_periods"}.
+    """
+    if mode not in ("all", "any"):
+        raise ValueError("mode must be all or any")
+    if not lords_by_level or not all(lords_by_level):
+        raise ValueError("lords_by_level needs at least one non-empty list of lords per level")
+    unknown = {x for s in lords_by_level for x in s} - set(v.LORDS)
+    if unknown:
+        raise ValueError("unknown lords: %s" % sorted(unknown))
+    lo, hi = to_fraction(t_from), to_fraction(t_to)
+    sets = [set(s) for s in lords_by_level]
+    level = len(sets)
+    agg = all if mode == "all" else any
+    r = find_periods(moon_deg, lambda p: agg(p.path[i] in sets[i] for i in range(level)), level, lo, hi, year_days,
+                     max_results)
+    wins = intersect(merge_adjacent(r["periods"]), [Window(lo, hi)])
+    return {"windows": wins, "truncated": r["truncated"], "n_periods": len(r["periods"])}
+
+
+def combine_windows(rule_windows, how, t_from, t_to):
+    """Combine several window lists ('intersect' or 'union') and report exact coverage next to the naive expectation.
+
+    expected_by_chance: for 'intersect', the product of the rules' coverages, which is exactly the expected overlap if
+    each rule's windows were laid on the range at a uniformly random cyclic shift (independent placement). For 'union',
+    1 - product(1 - coverage). The rules of one chart are NOT independent (same Moon, nested periods), so a ratio far
+    from 1 shows how strongly they are tied, not an effect.
+    """
+    if how not in ("intersect", "union"):
+        raise ValueError("combine must be intersect or union")
+    if not rule_windows:
+        raise ValueError("need at least one rule")
+    lo, hi = to_fraction(t_from), to_fraction(t_to)
+    covs = [coverage_fraction(w, lo, hi) for w in rule_windows]
+    if how == "intersect":
+        out = merge_adjacent(rule_windows[0])
+        for w in rule_windows[1:]:
+            out = intersect(out, w)
+        expected = Fraction(1)
+        for c in covs:
+            expected *= c
+    else:
+        out = union(*rule_windows)
+        expected = Fraction(1)
+        for c in covs:
+            expected *= 1 - c
+        expected = 1 - expected
+    exact = coverage_fraction(out, lo, hi)
+    return {"windows": out, "coverage_by_rule": covs, "coverage": exact, "expected_by_chance": expected,
+            "ratio_to_expected": (exact / expected) if expected else None}

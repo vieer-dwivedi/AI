@@ -5,6 +5,7 @@ Run as a script (NOT `python -m`):  python mcp/DBA/main.py --http   (port 8003)
 from __future__ import annotations
 
 import functools
+import inspect
 import os
 from datetime import datetime, timedelta
 from fractions import Fraction
@@ -16,14 +17,22 @@ from mcp.server.fastmcp import FastMCP
 import dba_algebra as alg
 import dba_astro as astro
 import dba_bands as bands
+import dba_chart as natal
+import dba_context as ctx
+import dba_convergence as conv
+import dba_events as events_
+import dba_meta as dmeta
+import dba_rectify as rect_
 import dba_resolution as res
 import dba_solararc as solar
+import dba_stability as stab
+import dba_systems as systems_
 import dba_validate as val
 import dba_vimshottari as vim
 from dba_core import to_fraction
 from dba_time import to_utc
 
-ENGINE_VERSION = "0.1"
+ENGINE_VERSION = dmeta.ENGINE_VERSION
 mcp = FastMCP("dba")
 
 BIRTH_HELP = "Local birth date/time YYYY-MM-DDTHH:MM[:SS]."
@@ -32,10 +41,17 @@ RULE = {"rule_id": "VIM-BPHS46.12-16", "school": "Parashari",
 
 
 def tool(fn: Callable[..., Any]) -> Callable[..., Any]:
+    signature = inspect.signature(fn)
+
     @functools.wraps(fn)
     def wrapper(*a: Any, **k: Any) -> Any:
         try:
-            return fn(*a, **k)
+            bound = signature.bind(*a, **k)
+            bound.apply_defaults()
+            args = dict(bound.arguments)
+            dmeta.check_limits(fn.__name__, args)
+            digest = dmeta.inputs_hash(fn.__name__, args)      # before the call: a tool may write files
+            return dmeta.finish(fn.__name__, args, fn(*a, **k), digest)
         except (ValueError, NotImplementedError, KeyError) as exc:
             raise ValueError(str(exc)) from exc
     return mcp.tool()(wrapper)
@@ -169,6 +185,7 @@ def dba_find_periods(birth: str, timezone: Optional[str] = None, longitude: Opti
     lo = c.t_of(start) if start else Fraction(0)
     hi = c.t_of(end) if end else 120 * vim.nominal_year_days(c.yd)
     level = len(lords_by_level)
+    dmeta.check_work(level, (hi - lo) / vim.nominal_year_days(c.yd))
     sets = [set(s) for s in lords_by_level]
     r = alg.find_periods(c.moon_deg, lambda p: all(p.path[i] in sets[i] for i in range(level)), level, lo, hi,
                          c.yd, max_results)
@@ -242,6 +259,13 @@ def _ruleset(d: dict) -> val.RuleSet:
 
 
 def _cases(path: str):
+    cases = _load_cases(path)
+    if len(cases) > dmeta.MAX_CASES:
+        raise ValueError("at most %d cases per call" % dmeta.MAX_CASES)
+    return cases
+
+
+def _load_cases(path: str):
     if path.lower().endswith(".json"):
         return val.load_cases_json(path)
     if path.lower().endswith(".csv"):
@@ -296,6 +320,7 @@ def dba_chance_baseline(birth: str, timezone: Optional[str] = None, longitude: O
     c = _chart(birth, timezone, longitude, ayanamsa, year_days, ambiguous, nonexistent)
     lo, hi = Fraction(age_from) * val.AGE_YEAR_DAYS, Fraction(age_to) * val.AGE_YEAR_DAYS
     level = len(lords_by_level)
+    dmeta.check_work(level, Fraction(str(age_to)) - Fraction(str(age_from)))
     sets = [set(x) for x in lords_by_level]
     agg = all if mode == "all" else any
     r = alg.find_periods(c.moon_deg, lambda p: agg(p.path[i] in sets[i] for i in range(level)), level, lo, hi, c.yd, 300000)
@@ -326,6 +351,8 @@ def dba_window_bands(birth: str, timezone: Optional[str] = None, longitude: Opti
     lo = c.t_of(start) if start else Fraction(0)
     hi = c.t_of(end) if end else 120 * vim.nominal_year_days(c.yd)
     level = len(lords_by_level)
+    n_scenarios = (1 + len(ayanamsas or [])) * (3 if birth_sigma_min else 1) * max(1, len(year_modes or []))
+    dmeta.check_work(level, n_scenarios * (hi - lo) / vim.nominal_year_days(c.yd))
     sets = [set(x) for x in lords_by_level]
     agg = all if mode == "all" else any
     alts = [Fraction(astro.moon(c.utc, a)["longitude_deg"]) for a in (ayanamsas or []) if a.upper() != c.ayanamsa]
@@ -341,3 +368,397 @@ def dba_window_bands(birth: str, timezone: Optional[str] = None, longitude: Opti
             "coverage_by_scenario": [{"scenario": k, "coverage": float(v)} for k, v in r["coverage_by_scenario"]],
             "certain": listing(r["certain"]), "possible": listing(r["possible"]),
             "provenance": c.provenance(note="scenarios: birth-time shifts of -sigma/0/+sigma, nominal + alternative ayanamsa Moon, year modes")}
+
+
+# ---------- Phase 5: context and stability ----------
+CTX_RULE = {"rule_id": "CTX-PARASHARI-TABLES", "school": "Parashari",
+            "source": ("Standard Parashari dignity / friendship / aspect tables (BPHS ch.3 as commonly tabulated); coded from "
+                       "knowledge, pinned by tests, NOT yet checked against the Sanskrit text (progress.md V4)")}
+
+
+def _geo(latitude, geo_longitude, longitude):
+    lon = geo_longitude if geo_longitude is not None else longitude
+    if latitude is None or lon is None:
+        raise ValueError("latitude and geo_longitude (east positive; or longitude when no timezone is given) are required")
+    return latitude, lon
+
+
+@tool
+def dba_intersect_windows(birth: str, timezone: Optional[str] = None, longitude: Optional[float] = None,
+                          rules: Optional[list[dict]] = None, combine: str = "intersect", start: Optional[str] = None,
+                          end: Optional[str] = None, ayanamsa: str = "LAHIRI", year_days: str = "julian",
+                          max_windows: int = 300, ambiguous: str = "earlier",
+                          nonexistent: str = "shift_forward") -> dict[str, Any]:
+    """Intersect (or union) the windows of several lord-set rules. rules = [{"lords_by_level": [["Venus"],["Sun","Moon"]], "mode": "all"|"any", "label": "...", "system": "vimshottari" (default) or another native system, "sub_start": "own"|"next"}, ...]. Returns each rule's exact coverage, the combined windows and coverage, and `expected_by_chance` (product of coverages = expected overlap if the rules were placed independently). All rules come from one chart, so they are NOT independent: the ratio shows how tied they are, not an effect. Default range: birth to birth + 120 years."""
+    if not rules:
+        raise ValueError('rules required, e.g. [{"lords_by_level": [["Venus"]]}, {"lords_by_level": [["Venus","Sun"],["Moon"]], "mode": "all"}]')
+    c = _chart(birth, timezone, longitude, ayanamsa, year_days, ambiguous, nonexistent)
+    lo = c.t_of(start) if start else Fraction(0)
+    hi = c.t_of(end) if end else 120 * vim.nominal_year_days(c.yd)
+    per, meta = [], []
+    for i, r in enumerate(rules):
+        extra = set(r) - {"lords_by_level", "mode", "label", "system", "sub_start"}
+        if extra:
+            raise ValueError("rule %d: unknown fields %s" % (i + 1, sorted(extra)))
+        system = r.get("system", "vimshottari")
+        dmeta.check_work(len(r.get("lords_by_level") or []), (hi - lo) / vim.nominal_year_days(c.yd),
+                        *_cycle_of(system))
+        if system == "vimshottari" and r.get("sub_start", "own") == "own":
+            w = alg.lord_set_windows(c.moon_deg, r.get("lords_by_level") or [], r.get("mode", "all"), lo, hi, c.yd)
+        else:
+            w = _system_windows(c, system, r.get("lords_by_level") or [], r.get("mode", "all"), lo, hi,
+                                r.get("sub_start", "own"))
+        if w["truncated"]:
+            raise ValueError("rule %d has too many periods; use a coarser level" % (i + 1))
+        per.append(w["windows"])
+        meta.append({"label": r.get("label") or "rule %d" % (i + 1), "lords_by_level": r["lords_by_level"],
+                     "mode": r.get("mode", "all"), "system": system, "sub_start": r.get("sub_start", "own"),
+                     "n_windows": len(w["windows"])})
+    comb = alg.combine_windows(per, combine, lo, hi)
+    for m, cv in zip(meta, comb["coverage_by_rule"]):
+        m["coverage"] = float(cv)
+    ws = comb["windows"]
+    return {"range": {"start": c.when(lo), "end": c.when(hi)}, "combine": combine, "rules": meta,
+            "coverage": float(comb["coverage"]), "coverage_exact": str(comb["coverage"]),
+            "expected_by_chance": float(comb["expected_by_chance"]),
+            "ratio_to_expected": None if comb["ratio_to_expected"] is None else float(comb["ratio_to_expected"]),
+            "n_windows": len(ws), "truncated": len(ws) > max_windows,
+            "windows": [{"start": c.when(w.start), "end": c.when(w.end), "days": float(w.duration)} for w in ws[:max_windows]],
+            "provenance": c.provenance(rule_id="WINDOW-ALGEBRA", source="per rule: see each rule's system",
+                                       note="expected_by_chance assumes independent placement; rules of one chart are not independent")}
+
+
+@tool
+def dba_stability_report(birth: str, timezone: Optional[str] = None, longitude: Optional[float] = None,
+                         latitude: Optional[float] = None, geo_longitude: Optional[float] = None,
+                         at: Optional[str] = None, birth_sigma_min: float = 15, depth: int = 4,
+                         divisions: Optional[list[int]] = None, ayanamsa: str = "LAHIRI", year_days: str = "julian",
+                         ambiguous: str = "earlier", nonexistent: str = "shift_forward") -> dict[str, Any]:
+    """Which facts survive a birth-time error of +-birth_sigma_min? Minutes from the Moon to its nearest sign / nakshatra / pada boundary (a crossing changes the first Maha lord), minutes from the lagna to its nearest sign and divisional boundaries (give latitude and geo_longitude, east positive; divisions default [1, 9, 10]), and which running dasha lords (Maha..depth) at `at` change when the birth time moves by -sigma / +sigma."""
+    c = _chart(birth, timezone, longitude, ayanamsa, year_days, ambiguous, nonexistent)
+    t = c.t_of(at) if at else Fraction(0)
+    lag = lag_speed = None
+    if latitude is not None or geo_longitude is not None:
+        la, lo_ = _geo(latitude, geo_longitude, longitude)
+        lag = natal.lagna(c.utc, la, lo_, ayanamsa)
+        lag_speed = natal.lagna_speed_deg_per_day(c.utc, la, lo_, ayanamsa)
+    rep = stab.stability_report(c.moon_deg, c.moon["speed_deg_per_day"], lag, lag_speed, birth_sigma_min, t, c.yd,
+                                depth, tuple(divisions or (1, 9, 10)))
+    rep["at"] = c.when(t)
+    if lag is None:
+        rep["lagna"] = None
+        rep["note"] = "lagna not assessed: give latitude and geo_longitude"
+    rep["provenance"] = c.provenance()
+    return rep
+
+
+@tool
+def dba_lord_dossier(birth: str, timezone: Optional[str] = None, longitude: Optional[float] = None,
+                     latitude: Optional[float] = None, geo_longitude: Optional[float] = None,
+                     at: Optional[str] = None, depth: int = 3, ayanamsa: str = "LAHIRI", year_days: str = "julian",
+                     node: str = "mean", compound_relations: bool = True, node_aspects: str = "none",
+                     ambiguous: str = "earlier", nonexistent: str = "shift_forward") -> dict[str, Any]:
+    """Natal facts about the running dasha lords at local date/time `at` (default: birth), Maha down to `depth` (1-6): sign, degree, nakshatra / pada / star lord, house from lagna and from Moon (whole-sign), houses owned and rule-based tags (trikona, kendra, dusthana, maraka, badhaka, yogakaraka), dignity, retrograde, combustion, navamsa and vargottama, dispositor chain, conjunctions, graha-drishti aspects, plus how each pair of running lords stands to the other (counts from each other, natural / temporary / compound relation, exchange, mutual aspect). Needs latitude and geo_longitude (east positive) for the lagna. Natal facts and period timing are returned in separate blocks: the tool lists what the chart shows for each lord, it does not say what a period will bring. Not included yet: Shadbala, Ashtakavarga, avasthas, other divisional charts."""
+    la, lo_ = _geo(latitude, geo_longitude, longitude)
+    c = _chart(birth, timezone, longitude, ayanamsa, year_days, ambiguous, nonexistent)
+    t = c.t_of(at) if at else Fraction(0)
+    pos = natal.positions(c.utc, ayanamsa, node)
+    lag = natal.lagna(c.utc, la, lo_, ayanamsa)
+    cx = ctx.Context(pos, lag, compound_relations=compound_relations, node_aspects=node_aspects)
+    lad = vim.ladder_at(c.moon_deg, t, c.yd, depth)
+    lords = []
+    for p in lad:
+        if p.lord not in lords:
+            lords.append(p.lord)
+    pairs = [cx.pair(a, b) for i, a in enumerate(lords) for b in lords[i + 1:]]
+    return {
+        "natal": {"lagna": {"longitude_deg": round(lag, 6), "sign": ctx.SIGNS[cx.lagna]},
+                  "dossiers": {x: cx.facts(x) for x in lords}, "pairs_of_running_lords": pairs},
+        "timing": {"at": c.when(t), "ladder": [c.period(p) for p in lad]},
+        "not_included_yet": ["Shadbala / Ishta-Kashta", "Ashtakavarga BAV/SAV", "avasthas", "divisional charts other than D9",
+                             "yoga activation (item 15)"],
+        "provenance": c.provenance(**CTX_RULE, context_options={**cx.opts, "node": node}),
+    }
+
+
+# ---------- Phase 6: other dasha systems and convergence ----------
+def _cycle_of(system):
+    """(cycle length in dasha years, number of sub-periods) for the work estimate."""
+    d = systems_.get_system(system)
+    return (vim.TOTAL_YEARS, 9) if d is None else (d["total"], len(d["lords"]))
+
+
+def _system_windows(c, system, lords_by_level, mode, lo, hi, sub_start):
+    if mode not in ("all", "any"):
+        raise ValueError("mode must be all or any")
+    if not lords_by_level or not all(lords_by_level):
+        raise ValueError("lords_by_level needs at least one non-empty list of lords per level")
+    unknown = {x for level in lords_by_level for x in level} - set(systems_.system_lords(system))
+    if unknown:
+        raise ValueError("lords not used by %s: %s" % (system, sorted(unknown)))
+    sets = [set(x) for x in lords_by_level]
+    agg = all if mode == "all" else any
+    r = systems_.find_periods(system, c.moon_deg, lambda p: agg(p.path[i] in sets[i] for i in range(len(sets))),
+                              len(sets), lo, hi, c.yd, sub_start)
+    if r["truncated"]:
+        raise ValueError("too many periods; use a coarser level")
+    wins = alg.intersect(alg.merge_adjacent(r["periods"]), [alg.Window(lo, hi)])
+    return {"windows": wins, "truncated": False, "n_periods": len(r["periods"])}
+
+
+def _system_rule(system, sub_start):
+    if system == "vimshottari":
+        return dict(RULE, system=system)
+    d = systems_.get_system(system)
+    unverified = ["sub-period opening lord (option sub_start=%s)" % sub_start,
+                  "year length for this system (option year_days)"]
+    if d["note"]:
+        unverified.append(d["note"])
+    return {"rule_id": "NAK-" + system.upper(), "school": "Parashari", "source": d["source"], "system": system,
+            "unverified": unverified}
+
+
+def _natal_context(c, ayanamsa, latitude, longitude_east, node, node_aspects="none"):
+    pos = natal.positions(c.utc, ayanamsa, node)
+    lag = natal.lagna(c.utc, latitude, longitude_east, ayanamsa)
+    return pos, lag, ctx.Context(pos, lag, node_aspects=node_aspects)
+
+
+@tool
+def dba_list_systems() -> dict[str, Any]:
+    """Dasha systems this server computes natively (lord order, years, cycle length, source) and those it does not, with the reason. No birth data."""
+    native = {"vimshottari": {"lords": list(vim.LORDS), "years": vim.YEARS, "total_years": 120, "source": RULE["source"]}}
+    for n, d in systems_.SYSTEMS.items():
+        native[n] = {"lords": list(d["lords"]), "years": d["years"], "total_years": d["total"], "source": d["source"],
+                     "note": d["note"]}
+    return {"native": native,
+            "not_native": dict(systems_.NOT_NATIVE, rasi_and_kalachakra=(
+                "Chara, Narayana, Sthira and other rasi dashas and Kalachakra are not built: rules not verified, "
+                "Chara school (D3) undecided, no bridge to mcp/dasha"))}
+
+
+@tool
+def dba_nakshatra_dasha(birth: str, system: str, timezone: Optional[str] = None, longitude: Optional[float] = None,
+                        at: Optional[str] = None, depth: int = 3, sub_start: str = "own", ayanamsa: str = "LAHIRI",
+                        year_days: str = "julian", ambiguous: str = "earlier",
+                        nonexistent: str = "shift_forward") -> dict[str, Any]:
+    """Mahadashas (one cycle from birth) and the running periods (depth 1-6) at `at` (default: birth) for one native system; see dba_list_systems. This computes the timeline whether or not the chart meets the system's condition: check dba_applicability_audit. sub_start ('own' or 'next' = which lord opens the sub-periods) and the year length are not verified conventions for the non-Vimshottari systems."""
+    systems_.get_system(system)
+    c = _chart(birth, timezone, longitude, ayanamsa, year_days, ambiguous, nonexistent)
+    t = c.t_of(at) if at else Fraction(0)
+    lad = systems_.ladder_at(system, c.moon_deg, t, c.yd, depth, sub_start)
+    mahas = systems_.mahadashas(system, c.moon_deg, c.yd)
+    prov = c.provenance(**_system_rule(system, sub_start))
+    prov["options_used"]["sub_start"] = sub_start
+    return {"system": system, "mahadashas": [c.period(p) for p in mahas], "at": c.when(t),
+            "ladder": [c.period(p) for p in lad], "provenance": prov}
+
+
+@tool
+def dba_applicability_audit(birth: str, timezone: Optional[str] = None, longitude: Optional[float] = None,
+                            latitude: Optional[float] = None, geo_longitude: Optional[float] = None,
+                            ayanamsa: str = "LAHIRI", node: str = "mean", ambiguous: str = "earlier",
+                            nonexistent: str = "shift_forward") -> dict[str, Any]:
+    """For each conditional nakshatra dasha, every recorded reading of its eligibility rule and whether this chart passes it. Disputed readings are shown side by side. Passing is necessary, not sufficient. Needs latitude and geo_longitude (east positive). Several rules depend on the lagna's finer divisions, so check dba_stability_report for birth-time sensitivity."""
+    la, lo_ = _geo(latitude, geo_longitude, longitude)
+    c = _chart(birth, timezone, longitude, ayanamsa, "julian", ambiguous, nonexistent)
+    pos, lag, _ = _natal_context(c, ayanamsa, la, lo_, node)
+    out = systems_.applicability_audit(pos, lag)
+    out["provenance"] = c.provenance(rule_id="APPLICABILITY-BPHS", source="BPHS ch.46; progress.md V3b/V3d")
+    out["provenance"]["options_used"]["node"] = node
+    return out
+
+
+@tool
+def dba_multi_system_matrix(birth: str, timezone: Optional[str] = None, longitude: Optional[float] = None,
+                            latitude: Optional[float] = None, geo_longitude: Optional[float] = None,
+                            at: Optional[str] = None, systems: Optional[list[str]] = None,
+                            houses: Optional[list[int]] = None, karakas: Optional[list[str]] = None, depth: int = 2,
+                            links: Optional[list[str]] = None, weights: Optional[dict[str, float]] = None,
+                            sub_start: str = "own", node: str = "mean", node_aspects: str = "none",
+                            ayanamsa: str = "LAHIRI", year_days: str = "julian", ambiguous: str = "earlier",
+                            nonexistent: str = "shift_forward") -> dict[str, Any]:
+    """For each system (default: vimshottari and yogini), the running lords at `at` and whether they connect to the given houses (whole-sign from lagna: occupies / owns / aspects / with_house_lord) or are among the caller's karakas. Also gives the share of the nine grahas that would connect (how easy a match is by chance of lordship alone). The systems share the same birth Moon, so agreement is NOT independent confirmation. No transit overlay yet."""
+    la, lo_ = _geo(latitude, geo_longitude, longitude)
+    names = systems or ["vimshottari", "yogini"]
+    if len(set(names)) != len(names):
+        raise ValueError("systems must not repeat")
+    for n in names:
+        systems_.get_system(n)
+    c = _chart(birth, timezone, longitude, ayanamsa, year_days, ambiguous, nonexistent)
+    t = c.t_of(at) if at else Fraction(0)
+    pos, lag, cx = _natal_context(c, ayanamsa, la, lo_, node, node_aspects)
+    lads = {n: systems_.ladder_at(n, c.moon_deg, t, c.yd, depth, "own" if n == "vimshottari" else sub_start)
+            for n in names}
+    out = conv.agreement_matrix(cx, {n: [p.lord for p in lad] for n, lad in lads.items()}, houses or [],
+                                karakas or [], tuple(links or conv.LINKS), weights)
+    audit = systems_.applicability_audit(pos, lag)["systems"]
+    for n in names:
+        out["systems"][n]["periods"] = [c.period(p) for p in lads[n]]
+        out["systems"][n]["applicability"] = audit[n]["verdict"] if n in audit else "no condition"
+        out["systems"][n]["rule"] = _system_rule(n, "own" if n == "vimshottari" else sub_start)
+    out["at"] = c.when(t)
+    out["provenance"] = c.provenance(rule_id="CONVERGENCE-LINKS", source="stated link rules; context tables " + CTX_RULE["rule_id"],
+                                     link_options={"links": list(links or conv.LINKS), "node": node,
+                                                   "node_aspects": node_aspects, "sub_start": sub_start})
+    return out
+
+
+# ---------- Phase 7: event windows and rectification ----------
+@tool
+def dba_list_event_rules() -> dict[str, Any]:
+    """Event rules available (houses, karakas, sources, disagreements, evidence grade) and the events NOT coded. These are secondary web conventions, not classical citations, with no established accuracy. No birth data."""
+    return {"evidence_grade": events_.GRADE, "rules": {k: dict(v) for k, v in events_.EVENTS.items()},
+            "not_coded": events_.NOT_CODED}
+
+
+@tool
+def dba_explain_rule(event: str, include_supporting: bool = False, extra_karakas: Optional[list[str]] = None,
+                     links: Optional[list[str]] = None) -> dict[str, Any]:
+    """The exact rule that would run for `event` with these options, with sources and where they disagree. No birth data."""
+    return events_.rule_of(event, include_supporting, extra_karakas or (), tuple(links or events_.DEFAULT_LINKS))
+
+
+@tool
+def dba_find_event_windows(birth: str, event: str, timezone: Optional[str] = None, longitude: Optional[float] = None,
+                           latitude: Optional[float] = None, geo_longitude: Optional[float] = None,
+                           age_from: float = 18, age_to: float = 60, systems: Optional[list[str]] = None,
+                           level: int = 2, mode: str = "all", include_supporting: bool = False,
+                           extra_karakas: Optional[list[str]] = None, links: Optional[list[str]] = None,
+                           sub_start: str = "own", node: str = "mean", ayanamsa: str = "LAHIRI",
+                           year_days: str = "julian", max_windows: int = 200, ambiguous: str = "earlier",
+                           nonexistent: str = "shift_forward") -> dict[str, Any]:
+    """Periods between age_from and age_to in which the running dasha lords satisfy a stated event rule (see dba_list_event_rules). mode: 'all' (every level to `level` qualifies), 'any', or 'last' (the lowest-level lord). For each system: qualifying lords with reasons, windows, exact `coverage`, and `chance` = the coverage of EVERY lord set of the same size, so a rule that marks much of a life shows as such. These windows are NOT predictions and the rule has no established accuracy. No transit overlay yet. Needs latitude and geo_longitude."""
+    la, lo_ = _geo(latitude, geo_longitude, longitude)
+    if not 0 <= age_from < age_to <= 120:
+        raise ValueError("need 0 <= age_from < age_to <= 120")
+    names = systems or ["vimshottari"]
+    if len(set(names)) != len(names):
+        raise ValueError("systems must not repeat")
+    for n in names:
+        systems_.get_system(n)
+    rule = events_.rule_of(event, include_supporting, extra_karakas or (), tuple(links or events_.DEFAULT_LINKS))
+    c = _chart(birth, timezone, longitude, ayanamsa, year_days, ambiguous, nonexistent)
+    pos, lag, cx = _natal_context(c, ayanamsa, la, lo_, node)
+    q = events_.qualifying_lords(cx, rule)
+    audit = systems_.applicability_audit(pos, lag)["systems"]
+    lo, hi = Fraction(str(age_from)) * val.AGE_YEAR_DAYS, Fraction(str(age_to)) * val.AGE_YEAR_DAYS
+    out = {}
+    for n in names:
+        r = events_.event_windows(n, c.moon_deg, tuple(q), level, mode, lo, hi, c.yd,
+                                  "own" if n == "vimshottari" else sub_start)
+        ws = r["windows"]
+        out[n] = {"lords_used": r["lords_used"], "qualifying_but_not_in_system": r["qualifying_but_not_in_system"],
+                  "coverage": float(r["coverage"]),
+                  "chance": {k: (float(v) if isinstance(v, Fraction) else v) for k, v in r["chance"].items()},
+                  "applicability": audit[n]["verdict"] if n in audit else "no condition",
+                  "system_rule": _system_rule(n, "own" if n == "vimshottari" else sub_start),
+                  "n_windows": len(ws), "truncated": len(ws) > max_windows,
+                  "windows": [{"start": c.when(w.start), "end": c.when(w.end), "days": float(w.duration),
+                               "lord_paths": [list(p) for p in w.sources]} for w in ws[:max_windows]]}
+    prov = c.provenance(rule_id=rule["rule_id"], school=rule["school"], source="; ".join(rule["sources"]))
+    prov["options_used"].update({"level": level, "mode": mode, "links": list(rule["links"]), "sub_start": sub_start,
+                                 "include_supporting": include_supporting, "node": node})
+    return {"rule": rule, "qualifying_lords": q, "age_range_years": [age_from, age_to], "systems": out,
+            "note": "Not a prediction. Systems share the same birth Moon, so overlap between them is not independent support.",
+            "provenance": prov}
+
+
+def _rect_chart(c, ayanamsa, latitude, longitude_east, node):
+    """chart_at(offset minutes) using the real ephemeris at each candidate instant."""
+    def chart_at(off):
+        utc = c.utc + timedelta(seconds=float(to_fraction(off) * 60))
+        pos = natal.positions(utc, ayanamsa, node)
+        lag = natal.lagna(utc, latitude, longitude_east, ayanamsa)
+        return Fraction(astro.moon(utc, ayanamsa)["longitude_deg"]), ctx.Context(pos, lag)
+    return chart_at
+
+
+def _rect_events(c, rows):
+    out = []
+    for i, e in enumerate(rows or []):
+        extra = set(e) - {"type", "date", "precision", "weight", "label"}
+        if extra or "type" not in e or "date" not in e:
+            raise ValueError("event %d: needs type and date; unknown fields %s" % (i + 1, sorted(extra)))
+        a, b = val.event_interval(val.Event(e["type"], str(e["date"]), e.get("precision", "")))
+        out.append({"type": e["type"], "start": c.t_of(a.isoformat()), "end": c.t_of(b.isoformat()),
+                    "weight": e.get("weight", 1), "label": e.get("label") or "%s %s" % (e["type"], e["date"])})
+    return out
+
+
+@tool
+def dba_rectify_dasha(birth: str, events: list[dict], timezone: Optional[str] = None, longitude: Optional[float] = None,
+                      latitude: Optional[float] = None, geo_longitude: Optional[float] = None, window_min: float = 30,
+                      step_min: float = 2, age_from: float = 0, age_to: float = 80, level: int = 2, mode: str = "all",
+                      strength: float = 2.0, include_supporting: bool = False, node: str = "mean",
+                      ayanamsa: str = "LAHIRI", year_days: str = "julian", max_groups: int = 20,
+                      ambiguous: str = "earlier", nonexistent: str = "shift_forward") -> dict[str, Any]:
+    """Scan birth times within +-window_min of `birth` against dated events [{"type": "marriage", "date": "2015-02" or "2015-02-14" or "2015", "weight": 1}] using the event rules (dba_list_event_rules). Neighbouring candidates with the same outcome are grouped and ranked. Scores are normalised for how much of the age range each candidate's windows cover; they rank candidates and are NOT probabilities. This is a scan, not a proof: run dba_blind_recovery_test on charts with reliable times before trusting it."""
+    la, lo_ = _geo(latitude, geo_longitude, longitude)
+    c = _chart(birth, timezone, longitude, ayanamsa, year_days, ambiguous, nonexistent)
+    offs = rect_.offsets_for(str(window_min), str(step_min))
+    cands = rect_.scan(_rect_chart(c, ayanamsa, la, lo_, node), _rect_events(c, events), offs,
+                       Fraction(str(age_from)) * val.AGE_YEAR_DAYS, Fraction(str(age_to)) * val.AGE_YEAR_DAYS,
+                       c.yd, level, mode, strength, {"include_supporting": include_supporting})
+    groups = rect_.group(cands)
+    nak, i0, _ = vim.moon_start(c.moon_deg)
+    shift = (to_fraction(c.moon["speed_deg_per_day"]) / 1440 / vim.NAK_SPAN * vim.YEARS[vim.LORDS[i0]]
+             * vim.nominal_year_days(c.yd))
+    for g in groups:
+        g["lagna_sign"] = ctx.SIGNS[g["lagna_sign"]]
+        g["from_local"] = (_parse(birth) + timedelta(minutes=g["from_min"])).isoformat(timespec="seconds")
+        g["to_local"] = (_parse(birth) + timedelta(minutes=g["to_min"])).isoformat(timespec="seconds")
+    est = rect_.estimate(cands)
+    warnings = []
+    if est["share_of_candidates_within_1_log_unit"] > 0.5:
+        warnings.append("Weak discrimination: more than half the candidates score within 1 log unit of the best.")
+    if len(events) < 3:
+        warnings.append("Fewer than 3 events: the ranking is very unstable.")
+    prov = c.provenance(rule_id="RECTIFY-DASHA-v1", source="stated event rules (secondary web conventions); " + events_.GRADE)
+    prov["options_used"].update({"level": level, "mode": mode, "strength": strength, "step_min": step_min,
+                                 "include_supporting": include_supporting, "node": node})
+    prov["warnings"] = list(prov["warnings"]) + warnings
+    return {"n_candidates": len(cands), "estimate": est, "n_groups": len(groups),
+            "truncated": len(groups) > max_groups, "groups": groups[:max_groups],
+            "dasha_boundary_shift_days_per_birth_minute": float(shift),
+            "provenance": prov}
+
+
+@tool
+def dba_blind_recovery_test(cases_path: str, places: dict[str, list[float]], window_min: float = 30, step_min: float = 2,
+                            seed: int = 0, age_from: float = 0, age_to: float = 80, level: int = 2, mode: str = "all",
+                            strength: float = 2.0, include_supporting: bool = False, ayanamsa: str = "LAHIRI",
+                            year_days: str = "julian", node: str = "mean",
+                            accepted_grades: Optional[list[str]] = None) -> dict[str, Any]:
+    """Test the rectifier on charts whose birth times are reliable: each time is moved by a hidden random error within +-window_min, the scan tries to recover it from the dated events, and the error is compared with doing nothing. cases_path = .json/.csv case file (as for dba_backtest); places = {case_id: [latitude, longitude_east]}. Only grades in accepted_grades (default AA, A) are used; events of types without a rule are skipped and counted."""
+    path = str(cases_path)
+    cases = _cases(path)
+    n_work = len(cases) * len(rect_.offsets_for(str(window_min), str(step_min)))
+    if n_work > dmeta.MAX_CASE_CANDIDATES:
+        raise ValueError("cases x candidates = %d, limit %d: fewer cases or a larger step_min" % (n_work, dmeta.MAX_CASE_CANDIDATES))
+    grades = set(accepted_grades or ["AA", "A"])
+    prepared, skipped = [], []
+    lo, hi = Fraction(str(age_from)) * val.AGE_YEAR_DAYS, Fraction(str(age_to)) * val.AGE_YEAR_DAYS
+    for k in cases:
+        if k.accuracy not in grades or k.id not in places:
+            skipped.append({"id": k.id, "reason": "grade not accepted" if k.accuracy not in grades else "no place given"})
+            continue
+        c = _chart(k.birth, k.timezone or None, k.longitude, ayanamsa, year_days, "earlier", "shift_forward")
+        rows = [{"type": e.type, "date": e.date, "precision": e.precision} for e in k.events if e.type in events_.EVENTS]
+        evs = [e for e in _rect_events(c, rows) if lo <= e["start"] and e["end"] <= hi]
+        if not evs:
+            skipped.append({"id": k.id, "reason": "no usable events"})
+            continue
+        prepared.append({"id": k.id, "chart_at": _rect_chart(c, ayanamsa, places[k.id][0], places[k.id][1], node),
+                         "events": evs, "lo": lo, "hi": hi, "year_days": c.yd,
+                         "n_events_skipped": len(k.events) - len(evs)})
+    if not prepared:
+        raise ValueError("no usable cases; skipped: %s" % skipped)
+    out = rect_.blind_recovery(prepared, str(window_min), str(step_min), seed, level=level, mode=mode,
+                               strength=strength, rule_options={"include_supporting": include_supporting})
+    out["skipped_cases"] = skipped
+    out["n_events_skipped_in_used_cases"] = sum(p["n_events_skipped"] for p in prepared)
+    out["options_used"] = {"level": level, "mode": mode, "strength": strength, "ayanamsa": ayanamsa,
+                           "year_days": year_days, "include_supporting": include_supporting, "node": node,
+                           "accepted_grades": sorted(grades)}
+    return out

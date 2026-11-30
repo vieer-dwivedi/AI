@@ -45,6 +45,7 @@ project/
 │   └── tests/              # try_* scripts and tests for agents
 └── mcp/
     ├── dasha/              # Dasha MCP server (13 tools), engine, state, tests
+    ├── DBA/                # DBA MCP server (24 tools): dasha timing; see DBA/Readme.md
     └── kp/                 # KP (Krishnamurti Paddhati) MCP server (43 tools): Swiss Ephemeris + local KP tables, no web APIs;
                             # progress.md in this folder has the design, research notes and known gaps
 ```
@@ -106,6 +107,12 @@ Tools by group (all facts and classical KP rules, never predictions; `lookup_pla
 - **Moment / horary:** `get_ruling_planets`, `get_ruling_planets_timeline`, `cast_horary_chart`, `judge_horary`, `get_transit_snapshot`, `find_boundary_changes`, `get_lagna_changes`, `rectify_birth_time`, `find_muhurta_windows`.
 - **Options (`state.options`):** `ayanamsa` (KP_NEW default, KP_OLD, LAHIRI, RAMAN), `node_type` (mean default | true), `significator_method` (kp4level | four_step | six_fold), `include_type_e`, `retrograde_rule` (report_only | ksk_horary_cusp | strict), `cusp_orb_deg` + `cusp_proximity_apply`, `csl_extension` (off | own_bhava | sub_chain | both), `include_outer`, `significator_levels`.
 - Schools disagree: every school-dependent rule is an option, the default is pure KP, and each output names the rule used. Details: `mcp/kp/progress.md`.
+
+## DBA server: dasha timing
+`mcp/DBA/` is a local MCP server (24 tools, port 8003) for dasha periods, uncertainty, other nakshatra dashas, event-rule
+windows, rectification and rule backtesting. It states rules and facts, never predictions, and parts of its astronomy are
+not yet verified. Start it with `python mcp/DBA/main.py --http` (env `DBA_MCP_HOST` / `DBA_MCP_PORT`). It is not yet
+connected to the orchestrator. Options, limits and what it does not claim: `mcp/DBA/Readme.md`.
 
 ## Adding a new agent
 
