@@ -25,6 +25,13 @@ from kp_tables import (EVENTS, HOUSE_THEMES, PLANETS, SIGN_LORDS, SIGNS, badhaka
                        kp_lords, sign_index_of)
 from state import KPState
 
+
+def _ordinal(n: int) -> str:
+    """1st, 2nd, 3rd, 4th ... (labels only)."""
+    if 10 <= n % 100 <= 20:
+        return f"{n}th"
+    return f"{n}" + {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+
 GRAHAS = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"]
 NODES = ["Rahu", "Ketu"]
 # Sign aspects counted as houses from the planet's sign (7th for all; extras for Mars, Jupiter, Saturn).
@@ -109,7 +116,7 @@ def _node_agents(chart: SimpleNamespace) -> dict[str, list[dict[str, Any]]]:
             gs = int(chart.planets[g]["sign_index"])
             for off in ASPECTS.get(g, (7,)):
                 if (gs + off - 1) % 12 == ns:
-                    add(g, f"aspect ({off}th)")
+                    add(g, f"aspect ({_ordinal(off)})")
         add(chart.star_of[n], "star lord")
         add(SIGN_LORDS[ns], "sign lord")
         out[n] = lst

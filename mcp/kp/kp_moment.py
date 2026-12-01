@@ -14,7 +14,8 @@ from typing import Any, Callable, Optional
 from kp_chart import NODES, chart_at, house_of_lon, judge_event, signified
 from kp_core import Ctx, KPError, fmt_dt, parse_dt
 from kp_dasha import Dasha, DashaError, running_ladder
-from kp_rectify import ANCHOR_EVENTS, ANCHOR_NOTE, MOON_LINK_MODES, event_weight, lagna_moon_link
+from kp_rectify import (ANCHOR_EVENTS, ANCHOR_NOTE, MOON_LINK_MODES, ORIGIN_MODES, ORIGIN_RULE_TEXT, event_weight, lagna_moon_link,
+                        rule_of_origin)
 from kp_tables import PLANETS, division_row, kp_lords
 
 # --------------------------------------------------------------------------------------
@@ -355,13 +356,17 @@ def _sensitivity(ctx: Ctx, rng: dict[str, Any], lat: float, lon: float) -> dict[
 
 
 def rectify(ctx: Ctx, birth_dt: datetime, lat: float, lon: float, events: list[dict[str, Any]], minutes: float = 20.0,
-            step_seconds: int = 60, levels: Optional[str] = None, top: int = 8, moon_link: str = "report") -> dict[str, Any]:
+            step_seconds: int = 60, levels: Optional[str] = None, top: int = 8, moon_link: str = "report",
+            origin_rule: str = "report") -> dict[str, Any]:
     """Score trial birth times: does the event's cuspal sub lord promise it and do the running Dasha, Bhukti and Antara
     lords signify its houses on the event date? Events may carry a `weight` (default 1). `moon_link` 'report' (default) shows the
     Lagna-Moon lord link per range; 'require' only ranks ranges where the link holds. Each best range gets a Lagna sub-lord
-    sensitivity."""
+    sensitivity. `origin_rule` 'report' (default) shows the Rule of Origin (Lagna linked with the 9th cusp) per range; 'require'
+    ranks only ranges where it holds (applied after the Moon link filter)."""
     if moon_link not in MOON_LINK_MODES:
         raise KPError(f"moon_link must be one of {list(MOON_LINK_MODES)}")
+    if origin_rule not in ORIGIN_MODES:
+        raise KPError(f"origin_rule must be one of {list(ORIGIN_MODES)}")
     if not events:
         raise KPError("Give at least one event: {'date': 'YYYY-MM-DD', 'event': 'marriage'} (or custom_favourable houses).")
     if step_seconds < 5:
@@ -400,9 +405,11 @@ def rectify(ctx: Ctx, birth_dt: datetime, lat: float, lon: float, events: list[d
                         "running_lords": lords, "weight": wt, "score": pts})
         asc = kp_lords(ch.asc)
         link = lagna_moon_link(ch)
+        origin = rule_of_origin(ch)
         cands.append({"time": fmt_dt(dt), "score": total, "asc_star_lord": asc["star_lord"], "asc_sub_lord": asc["sub_lord"],
-                      "events": det, "link": link,
-                      "_sig": (asc["star_lord"], asc["sub_lord"], link["linked"],
+                      "events": det, "link": link, "origin": origin,
+                      "_sig": (asc["star_lord"], asc["sub_lord"], link["linked"], origin["passed"], origin["ninth_star_lord"],
+                               origin["ninth_sub_lord"],
                                tuple((e["csl"], tuple(bool(x["favourable"]) for x in e["running_lords"])) for e in det))})
     ranges: list[dict[str, Any]] = []
     for c in cands:
@@ -412,7 +419,7 @@ def rectify(ctx: Ctx, birth_dt: datetime, lat: float, lon: float, events: list[d
         else:
             ranges.append({"start": c["time"], "end": c["time"], "trial_times": 1, "score": c["score"],
                            "asc_star_lord": c["asc_star_lord"], "asc_sub_lord": c["asc_sub_lord"], "events": c["events"],
-                           "lagna_moon_link": c["link"], "_sig": c["_sig"]})
+                           "lagna_moon_link": c["link"], "rule_of_origin": c["origin"], "_sig": c["_sig"]})
     for r in ranges:
         r.pop("_sig")
     eligible, filtered, fallback = ranges, [], False
@@ -421,6 +428,15 @@ def rectify(ctx: Ctx, birth_dt: datetime, lat: float, lon: float, events: list[d
         filtered = [r for r in ranges if not r["lagna_moon_link"]["linked"]]
         if not eligible:
             eligible, filtered, fallback = ranges, [], True
+    filtered_origin, fallback_origin = [], False
+    if origin_rule == "require":
+        kept = [r for r in eligible if r["rule_of_origin"]["passed"]]
+        if kept:
+            filtered_origin = [r for r in eligible if not r["rule_of_origin"]["passed"]]
+            eligible = kept
+        else:
+            fallback_origin = True
+    filtered = filtered + filtered_origin
     best = max(r["score"] for r in eligible)
     ordered = sorted(eligible, key=lambda r: (-r["score"], r["start"]))
     best_ranges = [r for r in ordered if r["score"] == best][:top]
@@ -432,6 +448,8 @@ def rectify(ctx: Ctx, birth_dt: datetime, lat: float, lon: float, events: list[d
             "moon_link": {"mode": moon_link, "no_range_linked_so_filter_not_applied": fallback, "ranges_filtered_out": len(filtered),
                           "rule": ("Pre-filter: the Lagna star / sub lord connect with the Moon star / sub lord (same planet, same sign, "
                                    "or sign aspect). 'report' only shows it; 'require' ranks only linked ranges.")},
+            "origin_rule": {"mode": origin_rule, "no_range_passed_so_filter_not_applied": fallback_origin,
+                            "ranges_filtered_out": len(filtered_origin), "rule": ORIGIN_RULE_TEXT},
             "weights_used": [{"date": e["date"], "event": e.get("event"), "weight": w} for e, _, w in parsed],
             "anchor_events": {"events": list(ANCHOR_EVENTS), "note": ANCHOR_NOTE},
             "best_ranges": best_ranges, "other_ranges": [r for r in ordered if r["score"] < best][:top],
@@ -441,5 +459,5 @@ def rectify(ctx: Ctx, birth_dt: datetime, lat: float, lon: float, events: list[d
                        "Ranges group consecutive trial times with the same outcome and the same Lagna-Moon link. Sensitivity = how long "
                        "the Lagna sub lord stays the same around the middle of each best range (+- 60 minutes scanned)."),
             "caution": ("Several ranges can tie, and event dates must be certain; rectification narrows the time, it does not prove it. "
-                        "Add more events to separate candidates. The 'Rule of Origin' and the 2-minute method named in KP e-zines are "
-                        "not implemented (rules not verified).")}
+                        "Add more events to separate candidates. The Rule of Origin is one author's rule (see `origin_rule.rule`); the "
+                        "Kanak Bosmia 2-minute method is not implemented (its rule is not verified).")}

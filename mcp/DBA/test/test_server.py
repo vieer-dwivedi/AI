@@ -10,14 +10,14 @@ def check(n, c, d=""):
 
 B = dict(birth="1990-05-15T10:30", timezone="Asia/Kolkata")
 tools = {t.name for t in asyncio.run(s.mcp.list_tools())}
-check("24 tools registered", tools == {"dba_year_convention_table", "dba_get_ladder", "dba_get_boundaries", "dba_find_periods",
+check("27 tools registered", tools == {"dba_year_convention_table", "dba_get_ladder", "dba_get_boundaries", "dba_find_periods",
                                       "dba_resolution_report", "dba_ayanamsa_shift_table", "dba_rahu_ketu",
                                       "dba_validation_register", "dba_backtest", "dba_stack_report", "dba_chance_baseline",
                                       "dba_window_bands", "dba_intersect_windows", "dba_stability_report",
                                       "dba_lord_dossier", "dba_list_systems", "dba_nakshatra_dasha",
                                       "dba_applicability_audit", "dba_multi_system_matrix", "dba_list_event_rules",
                                       "dba_explain_rule", "dba_find_event_windows", "dba_rectify_dasha",
-                                      "dba_blind_recovery_test"}, tools)
+                                      "dba_blind_recovery_test", "dba_sandhi_windows", "dba_node_agents", "dba_yoga_activation"}, tools)
 
 def call(name, **kw):
     return asyncio.run(s.mcp.call_tool(name, kw))
@@ -226,5 +226,60 @@ for name, kw in (("dba_get_boundaries", {"maha_count": 10**7}), ("dba_find_perio
     except Exception:
         ok = True
     check("limit enforced: %s" % name, ok)
+# ---- Phase 5: sandhi windows (C.14)
+sw = data(call("dba_sandhi_windows", **B))
+check("sandhi: default six months each side, Maha level, nine zones in 120 years",
+      sw["options"]["rule"] == "fixed_months" and sw["options"]["value"] == 6 and sw["options"]["level"] == 1
+      and sw["n_zones"] == 9 and not sw["truncated"], (sw["options"], sw["n_zones"]))
+check("sandhi: zones carry dates, pair, relation; provenance names the rule",
+      all(k in sw["zones"][0] for k in ("boundary", "start", "end", "outgoing", "incoming", "natural_relation"))
+      and sw["provenance"]["rule_id"] == "SANDHI-FIXED_MONTHS" and 0 < sw["coverage"] < 0.2, sw["provenance"]["rule_id"])
+sp = data(call("dba_sandhi_windows", **B, rule="pct", level=2, end="2030-01-01T00:00", lords=["Venus"]))
+check("sandhi: Antar level with pct and a lord filter", sp["n_zones"] > 0 and all(
+      "Venus" in z["outgoing"][-1:] + z["incoming"][-1:] for z in sp["zones"]))
+sa = data(call("dba_sandhi_windows", **B, at=sw["zones"][0]["boundary"]["local"], birth_sigma_min=30))
+check("sandhi: `at` on a boundary is inside a zone; sigma flag present",
+      sa["at"]["inside_zone"] and "narrower_than_boundary_uncertainty" in sa["zones"][0]
+      and sa["provenance"]["uncertainty"]["computed_in_this_result"])
+for bad in ({"rule": "table"}, {"level": 3}, {"value": 0}, {"max_windows": 10**6}):
+    try:
+        call("dba_sandhi_windows", **B, **bad); ok = False
+    except Exception:
+        ok = True
+    check("sandhi rejects %s" % bad, ok)
+# ---- Phase 5: Rahu / Ketu agents (C.13)
+GN = dict(latitude=19.07, geo_longitude=72.88)
+na = data(call("dba_node_agents", **B, **GN, nodes=["Rahu", "Ketu"], node_lordship="aquarius_scorpio"))
+check("node agents: both nodes read, candidates not ranked, lordship labelled unverified",
+      set(na["agents"]) == {"Rahu", "Ketu"} and na["agents"]["Rahu"]["candidate_order_is_not_a_ranking"]
+      and na["agents"]["Rahu"]["co_lordship"]["signs"] == ["Aquarius"] and na["agents"]["Ketu"]["unverified"],
+      list(na["agents"]))
+check("node agents: dispositor is the lord of the node's own sign",
+      all(a["dispositor"]["planet"] == s.ctx.SIGN_LORD[s.ctx.SIGNS.index(a["position"]["sign"])] for a in na["agents"].values()))
+nd0 = data(call("dba_node_agents", **B, **GN))
+check("node agents: default reads the nodes running at birth (none or listed in the ladder), no lordship",
+      set(nd0["agents"]) == set(nd0["timing"]["nodes_in_running_ladder"]) and all(a["co_lordship"] is None for a in nd0["agents"].values()))
+for bad in ({"nodes": ["Sun"]}, {"node_lordship": "taurus"}, {"nodes": ["Rahu"] * 5}):
+    try:
+        call("dba_node_agents", **B, **GN, **bad); ok = False
+    except Exception:
+        ok = True
+    check("node agents rejects %s" % bad, ok)
+# ---- Phase 5: yoga activation (C.15)
+ya = data(call("dba_yoga_activation", **B, **GN, at="2000-01-01T00:00", depth=3, only_running=False))
+check("yoga activation: whole chart listed, each yoga unverified-labelled with participant flags",
+      ya["n_yogas_in_chart"] == len(ya["yogas"]) and all("not checked" in y["status"] and y["participant_flags"] for y in ya["yogas"]), ya["n_yogas_in_chart"])
+yr = data(call("dba_yoga_activation", **B, **GN, at="2000-01-01T00:00", depth=3))
+run_l = {p["lord"] for p in yr["timing"]["ladder"]}
+check("yoga activation: default keeps only yogas with a running participant, which really is running",
+      all(y["running_participants"] and all(r["lord"] in run_l for r in y["running_participants"]) for y in yr["yogas"])
+      and len(yr["yogas"]) == yr["n_with_running_participant"] and yr["n_yogas_in_chart"] == ya["n_yogas_in_chart"])
+check("yoga activation: link option reaches the result", data(call("dba_yoga_activation", **B, **GN, links=["conjunction"]))["links_used"] == ["conjunction"])
+for bad in ({"links": ["trine"]}, {"links": ["conjunction"] * 5}):
+    try:
+        call("dba_yoga_activation", **B, **GN, **bad); ok = False
+    except Exception:
+        ok = True
+    check("yoga activation rejects %s" % bad, ok)
 print("ALL PASSED" if not F else "FAILED %d" % len(F))
 sys.exit(1 if F else 0)

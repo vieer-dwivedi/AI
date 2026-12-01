@@ -22,13 +22,16 @@ import dba_context as ctx
 import dba_convergence as conv
 import dba_events as events_
 import dba_meta as dmeta
+import dba_nodes as nodes_
 import dba_rectify as rect_
 import dba_resolution as res
+import dba_sandhi as sandhi_
 import dba_solararc as solar
 import dba_stability as stab
 import dba_systems as systems_
 import dba_validate as val
 import dba_vimshottari as vim
+import dba_yogas as yogas_
 from dba_core import to_fraction
 from dba_time import to_utc
 
@@ -479,6 +482,118 @@ def dba_lord_dossier(birth: str, timezone: Optional[str] = None, longitude: Opti
                              "yoga activation (item 15)"],
         "provenance": c.provenance(**CTX_RULE, context_options={**cx.opts, "node": node}),
     }
+
+
+SANDHI_RULE = {"school": "convention (secondary web sources; no classical figure verified)",
+               "source": "progress.md R9: about six months either side / 10% of each period / per-pair figures; no source gives evidence of an effect"}
+
+
+@tool
+def dba_sandhi_windows(birth: str, timezone: Optional[str] = None, longitude: Optional[float] = None,
+                       level: int = 1, rule: str = "fixed_months", value: Optional[float] = None,
+                       pair_months: Optional[dict[str, float]] = None, lords: Optional[list[str]] = None,
+                       start: Optional[str] = None, end: Optional[str] = None, at: Optional[str] = None,
+                       birth_sigma_min: float = 0, ayanamsa: str = "LAHIRI", year_days: str = "julian",
+                       max_windows: int = 300, ambiguous: str = "earlier",
+                       nonexistent: str = "shift_forward") -> dict[str, Any]:
+    """Sandhi (changeover) zones around Vimshottari period boundaries. level 1 = Maha boundaries, 2 = Antar boundaries inside a Maha. rule: fixed_months (value months each side, default 6; month = year/12), pct (value percent of the outgoing period before and of the incoming period after, default 10) or table (pair_months = {\"Sun>Moon\": 9, ...}, months each side, outgoing>incoming; no table is bundled and pairs without a figure get no zone). `lords` keeps only boundaries touching those lords. Zones are clipped to the adjacent periods and to birth. Each zone gives the lord pair, its natural friend / neutral / enemy relation (descriptive, not a verdict), and, with birth_sigma_min > 0, whether it is narrower than the boundary shift that birth-time error causes. `at` says whether that date falls inside a zone. Sandhi is a convention: no source gives evidence that it changes outcomes. Default range: birth to birth + 120 years."""
+    c = _chart(birth, timezone, longitude, ayanamsa, year_days, ambiguous, nonexistent)
+    lo = c.t_of(start) if start else Fraction(0)
+    hi = c.t_of(end) if end else None
+    r = sandhi_.sandhi_zones(c.moon_deg, level, rule, value, pair_months, lords, lo, hi, c.yd,
+                             c.moon["speed_deg_per_day"], birth_sigma_min, max_windows)
+    zs = []
+    for z in r["zones"]:
+        d = {k: z[k] for k in ("pct_of_outgoing", "pct_of_incoming", "natural_relation", "clipped_by_period",
+                               "clipped_at_birth", "narrower_than_boundary_uncertainty") if k in z}
+        d.update({"outgoing": list(z["outgoing"]), "incoming": list(z["incoming"]), "boundary": c.when(z["boundary"]),
+                  "start": c.when(z["start"]), "end": c.when(z["end"]), "days_before": float(z["days_before"]),
+                  "days_after": float(z["days_after"])})
+        zs.append(d)
+    out = {"range": {"start": c.when(r["range"][0]), "end": c.when(r["range"][1])}, "options": r["options"],
+           "n_zones": r["n_zones"], "truncated": r["truncated"], "coverage": float(r["coverage"]),
+           "coverage_exact": str(r["coverage"]), "pairs_without_figure": r["pairs_without_figure"],
+           "boundary_shift_days_per_minute": r["boundary_shift_days_per_minute"], "zones": zs}
+    if at:
+        s = sandhi_.at_status(r["zones"], c.t_of(at))
+        out["at"] = {"inside_zone": bool(s["inside"]), "zones_containing": [
+            {"outgoing": list(z["outgoing"]), "incoming": list(z["incoming"]), "boundary": c.when(z["boundary"])}
+            for z in s["inside"]],
+            "next_zone_start": None if s["next_zone"] is None else c.when(s["next_zone"]["start"]),
+            "days_to_next_zone": None if s["days_to_next_zone"] is None else float(s["days_to_next_zone"])}
+    out["provenance"] = c.provenance(rule_id="SANDHI-" + rule.upper(), **SANDHI_RULE,
+                                     note="Vimshottari only; zone size is an option, not a classical figure")
+    if birth_sigma_min > 0:
+        out["provenance"]["uncertainty"] = {"applies": True, "computed_in_this_result": True,
+                                            "note": "only the per-zone birth-time flag; ayanamsa and year length not varied here"}
+    return out
+
+
+@tool
+def dba_node_agents(birth: str, timezone: Optional[str] = None, longitude: Optional[float] = None,
+                    latitude: Optional[float] = None, geo_longitude: Optional[float] = None,
+                    at: Optional[str] = None, depth: int = 3, nodes: Optional[list[str]] = None,
+                    ayanamsa: str = "LAHIRI", year_days: str = "julian", node: str = "mean",
+                    node_lordship: str = "none", node_aspects: str = "none", compound_relations: bool = True,
+                    ambiguous: str = "earlier", nonexistent: str = "shift_forward") -> dict[str, Any]:
+    """How Rahu / Ketu can be read in a chart: every candidate the literature names, as facts and in a fixed order that is NOT a ranking: the dispositor (lord of the node's sign) and the star lord, each with sign / house / dignity / tags, the planets conjunct, the planets whose graha drishti reaches the node's sign (nodes cast aspects only with node_aspects=jupiter_like), the other node on the axis, and, only under node_lordship, the signs the node is said to rule and the houses and tags they carry. node_lordship: none (default), aquarius_scorpio (Rahu Aquarius, Ketu Scorpio) or virgo_pisces (Rahu Virgo, Ketu Pisces); both are conventions written from memory and not checked against a classical text, and the output says so. `nodes` (Rahu / Ketu) defaults to the nodes among the running dasha lords at `at` (Maha down to `depth`); if none is running the result says so. Needs latitude and geo_longitude (east positive). It does not say what a node's period will bring."""
+    la, lo_ = _geo(latitude, geo_longitude, longitude)
+    if node_lordship not in nodes_.LORDSHIPS:
+        raise ValueError("node_lordship must be one of %s" % (sorted(nodes_.LORDSHIPS),))
+    bad_nodes = [x for x in (nodes or []) if x not in ctx.NODES]
+    if bad_nodes:
+        raise ValueError("nodes must be Rahu and/or Ketu (got %s)" % bad_nodes)
+    c = _chart(birth, timezone, longitude, ayanamsa, year_days, ambiguous, nonexistent)
+    t = c.t_of(at) if at else Fraction(0)
+    pos = natal.positions(c.utc, ayanamsa, node)
+    lag = natal.lagna(c.utc, la, lo_, ayanamsa)
+    cx = ctx.Context(pos, lag, compound_relations=compound_relations, node_aspects=node_aspects)
+    lad = vim.ladder_at(c.moon_deg, t, c.yd, depth)
+    running = []
+    for p in lad:
+        if p.lord in ctx.NODES and p.lord not in running:
+            running.append(p.lord)
+    chosen = list(dict.fromkeys(nodes)) if nodes else running
+    out = {"timing": {"at": c.when(t), "ladder": [c.period(p) for p in lad], "nodes_in_running_ladder": running},
+           "agents": {x: nodes_.node_agents(cx, x, node_lordship) for x in chosen}}
+    if not chosen:
+        out["note"] = "neither Rahu nor Ketu is a running lord at this date; pass nodes=['Rahu'] or ['Ketu'] to read one anyway"
+    out["provenance"] = c.provenance(rule_id="NODE-AGENTS", school="options (priority among agents differs by school)",
+                                     source="candidate list only; node_lordship options are unverified conventions",
+                                     context_options={**cx.opts, "node": node, "node_lordship": node_lordship})
+    return out
+
+
+@tool
+def dba_yoga_activation(birth: str, timezone: Optional[str] = None, longitude: Optional[float] = None,
+                        latitude: Optional[float] = None, geo_longitude: Optional[float] = None,
+                        at: Optional[str] = None, depth: int = 3, links: Optional[list[str]] = None,
+                        only_running: bool = True, ayanamsa: str = "LAHIRI", year_days: str = "julian",
+                        node: str = "mean", node_aspects: str = "none", compound_relations: bool = True,
+                        ambiguous: str = "earlier", nonexistent: str = "shift_forward") -> dict[str, Any]:
+    """Which of a small set of structural yogas (Gaja Kesari, Budha-Aditya, Chandra-Mangala, the five Mahapurusha yogas, Parivartana, kendra-trikona lord links, single-planet Yogakaraka) the chart contains, and which of their participants are running dasha lords at local date/time `at` (default: birth), Maha down to `depth`. The usual principle is that a yoga's results are expected in its participants' periods; this tool only reports the overlap, with each participant's sign, house, dignity, combustion and retrograde as flags (no strength number). `links` for the kendra-trikona rule: conjunction, exchange, mutual_aspect (default) and optionally aspect (one-way). only_running=false lists every yoga of the chart. EVERY definition is written from memory of the common formulation and not checked against a classical text; schools differ, and the output says so per yoga. A chart with several yogas has a participant running at almost any time, and no source gives evidence that results follow. Not built: Dhana, Viparita Raja, Neecha Bhanga, Kemadruma, Nabhasa and the rest of the classical lists, and any yoga that involves Rahu or Ketu. Needs latitude and geo_longitude (east positive)."""
+    la, lo_ = _geo(latitude, geo_longitude, longitude)
+    c = _chart(birth, timezone, longitude, ayanamsa, year_days, ambiguous, nonexistent)
+    t = c.t_of(at) if at else Fraction(0)
+    pos = natal.positions(c.utc, ayanamsa, node)
+    lag = natal.lagna(c.utc, la, lo_, ayanamsa)
+    cx = ctx.Context(pos, lag, compound_relations=compound_relations, node_aspects=node_aspects)
+    lad = vim.ladder_at(c.moon_deg, t, c.yd, depth)
+    chosen = tuple(links) if links else yogas_.DEFAULT_LINKS
+    found = yogas_.find_yogas(cx, chosen)
+    run = [(vim.LEVEL_NAMES[p.level - 1], p.lord) for p in lad]
+    act = yogas_.activation(found, run, only_running)
+    out = {"lagna": {"longitude_deg": round(lag, 6), "sign": ctx.SIGNS[cx.lagna]},
+           "timing": {"at": c.when(t), "ladder": [c.period(p) for p in lad]},
+           "n_yogas_in_chart": act["n_in_chart"], "n_with_running_participant": act["n_with_running_participant"],
+           "yogas": act["yogas"], "links_used": list(chosen),
+           "not_built": ["Dhana", "Viparita Raja", "Neecha Bhanga", "Kemadruma", "Nabhasa yogas", "yogas involving Rahu / Ketu"]}
+    if any(lord in ctx.NODES for _, lord in run):
+        out["note"] = "a running lord is Rahu or Ketu: no built yoga involves a node, so none is listed for it"
+    out["provenance"] = c.provenance(rule_id="YOGA-ACTIVATION", school="common modern formulations; schools differ",
+                                     source="definitions written from memory, not checked against a classical text",
+                                     context_options={**cx.opts, "node": node})
+    return out
 
 
 # ---------- Phase 6: other dasha systems and convergence ----------

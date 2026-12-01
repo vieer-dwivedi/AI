@@ -42,7 +42,7 @@ Old time-zone records (pre-1906 India, war time) should be checked against a sou
 | Reference (no birth data) | `dba_year_convention_table`, `dba_list_systems`, `dba_list_event_rules`, `dba_explain_rule` |
 | Vimshottari periods | `dba_get_ladder`, `dba_get_boundaries`, `dba_find_periods`, `dba_intersect_windows`, `dba_window_bands` |
 | Uncertainty and input checks | `dba_resolution_report`, `dba_stability_report`, `dba_ayanamsa_shift_table`, `dba_rahu_ketu` |
-| Chart context | `dba_lord_dossier` |
+| Chart context | `dba_lord_dossier`, `dba_sandhi_windows`, `dba_node_agents` |
 | Other systems | `dba_nakshatra_dasha`, `dba_applicability_audit`, `dba_multi_system_matrix` |
 | Event windows and rectification | `dba_find_event_windows`, `dba_rectify_dasha`, `dba_blind_recovery_test` |
 | Measurement | `dba_chance_baseline`, `dba_validation_register`, `dba_backtest`, `dba_stack_report` |
@@ -68,8 +68,10 @@ Defaults come first. Not every tool takes every option.
 | `links` | `occupies`, `owns`, `aspects`, `with_house_lord`, `karaka` | How a lord connects to a house. Event windows default to occupies, owns, karaka; the matrix uses all. Rectification and the blind test use the event default. |
 | `include_supporting`, `extra_karakas` | off; none | Widen an event rule (it then marks more time). |
 | `strength` | `2.0` | Rectification scoring ratio. Assumed, not fitted. |
+| `node_lordship` | `none` (default), `aquarius_scorpio`, `virgo_pisces` | Signs a node is said to rule, for `dba_node_agents` only. Both named options are conventions written from memory and **not checked against a classical text**; the plain dossier never gives a node any sign. The tool lists dispositor, star lord, conjunct and aspecting planets as candidates and does not rank them. |
+| `rule` (sandhi) | `fixed_months` (default, `value` 6), `pct` (`value` 10), `table` | Size of the changeover zone around a period boundary. `table` needs `pair_months` such as `{"Sun>Moon": 9}` (months each side); no table is bundled because no verified figures exist. A convention: no source gives evidence of an effect. Vimshottari only, Maha or Antar level. |
 
-Not options yet (not built): sandhi rule, Chara school, sign-based drishti, Ashtakavarga and transit thresholds.
+Not options yet (not built): Chara school, sign-based drishti, Ashtakavarga and transit thresholds.
 
 ## Where schools or sources differ
 | Topic | Difference | What the server does |
@@ -104,6 +106,6 @@ more than 600,000 periods are refused (`dba_find_periods`, `dba_intersect_window
 `dba_chance_baseline`). These are guards on size, not a promise about run time.
 
 ## Not built
-Transit overlay; sandhi windows, Rahu / Ketu options, yoga activation, Shadbala, Ashtakavarga and avasthas; Kalachakra,
+Transit overlay; yoga activation, Shadbala, Ashtakavarga and avasthas; Kalachakra,
 rasi and annual dashas; Ashtottari and Shashtihayani timelines; dasha pairing; longevity module; more event rules;
 orchestrator agent plugin.

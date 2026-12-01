@@ -800,16 +800,19 @@ def get_lagna_changes(moment: MomentState, minutes: float = 30.0, level: str = "
 
 @tool
 def rectify_birth_time(state: KPState, events: list[dict[str, Any]], minutes: float = 20.0, step_seconds: int = 60,
-                       top: int = 8, moon_link: str = "report") -> dict[str, Any]:
+                       top: int = 8, moon_link: str = "report", origin_rule: str = "report") -> dict[str, Any]:
     """Event-based birth-time scan. `events` = [{'date': 'YYYY-MM-DD', 'event': 'marriage'}, ...] (or 'custom_favourable',
     'custom_denial', 'primary_cusp'). Trial birth times within +- `minutes` of the given time are scored: cuspal sub lord promise
     of the matter plus Dasha / Bhukti / Antara lords signifying its houses on the event date. Returns ranges of equal outcome,
     best first. Needs certain event dates; more events separate the candidates better. Each event may carry a `weight` (0-10,
     default 1; anchors such as accident, marriage, child birth deserve more). Every range shows the Lagna-Moon lord link
     (Lagna star / sub lord connected with the Moon star / sub lord); `moon_link='require'` ranks only linked ranges. Each best range
-    reports the Lagna sub-lord sensitivity (minutes back / forward until the Lagna sub lord changes)."""
+    reports the Lagna sub-lord sensitivity (minutes back / forward until the Lagna sub lord changes). Every range also shows the
+    'Rule of Origin' (Lagna star / sub lord linked with the 9th cusp's star / sub lord; one author's rule, wording in
+    `origin_rule.rule`); `origin_rule='require'` ranks only ranges where it holds."""
     with core.calc(state) as ctx:
-        out = mo.rectify(ctx, state.local_datetime, state.latitude, state.longitude, events, minutes, step_seconds, None, top, moon_link)
+        out = mo.rectify(ctx, state.local_datetime, state.latitude, state.longitude, events, minutes, step_seconds, None, top, moon_link,
+                         origin_rule)
         out["birth"] = state.summary()
         return out
 

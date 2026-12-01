@@ -28,7 +28,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any, Optional
 
-from kp_chart import ASPECTS, NODES
+from kp_chart import ASPECTS, NODES, _ordinal
 from kp_tables import PLANETS
 
 ORB_DEG = 200.0 / 60.0  # 3d20'
@@ -248,9 +248,9 @@ def _relation(chart: SimpleNamespace, a: str, b_lon: float, b_sign: int, basis: 
     for off in ASPECTS.get(a, (7,)):
         if basis == "sign":
             if (a_sign + off - 1) % 12 == b_sign:
-                return f"aspect ({off}th)"
+                return f"aspect ({_ordinal(off)})"
         elif _cusp_distance((a_lon + (off - 1) * 30.0) % 360.0, b_lon) <= orb:
-            return f"aspect ({off}th, within orb)"
+            return f"aspect ({_ordinal(off)}, within orb)"
     return None
 
 

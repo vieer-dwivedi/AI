@@ -5,20 +5,17 @@ langgraph
 langchain-mcp-adapters
 python-dotenv
 
-# --- KP MCP server (mcp/kp) ---
-# Needs only `mcp` (brings pydantic) and `pyswisseph`, both listed below. PyJHora is NOT used by the KP server.
-# Moshier fallback is used when no Swiss Ephemeris data files are present (about 1" planets, 3" Moon: fine for KP).
-
-# --- Dasha MCP server ---
-mcp
-PyJHora
-# PyJHora's wheel declares no dependencies; these are what its core (non-GUI) code imports
+# --- MCP servers ---
+mcp<2
+PyJHora==5.0.0
 pyswisseph
+
+# PyJHora 5.0.0 core runtime dependencies (GUI is not used).
 numpy
 python-dateutil
 pytz
 geopy
-timezonefinder
+timezonefinder==9.2.0
 requests
 certifi
 geocoder

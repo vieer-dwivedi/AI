@@ -128,8 +128,10 @@ class Context:
     def house_lord(self, house):
         return SIGN_LORD[(self.lagna + house - 1) % 12]
 
-    def functional_tags(self, planet):
-        houses = [h for _, h in self.owned(planet)]
+    def functional_tags(self, planet, houses=None):
+        """(houses owned, tags). `houses` overrides ownership (used for a node under a node-lordship option)."""
+        if houses is None:
+            houses = [h for _, h in self.owned(planet)]
         tags = []
         if any(h in TRIKONA for h in houses):
             tags.append("owns trikona (1/5/9)")
