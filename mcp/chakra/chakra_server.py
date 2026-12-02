@@ -8,11 +8,10 @@ Design rules (also enforced by test/):
   * disagreements between texts and schools are reported (`variants`), not hidden;
   * no diagnosis, no medical advice, no 'reading' of the user's own chakras.
 """
-from __future__ import annotations
 
 import functools
 import inspect
-from typing import Annotated, Any, Callable, Literal, Optional
+from typing import Annotated, Any, Callable, Literal, Optional, Union
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
@@ -33,7 +32,7 @@ mcp = FastMCP("chakra", instructions=INSTRUCTIONS)
 
 RO = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
 
-ChakraName = Annotated[str, Field(description="Chakra name, alias or number: muladhara/root/1, svadhisthana/sacral/2, manipura/solar plexus/3, anahata/heart/4, vishuddha/throat/5, ajna/third eye/6, sahasrara/crown/7")]
+ChakraName = Annotated[Union[str, int], Field(description="Chakra name, alias or number: muladhara/root/1, svadhisthana/sacral/2, manipura/solar plexus/3, anahata/heart/4, vishuddha/throat/5, ajna/third eye/6, sahasrara/crown/7")]
 Layer = Literal["both", "traditional", "modern"]
 
 
@@ -82,7 +81,7 @@ def chakra_matrix(attribute: Annotated[str, Field(description="e.g. bija, elemen
 
 @tool
 def chakra_find(field: Annotated[str, Field(description="element, bija, deity, shakti, vahana, yantra, location, tanmatra, jnanendriya, loka, colour, gland, plexus, petals, or letter")],
-                value: Annotated[str, Field(description="value to match, e.g. 'fire', 'thyroid', '16', 'kṣa'")]) -> dict:
+                value: Annotated[Union[str, int], Field(description="value to match, e.g. 'fire', 'thyroid', '16', 'kṣa'")]) -> dict:
     """Reverse lookup: which chakra has a given element, deity, gland, petal count or petal letter?"""
     return E.find_by(field, value)
 
@@ -175,6 +174,12 @@ def chakra_chant_plan(chakra: ChakraName,
 def chakra_reflect(chakra: ChakraName) -> dict:
     """Self-reflection questions for a chakra's modern psychological themes. A journaling aid, not an assessment or diagnosis."""
     return E.reflect(chakra)
+
+
+@tool
+def chakra_correspondences(topic: Annotated[Literal["planets", "frequencies"], Field(description="which popular correspondence table to compare")]) -> dict:
+    """Popular planet and Hz/Solfeggio attributions for chakras, with several published tables compared side by side and their agreement computed. Shows how little consensus exists; all are modern and absent from the classical texts."""
+    return E.correspondences(topic)
 
 
 @tool

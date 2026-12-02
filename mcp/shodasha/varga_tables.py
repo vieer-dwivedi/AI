@@ -41,7 +41,7 @@ COMBUST_ORB = {"Moon": (12.0, 12.0), "Mars": (17.0, 17.0), "Mercury": (14.0, 12.
 # --- Vimshopaka schemes (BPHS 7.17-25) -----------------------------------------------------------------------------
 VIMSHOPAKA_SCHEMES = {
     "shadvarga": {1: 6, 2: 2, 3: 4, 9: 5, 12: 2, 30: 1},
-    "saptavarga": {1: 5, 2: 2, 3: 3, 7: 2.5, 9: 4.5, 12: 2, 30: 1},
+    "saptavarga": {1: 5, 2: 2, 3: 3, 7: 1, 9: 2.5, 12: 4.5, 30: 2},  # verified vs saravali.github.io, PyJHora, Vimshopaka tables
     "dashavarga": {1: 3, 2: 1.5, 3: 1.5, 7: 1.5, 9: 1.5, 10: 1.5, 12: 1.5, 16: 1.5, 30: 1.5, 60: 5},
     "shodashavarga": {1: 3.5, 2: 1, 3: 1, 4: 0.5, 7: 0.5, 9: 3, 10: 0.5, 12: 0.5, 16: 2, 20: 0.5, 24: 0.5, 27: 0.5, 30: 1, 40: 0.5,
                       45: 0.5, 60: 4},
@@ -176,10 +176,17 @@ D60 = [
 ]
 assert len(D60) == 60
 SHASHTIAMSA_DISPUTED = {
+    # key = 1-based position in the BPHS odd-sign list. Cross-checked against PyJHora's lists (54 of 60 agree) and four web tables.
     5: "Yaksha: benefic in most tables; one source rates it neutral.",
+    7: "Bhrashta: malefic here and in most tables for the first dozen; PyJHora's list rates it benefic.",
     10: "Vahni (Agni): malefic in most Parashari tables; some modern tables call it benefic (fire as purifier).",
-    26: "Ardra: malefic in the Parashari table used here; a Venkatesa-tradition table lists it benefic.",
+    26: "Ardra: malefic here; the Venkatesa-tradition table and PyJHora list it benefic.",
+    27: "Kalinasa: malefic here; PyJHora rates it benefic (the name can be read 'destroyer of Kali').",
+    36: "Kantaka: malefic here; PyJHora rates it benefic.",
+    41: "Kulanasa: malefic here (name: 'destroyer of the family'); PyJHora rates it benefic.",
+    51: "Kalapavaka: PyJHora/Jagannatha Hora list this deity as Kalagni; same fire deity, same malefic nature.",
     52: "Dandayudha: malefic here; the Venkatesa-tradition table lists it benefic.",
+    55: "Kroora: malefic here (name: 'cruel'); PyJHora rates it benefic.",
     59: "Bhramana/Brahmana (BPHS reads 'Brahman'): malefic in most tables.",
 }
 

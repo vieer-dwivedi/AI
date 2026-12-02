@@ -47,7 +47,7 @@ def collect_rule_ids(x, acc):
     return acc
 
 tools = {t.name: t for t in asyncio.run(S.mcp.list_tools())}
-check("tool count is 38", len(tools) == 38, len(tools))
+check("tool count is 39", len(tools) == 39, len(tools))
 check("every tool has a description", all((t.description or "").strip() for t in tools.values()))
 check("tool names are prefixed bnn_", all(n.startswith("bnn_") for n in tools))
 reg = {r[0]: r for r in D.RULES}
@@ -86,7 +86,7 @@ ok("bnn_friendship_table parashari", {"school": "parashari_natural"}, lambda r: 
 check("bnn_friendship_table bad school errors", fails("bnn_friendship_table", {"school": "x"}, "school"))
 ok("bnn_sign_reference", {}, lambda r: len(r["signs"]) == 12 and r["exaltation"]["Saturn"]["sign"] == "Libra" and len(r["nakshatras"]) == 27)
 ok("bnn_glossary", {}, lambda r: "Bhrigu Bindu" in r)
-ok("bnn_school_differences", {}, lambda r: len(r["differences"]) >= 9)
+ok("bnn_school_differences", {}, lambda r: len(r["differences"]) >= 12 and any(d["id"] == "DIFF-12" for d in r["differences"]))
 ok("bnn_list_events", {}, lambda r: "marriage" in r["events"])
 
 # ---- chart
@@ -109,6 +109,8 @@ ok("bnn_rahu_ketu_axis custom pairs", {"chart": RAO1, "pairs": [["Sun", "Mars"]]
 ok("bnn_parivartana", {"chart": RAO1}, lambda r: len(r["exchanges"]) == 1)
 ok("bnn_movement", {"chart": RAO_DEG}, lambda r: r["per_planet"]["Mars"]["direction"].startswith("retrograde"))
 ok("bnn_conjunction_themes", {"chart": RAO1}, lambda r: r["pairs"] and r["pairs"][0]["weight"] >= r["pairs"][-1]["weight"])
+ok("bnn_conjunction_themes tier C extra note kept separate", {"chart": {"positions": {"Saturn": "Leo", "Rahu": "Leo", "Jupiter": "Aries", "Ketu": "Aquarius"}}, "planet": "Saturn"},
+   lambda r: any(p["extra_tier_c_note"] and p["extra_tier_c_note"]["tier"] == "C" for p in r["pairs"]))
 ok("bnn_conjunction_themes planet filter", {"chart": RAO1, "planet": "Saturn"}, lambda r: all("Saturn" in p["pair"] for p in r["pairs"]))
 ok("bnn_sign_sensitivity", {"chart": BIRTH}, lambda r: "Sun" in r["fragile_planets"])
 check("bnn_sign_sensitivity manual errors", fails("bnn_sign_sensitivity", {"chart": RAO1}, "birth data"))
@@ -126,6 +128,8 @@ ok("bnn_education", {"chart": RAO1}, lambda r: r["readings"]["mercury"]["planet"
 ok("bnn_siblings", {"chart": RAO1}, lambda r: r["younger_sibling_count_rao_chart1_method"]["brothers"] == 5)
 ok("bnn_parents", {"chart": RAO1}, lambda r: "length of life" in r["note"])
 ok("bnn_pilgrimage", {"chart": RAO1}, lambda r: r["ketu_sign"] == "Sagittarius")
+ok("bnn_body_signatures", {"chart": RAO1}, lambda r: len(r["planets"]) == 9 and "not a diagnosis" in r["scope"] and r["planets"] == sorted(r["planets"], key=lambda x: not x["strained"]))
+ok("bnn_body_signatures strained planet markers", {"chart": {"positions": {"Sun": "Libra", "Saturn": "Scorpio", "Venus": "Virgo", "Rahu": "Taurus"}}}, lambda r: "Sun" in r["strained_planets"])
 ok("bnn_wealth_property", {"chart": RAO1}, lambda r: set(r["readings"]) == {"venus_livelihood_vehicles", "mercury_landed_property", "mars_land_alt"})
 r = ok("bnn_full_report manual", {"chart": RAO1}, lambda r: set(r["modules"]) >= {"marriage", "children", "career", "education", "parents", "pilgrimage", "wealth_property", "siblings"} and "skipped" in r["bhrigu_bindu"])
 r = ok("bnn_full_report without gender skips marriage but runs the rest", {"chart": {"positions": RAO1["positions"]}}, lambda r: "skipped" in r["modules"]["marriage"] and "findings" in r["modules"]["career"])

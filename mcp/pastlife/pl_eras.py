@@ -161,7 +161,7 @@ ANACHRONISMS = [
     dict(id="pockets", terms=["pocket", "pockets"], label="Sewn-in clothing pockets", default=1600, regions={"europe": 1600}, note="Earlier people used pouches tied at the belt; sewn pockets became usual in the 17th century."),
     dict(id="spectacles", terms=["spectacles", "eyeglasses", "glasses to read"], label="Eyeglasses", default=1286, regions={"europe": 1286}, note="First reported in northern Italy c. 1286."),
     dict(id="mechanical_clock", terms=["clock", "o'clock", "minutes", "hour hand"], label="Mechanical clock and minute-based timekeeping", default=1300, regions={"europe": 1300}, note="Mechanical clocks from the 13th-14th centuries; precise minutes in daily life only from the 17th-18th centuries; before, people used sundials, water clocks, bells and daylight."),
-    dict(id="railway", terms=["railway", "railroad", "train station", "locomotive", "steam train"], label="Railways", default=1825, regions={"europe": 1825, "india": 1853, "americas": 1830}, note="Stockton & Darlington 1825; India's first passenger train 16 April 1853 (Bombay to Thane)."),
+    dict(id="railway", terms=["railway", "railroad", "train station", "railway station", "locomotive", "steam train", "the train", "by train", "on a train", "a train"], label="Railways", default=1825, regions={"europe": 1825, "india": 1853, "americas": 1830}, note="Stockton & Darlington 1825; India's first passenger train 16 April 1853 (Bombay to Thane)."),
     dict(id="telegraph", terms=["telegraph", "telegram"], label="Electric telegraph", default=1837, note="Commercial telegraph from 1837-44; India's first line 1851."),
     dict(id="photography", terms=["photograph", "photography", "camera"], label="Photography", default=1839, note="Daguerreotype announced 1839."),
     dict(id="matches", terms=["matches", "matchstick", "match box", "lit a match"], label="Friction matches", default=1826, note="John Walker, 1826; safety matches 1850s. Earlier people used flint, tinder and embers."),
@@ -193,6 +193,84 @@ POP_NOTES = ("Estimates before 1800 are highly uncertain; ranges blend McEvedy &
              "The Population Reference Bureau estimated about 117 billion humans have ever lived (2022 update); other estimates range roughly 100-110 billion, depending on the starting date and early birth rates.")
 
 HUMANS_EVER_BORN_BILLION = (100, 117)
+
+
+# --------------------------------------------------------------------------------------------------
+# additional eras and rules (second pass)
+# --------------------------------------------------------------------------------------------------
+ERAS.extend([
+    dict(id="byzantine", label="Byzantine Empire", start=330, end=1453, regions=["europe", "mideast"],
+         clothing="Tunics and long robes of linen, wool and imported silk; purple reserved for the imperial family; head coverings for women.", footwear="Leather shoes and boots; red shoes for emperors.",
+         food_drink="Bread, olive oil, wine, fish, cheese, pulses, honey; no potatoes, tomatoes, maize, coffee or tea.", housing="Stone and brick houses in cities such as Constantinople; cisterns and aqueducts; monasteries.",
+         money_trade="Gold solidus (nomisma) kept stable for centuries; silver and copper coins.", tools_tech="Greek fire (naval incendiary), land walls of Constantinople, mosaic art; no stirrups until adopted from the steppe peoples.",
+         writing_language="Greek as the main language; Latin earlier; codices on parchment.", causes_of_death="Plague of Justinian (541-549), war, famine, infections, childbirth.", absent=["gunpowder (before late period)", "printing", "potatoes", "tomatoes", "coffee"],
+         notes="Constantinople fell to the Ottomans on 29 May 1453."),
+    dict(id="ottoman", label="Ottoman Empire", start=1299, end=1922, regions=["mideast", "europe", "africa"],
+         clothing="Kaftans, turbans and fezzes (fez from 1826 reforms), shalvar trousers; sumptuary rules by rank and religion.", footwear="Leather slippers, yellow or red boots for officials.",
+         food_drink="Rice pilaf, bread, lamb, yoghurt, sweets (baklava), coffee (coffeehouses from the 16th century), tea later, tomatoes and peppers after the 1500s; no potatoes in common use before the 19th century.",
+         housing="Timber and stone houses, hammams, caravanserais, mosques with domes.", money_trade="Akce (silver), kurus and later the lira (1844); tax farming.", tools_tech="Janissary firearms and cannon (siege of Constantinople 1453), mapmaking, printing allowed in Turkish only from 1727 (Ibrahim Muteferrika).",
+         writing_language="Ottoman Turkish in Arabic script; Arabic and Persian for religion and literature; Greek, Armenian, Ladino, Slavic languages among communities.", causes_of_death="Plague, cholera, war, famine, childbirth.",
+         absent=["Turkish-language printing (before 1727)", "railways (before 1856)", "telegraph (before 1855)"], notes="The empire was dissolved in 1922 and the sultanate abolished that year."),
+    dict(id="joseon_korea", label="Joseon Korea", start=1392, end=1897, regions=["east asia"],
+         clothing="Hanbok in white cotton for commoners; silk and colours for the yangban elite; horsehair gat hats for men.", footwear="Straw shoes (jipsin), leather or silk shoes for the elite.",
+         food_drink="Rice, barley, kimchi (without chilli before the 17th-18th centuries), soy paste, fish; chilli arrives in the late 16th-17th centuries; ondol floor heating.", housing="Hanok houses with ondol heating and tiled or thatched roofs.",
+         money_trade="Copper coins (sangpyeong tongbo from 1678), cloth and grain as currency.", tools_tech="Hangul alphabet created 1443-46 under King Sejong; movable metal type earlier (1377 Jikji); turtle ships in 1590s.",
+         writing_language="Classical Chinese (hanja) for officials; hangul gradually used by commoners and women; yangban civil service examination.", causes_of_death="Epidemics, famine, Japanese invasions (1592-98), Manchu invasions (1627, 1636).",
+         absent=["hangul (before 1443)", "chilli (before the late 16th century)", "railways (before 1899)"], notes="Social classes: yangban, jungin, commoners, cheonmin (low-born)."),
+    dict(id="khmer_southeast_asia", label="Khmer Empire and mainland Southeast Asia", start=802, end=1431, regions=["east asia"],
+         clothing="Sampot wrapped cloth; jewellery and gold for elites; many wore little in the heat.", footwear="Mostly barefoot; sandals for nobility.", food_drink="Rice, fish (Tonle Sap), palm sugar, fruits, prahok (fermented fish); no chilli before 16th century, no potatoes, tomatoes or maize.",
+         housing="Wooden houses on stilts; stone temples (Angkor Wat, 12th century) for gods and kings only.", money_trade="Barter, rice, cloth, and imported Chinese coins; Zhou Daguan (1296-97) described Angkor.",
+         tools_tech="Hydraulic engineering (barays, canals), sandstone temple building, war elephants.", writing_language="Old Khmer and Sanskrit inscriptions; Theravada Pali later.", causes_of_death="Malaria, tropical disease, war, famine from drought.",
+         absent=["chilli", "printing", "firearms (before the 15th century)"], notes="Angkor was largely abandoned as a capital by about 1431 after the Ayutthaya sacking."),
+    dict(id="polynesia_pacific", label="Polynesian and Pacific societies (before European contact)", start=-1000, end=1767, regions=["east asia"],
+         clothing="Bark cloth (tapa), woven mats, feather cloaks (Hawaii, Aotearoa); tattoo as dress.", footwear="Barefoot.", food_drink="Taro, breadfruit, sweet potato (kumara, reached Polynesia before European contact), coconut, fish, pigs, chickens; no metal, no wheat, no cattle.",
+         housing="Thatched houses, meeting houses, stone platforms (marae, heiau).", money_trade="Gift exchange, feather and shell valuables; no coinage.", tools_tech="Double-hulled voyaging canoes, star navigation, stone and shell tools; no metal or the wheel.",
+         writing_language="Oral traditions; rongorongo of Rapa Nui undeciphered.", causes_of_death="Warfare, disease, famine after environmental stress; epidemics after contact.", absent=["metal tools (before contact)", "cattle", "horses", "writing (in most islands)", "firearms"],
+         notes="Polynesian settlement of Aotearoa (New Zealand) is dated to about 1250-1300 CE."),
+    dict(id="aboriginal_australia", label="Aboriginal Australia (before 1788)", start=-50000, end=1788, regions=["east asia"],
+         clothing="Little or none in warm regions; possum-skin cloaks in the south; ochre and ornament.", footwear="Barefoot.", food_drink="Hunting (kangaroo, emu), fishing, shellfish, seeds ground into damper-like cakes, yams, honey, bush foods; fire-stick farming.",
+         housing="Bark shelters, windbreaks, stone fish traps and eel-trap systems (Budj Bim); seasonal movement.", money_trade="Trade networks across the continent for ochre, stone and shell; no coinage.", tools_tech="Boomerangs, spear-throwers, stone tools, grinding stones, bark canoes.",
+         writing_language="Oral traditions with songlines, 250+ languages; art on rock and bark.", causes_of_death="Injury, disease, warfare; massive loss after 1788 from disease and violence.", absent=["metal", "horses", "sheep and cattle", "writing", "wheat and rice"],
+         notes="Human presence in Australia is dated to at least 50,000 years ago and is among the world's oldest continuous cultures."),
+    dict(id="native_north_america", label="Native North America (before sustained European contact)", start=-1000, end=1600, regions=["americas"],
+         clothing="Deerskin, buffalo robes, woven plant fibre; regional styles; feathers.", footwear="Moccasins.", food_drink="Maize, beans, squash ('three sisters'), wild rice, salmon, bison, deer, acorns; turkey; no wheat, no horses before the 1600s, no sugar.",
+         housing="Longhouses (Haudenosaunee), tipis, pueblos, plank houses, earth lodges; Cahokia mounds near present St Louis (c. 1050-1350).", money_trade="Wampum, shell beads, trade in copper, obsidian and shell; no coinage.",
+         tools_tech="Stone, bone and copper tools; bows, atlatls; no iron, no wheeled transport.", writing_language="Oral cultures, pictographs; Cherokee syllabary not until 1821.", causes_of_death="Warfare, hunting accidents, infections; European epidemics from the 1500s.",
+         absent=["horses (Plains horse culture only from c. 1680)", "iron", "guns (before contact)", "Cherokee syllabary (before 1821)"], notes="Plains horse culture is a post-contact development."),
+])
+
+ANACHRONISMS.extend([
+    dict(id="peanut", terms=["peanut", "peanuts", "groundnut"], label="Peanut (groundnut) in the Old World", default=1492, regions={"africa": 1550, "east asia": 1550, "india": 1600, "europe": 1500}, exempt=["americas"], note="South American crop; reached Africa and Asia in the 16th century."),
+    dict(id="pineapple", terms=["pineapple"], label="Pineapple in the Old World", default=1493, exempt=["americas"], note="Brought to Europe after Columbus; a luxury in the 17th-18th centuries."),
+    dict(id="sunflower", terms=["sunflower", "sunflowers"], label="Sunflower in the Old World", default=1500, exempt=["americas"], note="North American plant, in Europe from the early 1500s."),
+    dict(id="cassava", terms=["cassava", "manioc", "tapioca"], label="Cassava in Africa and Asia", default=1500, regions={"africa": 1550, "east asia": 1700, "india": 1700}, exempt=["americas"], note="South American crop, introduced to Africa by the Portuguese in the 16th century."),
+    dict(id="sweet_potato", terms=["sweet potato", "sweet potatoes", "yam fries"], label="Sweet potato in Asia", default=1492, regions={"east asia": 1590, "india": 1600, "europe": 1500}, exempt=["americas"], note="American origin; in China from about 1594; Polynesia had it earlier through pre-contact transfer."),
+    dict(id="vanilla", terms=["vanilla"], label="Vanilla in the Old World", default=1520, exempt=["americas"], note="Mesoamerican; reached Europe in the 1520s."),
+    dict(id="revolver", terms=["revolver", "six-shooter", "colt"], label="Revolver", default=1836, note="Colt's patent, 1836."),
+    dict(id="machine_gun", terms=["machine gun", "machine-gun", "maxim gun"], label="Machine gun", default=1884, note="Maxim gun, 1884; widespread in WWI."),
+    dict(id="dynamite", terms=["dynamite"], label="Dynamite", default=1867, note="Alfred Nobel, 1867."),
+    dict(id="tank_vehicle", terms=["tank battalion", "armoured tank", "armored tank", "tanks rolled"], label="Armoured tanks", default=1916, note="First used at the Somme, September 1916."),
+    dict(id="radio", terms=["radio", "wireless set"], label="Radio", default=1895, note="Marconi's experiments 1895; broadcasting from the 1920s."),
+    dict(id="television", terms=["television", "tv set", "on tv"], label="Television", default=1927, note="Experimental 1920s; regular service late 1930s, mass ownership after WWII."),
+    dict(id="penicillin", terms=["penicillin", "antibiotics"], label="Antibiotics", default=1928, note="Fleming, 1928; widely used from the 1940s."),
+    dict(id="computer", terms=["computer", "computers", "internet", "smartphone"], label="Electronic computers and the internet", default=1945, note="ENIAC 1945; internet from the 1970s-90s; smartphones from 2007."),
+    dict(id="bicycle", terms=["bicycle", "bicycles", "bike"], label="Bicycle", default=1817, note="Draisine 1817; pedal bicycles from the 1860s; safety bicycle 1885."),
+    dict(id="sewing_machine", terms=["sewing machine"], label="Sewing machine", default=1846, note="Howe, 1846; Singer 1851."),
+    dict(id="typewriter", terms=["typewriter"], label="Practical typewriter", default=1868, note="Sholes and Glidden, 1868."),
+    dict(id="refrigerator", terms=["refrigerator", "fridge", "icebox"], label="Domestic refrigerator", default=1913, note="Home electric units from 1913-1920s; iceboxes earlier in the 19th century."),
+    dict(id="steam_engine", terms=["steam engine", "steamship", "steamboat"], label="Practical steam engine and steamships", default=1712, note="Newcomen 1712; Watt 1769; steamboat 1807."),
+    dict(id="balloon", terms=["hot air balloon", "balloon flight"], label="Manned balloon flight", default=1783, note="Montgolfier brothers, 1783."),
+    dict(id="banknote", terms=["banknote", "banknotes", "paper currency"], label="Paper currency", default=1000, regions={"east asia": 1000, "europe": 1661, "india": 1770, "mideast": 1800}, note="China (Song) from the 11th century; Sweden 1661; Bank of Hindostan 1770."),
+    dict(id="horseshoe", terms=["horseshoe", "horseshoes", "nailed shoes"], label="Nailed iron horseshoes", default=900, regions={"europe": 900}, note="Common in Europe from about the 9th-10th centuries; Romans used hipposandals."),
+    dict(id="pocket_watch", terms=["pocket watch"], label="Pocket watch", default=1510, regions={"europe": 1510}, note="Early portable watches in 16th-century Nuremberg."),
+    dict(id="wristwatch", terms=["wristwatch", "wrist watch"], label="Wristwatch", default=1900, note="Common from WWI."),
+    dict(id="sunglasses", terms=["sunglasses"], label="Mass-market sunglasses", default=1929, note="Sam Foster's mass-produced sunglasses 1929."),
+    dict(id="vaccination", terms=["vaccination", "vaccine", "vaccinated"], label="Vaccination", default=1796, note="Jenner's smallpox vaccination, 1796; variolation (inoculation with live smallpox) was practised earlier in India, China and the Ottoman world."),
+    dict(id="anaesthesia", terms=["anesthesia", "anaesthesia", "ether anesthesia", "chloroform"], label="Surgical anaesthesia", default=1846, note="Ether demonstrated 1846; chloroform 1847."),
+    dict(id="stethoscope", terms=["stethoscope"], label="Stethoscope", default=1816, note="Laennec, 1816."),
+    dict(id="bayonet", terms=["bayonet", "bayonets"], label="Bayonet", default=1600, regions={"europe": 1600}, note="From about the early 17th century (Bayonne, France)."),
+    dict(id="toothbrush", terms=["toothbrush"], label="Bristle toothbrush", default=1498, regions={"east asia": 1498, "europe": 1700}, note="China c. 1498; mass production in 19th-century Europe; chew-sticks earlier."),
+])
 
 
 def entries():

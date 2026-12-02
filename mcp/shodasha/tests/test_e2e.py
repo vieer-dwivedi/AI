@@ -101,7 +101,7 @@ def test_knowledge(res):
     assert len(res["list"]["vargas"]) == 20 and res["list"]["count_core"] == 16
     assert len(res["after"]["vargas"]) == 16
     assert res["explain9"]["divisions_per_sign"] == 9 and "Capricorn" in res["explain9"]["calculation"]
-    assert res["explain9"]["vimshopaka_weights"] == {"shadvarga": 5, "saptavarga": 4.5, "dashavarga": 1.5, "shodashavarga": 3}
+    assert res["explain9"]["vimshopaka_weights"] == {"shadvarga": 5, "saptavarga": 2.5, "dashavarga": 1.5, "shodashavarga": 3}
     assert res["explain60"]["vimshopaka_weights"]["dashavarga"] == 5
     assert len(res["deity60"]["reference"]["odd_signs_in_order"]) == 60
     assert res["principles"]["vimshopaka_schemes"]["shodashavarga"]["D60"] == 4

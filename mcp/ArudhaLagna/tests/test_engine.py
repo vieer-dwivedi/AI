@@ -189,6 +189,27 @@ class Invariants(unittest.TestCase):
         with self.assertRaises(Exception):
             st(latitude=95)
 
+    def test_new_tools(self):
+        y = E.get_arudha_yogas(st())
+        self.assertGreater(len(y["yogas"]), 10)
+        self.assertEqual(y["count_holding"], sum(1 for x in y["yogas"] if x["holds"]))
+        n = E.get_narayana_dasha(st(), "pvr", "2026-12-02")
+        self.assertEqual(n["periods"][0]["start"][:10], "1990-05-17")
+        ends = [p["end"] for p in n["periods"]]
+        starts = [p["start"] for p in n["periods"]]
+        self.assertEqual(ends[:-1], starts[1:])  # contiguous
+        self.assertTrue(n["current"]["antardasha"])
+        self.assertEqual(sum(1 for p in n["periods"] if p.get("running")), 1)
+        r = E.get_narayana_dasha(st(), "rath", "2026-12-02", antardasha="all", cycles=1)
+        self.assertEqual(len(r["periods"][0]["antardasas"]), 12)
+        c = E.get_chara_dasha(st(), "2026-12-02", year_type="savana")
+        self.assertEqual(c["year_length_days"], 360.0)
+        self.assertEqual(c["order"][0], "Cn")
+        with self.assertRaises(C.ArudhaError):
+            E.get_narayana_dasha(st(), "pvr", None, "bad")
+        with self.assertRaises(C.ArudhaError):
+            E.get_chara_dasha(st(), "2026-12-02", year_type="lunar")
+
     def test_relationships_facts(self):
         r = E.get_arudha_relationships(st())
         self.assertIn("AL-A7", r["pairs"])

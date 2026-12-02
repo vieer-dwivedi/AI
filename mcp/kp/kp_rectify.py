@@ -188,18 +188,31 @@ BOSMIA_NOTE = ("Kanak Bosmia's RP method as far as it could be read: the sources
                "three presets are the best reading, not a verified quotation; pass `asc_levels` and `moon_levels` to use your own sets. The RP "
                "Moon is the Moon at the moment you sit down to rectify. His worked example takes the middle of the matching Lagna sub-sub-sub "
                "stretch as the corrected time (06:01:49-06:01:52 -> 06:01:51); `suggested_time` does the same. Rahu / Ketu are matched as "
-               "themselves (he adds the planets they represent by hand). Event checks come after this step: use rectify_birth_time.")
+               "themselves unless `node_agents` is on, when they also stand for the planets they represent in the chart (KP agents). Event checks come after this step: use rectify_birth_time.")
 
 
-def bosmia_match(asc: dict[str, str], moon: dict[str, str], asc_levels: list[str], moon_levels: list[str]) -> dict[str, Any]:
-    """Each Lagna level in `asc_levels` must match (same planet) at least one RP Moon lord in `moon_levels`."""
+def node_agents(chart: SimpleNamespace) -> dict[str, set[str]]:
+    """Planets Rahu / Ketu represent in a chart: the chart's own KP agents (planets conjoined or aspecting, star lord, sign lord)."""
+    return {n: {a["planet"] for a in chart.agents[n]} for n in ("Rahu", "Ketu")}
+
+
+def bosmia_match(asc: dict[str, str], moon: dict[str, str], asc_levels: list[str], moon_levels: list[str],
+                 asc_agents: dict[str, set[str]] | None = None, moon_agents: dict[str, set[str]] | None = None) -> dict[str, Any]:
+    """Each Lagna level in `asc_levels` must match (same planet) at least one RP Moon lord in `moon_levels`.
+    With agents given, Rahu / Ketu also stand for the planets they represent, each on its own side."""
     for lv in list(asc_levels) + list(moon_levels):
         if lv not in LORD_LEVELS:
             raise KPError(f"Unknown level '{lv}'. Use: {list(LORD_LEVELS)}.")
     if not asc_levels or not moon_levels:
         raise KPError("asc_levels and moon_levels need at least one level each.")
+    def stand(p: str, agents: dict[str, set[str]] | None) -> set[str]:
+        return {p} | (agents.get(p, set()) if agents else set())
+
     hits: dict[str, Any] = {}
     for al in asc_levels:
         planet = asc[al]
-        hits[al] = {"lagna_lord": planet, "matched_moon_levels": [ml for ml in moon_levels if moon[ml] == planet]}
+        sa = stand(planet, asc_agents)
+        hits[al] = {"lagna_lord": planet, "matched_moon_levels": [ml for ml in moon_levels if sa & stand(moon[ml], moon_agents)]}
+        if asc_agents and planet in asc_agents:
+            hits[al]["lagna_lord_represents"] = sorted(asc_agents[planet])
     return {"passed": all(h["matched_moon_levels"] for h in hits.values()), "levels": hits}

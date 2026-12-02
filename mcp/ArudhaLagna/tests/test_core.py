@@ -8,6 +8,8 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import arudha_core as C  # noqa: E402
+import arudha_dasha as D  # noqa: E402
+import arudha_yogas as Y  # noqa: E402
 
 # expected pada house (from the house) for a lord in house k, with exceptions (derived in Jaimini 1.1.28-32 / BPHS 29)
 EXPECTED = {1: 10, 2: 3, 3: 5, 4: 4, 5: 9, 6: 11, 7: 10, 8: 3, 9: 5, 10: 4, 11: 9, 12: 11}
@@ -229,6 +231,93 @@ class SpecialLagna(unittest.TestCase):
             C.parse_sign("Foo")
         with self.assertRaises(C.ArudhaError):
             C.parse_sign(13)
+
+
+class Dashas(unittest.TestCase):
+    KW = {"mode": "classical"}
+
+    def test_progression_rules(self):
+        self.assertEqual(D._sequence(0, 1), list(range(12)))                       # Aries, 9th Sagittarius odd-footed: forward
+        self.assertEqual(D._sequence(1, -1), [1, 8, 3, 10, 5, 0, 7, 2, 9, 4, 11, 6])  # Taurus: backward, every 6th
+        self.assertEqual(D._sequence(11, 1), [11, 3, 7, 8, 0, 4, 5, 9, 1, 2, 6, 10])  # Pisces: forward trines
+        self.assertEqual(D._sequence(2, -1), [2, 10, 6, 5, 1, 9, 8, 4, 0, 11, 7, 3])  # Gemini: backward trines
+        for s in range(12):
+            self.assertEqual(sorted(D._sequence(s, 1)), list(range(12)))
+            self.assertEqual(sorted(D._sequence(s, -1)), list(range(12)))
+
+    def test_sign_years(self):
+        # Aries lord Mars in Leo: count 5 -> 4 years (Rath/K.N. Rao example)
+        ch = chart("Aries", Mars="Leo")
+        self.assertEqual(D.sign_years(ch, 0, self.KW)["years"], 4)
+        # lord in own sign: 12
+        ch = chart("Aries", Mars="Aries")
+        self.assertEqual(D.sign_years(ch, 0, self.KW)["years"], 12)
+        # Capricorn (even-footed) lord Saturn in Libra (exalted): count reverse Cp->Li = 4 -> 3, +1 exalted = 4
+        ch = chart("Aries", Saturn="Libra")
+        self.assertEqual(D.sign_years(ch, 9, self.KW)["years"], 4)
+        # Mars debilitated in Cancer: Aries -> Cancer count 4 -> 3, -1 = 2
+        ch = chart("Aries", Mars="Cancer")
+        self.assertEqual(D.sign_years(ch, 0, self.KW)["years"], 2)
+
+    def test_narayana_cycle_and_exceptions(self):
+        ch = chart("Aries", Mars="Leo", Saturn="Pisces")
+        n = D.narayana(ch, self.KW)
+        self.assertEqual(len(n["periods"]), 24)
+        for a, b in zip(n["periods"][:12], n["periods"][12:]):
+            self.assertAlmostEqual(a["years"] + b["years"], 12.0 if a["years"] <= 12 else a["years"])
+        for p in n["periods"]:
+            self.assertEqual(len(p["antardasas"]), 12)
+            self.assertEqual(sorted(a["sign"]["index"] for a in p["antardasas"]), list(range(12)))
+            self.assertAlmostEqual(sum(a["years"] for a in p["antardasas"]), p["years"])
+        # Saturn in the seed sign: zodiacal order
+        ch2 = chart("Taurus", Saturn="Taurus", Mars="Scorpio", Rahu="Scorpio")
+        seed = D.narayana_seed(ch2, self.KW)["seed"]
+        prog = D.narayana_progression(ch2, seed)
+        if ch2.sign_of(C.SATURN) == seed:
+            self.assertEqual(prog["order"], [(seed + i) % 12 for i in range(12)])
+        with self.assertRaises(C.ArudhaError):
+            D.narayana(ch, self.KW, "bogus")
+
+    def test_chara_order(self):
+        ch = chart("Cancer")  # 9th = Pisces (even-footed) -> backward
+        self.assertEqual([p["sign"]["index"] for p in D.chara_knrao(ch, self.KW)["periods"]][:4], [3, 2, 1, 0])
+        ch = chart("Aries")   # 9th = Sagittarius (odd-footed) -> forward
+        self.assertEqual([p["sign"]["index"] for p in D.chara_knrao(ch, self.KW)["periods"]][:3], [0, 1, 2])
+        self.assertEqual(D.chara_antardasa_order(0)[-1], 0)   # ends at the parent sign
+        self.assertEqual(D.chara_antardasa_order(1)[-1], 1)
+
+
+class AlYogas(unittest.TestCase):
+    def setUp(self):
+        self.kw = {"mode": "classical"}
+        self.ao = C.ArgalaOptions()
+
+    def run_y(self, ch):
+        rows = C.bhava_padas(ch, **self.kw)
+        return rows, {y["id"]: y for y in Y.arudha_yogas(ch, rows, self.kw, self.ao, C.SUN)["yogas"]}
+
+    def test_second_and_eleventh_from_al(self):
+        # Gemini lagna, Mercury in Aries -> AL Aquarius. 2nd from AL = Pisces, 11th = Sagittarius
+        ch = chart("Gemini", Mercury="Aries", Jupiter="Pisces", Venus="Sagittarius")
+        _, y = self.run_y(ch)
+        self.assertTrue(y["AL-2-MoJuVe"]["holds"])
+        self.assertIn("Jupiter", y["AL-2-MoJuVe"]["detail"]["planets"])
+        self.assertTrue(y["AL-11-influence"]["holds"])
+        self.assertEqual(y["AL-11-influence"]["detail"]["means"].split()[0], "fair")
+
+    def test_malefic_income(self):
+        ch = chart("Gemini", Mercury="Aries", Saturn="Sagittarius", Jupiter="Gemini", Venus="Gemini", Moon="Gemini")
+        _, y = self.run_y(ch)
+        self.assertEqual(y["AL-11-influence"]["detail"]["means"], "questionable means (malefics)")
+
+    def test_pair_and_influence_structure(self):
+        ch = chart("Leo", Sun="Gemini")
+        rows, y = self.run_y(ch)
+        self.assertEqual(len(y["AL-equal-planet-pairs"]["detail"]["pairs"]), 5)
+        res = Y.arudha_yogas(ch, rows, self.kw, self.ao)
+        self.assertEqual(set(res["pada_influences"]), {"A1", "A2", "A7", "A10", "A11", "A12"})
+        for v in res["pada_influences"].values():
+            self.assertIn(v["reading"], ("benefic-leaning", "malefic-leaning", "balanced"))
 
 
 if __name__ == "__main__":

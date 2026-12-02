@@ -11,6 +11,7 @@ import re
 import unicodedata
 from typing import Any, Iterable, Optional
 
+import chakra_correspondences as C
 import chakra_data as D
 import chakra_evidence as EV
 import chakra_history as H
@@ -48,8 +49,18 @@ def tokens(s: str) -> list[str]:
 _STOP = {"the", "a", "an", "of", "and", "or", "in", "on", "to", "is", "are", "for", "with", "by", "at", "as", "it", "its", "that", "this", "be", "from"}
 
 
+def _stem(t: str) -> str:
+    """Tiny stemmer: cakra/chakra spelling, plural -s/-es, so 'Tibetan chakras' matches 'cakras'."""
+    t = t.replace("cakra", "chakra") if t.startswith("cakra") else t
+    if len(t) > 4 and t.endswith("ies"):
+        return t[:-3] + "y"
+    if len(t) > 4 and t.endswith("s") and not t.endswith("ss"):
+        return t[:-1]
+    return t
+
+
 def content_tokens(s: str) -> list[str]:
-    return [t for t in tokens(s) if t not in _STOP]
+    return [_stem(t) for t in tokens(s) if t not in _STOP]
 
 
 # ------------------------------------------------------------------ chakra resolution
@@ -61,6 +72,8 @@ def resolve(name: str) -> dict:
     if name is None or not str(name).strip():
         raise ChakraError("chakra name is required (e.g. 'anahata', 'heart', 'third eye' or 4)")
     key = norm_key(str(name))
+    if key in _ALIAS:
+        return D.CHAKRA_BY_ID[_ALIAS[key]]
     key = re.sub(r"\bchakras?\b|\bcakras?\b", "", key).strip()
     if not key:
         raise ChakraError("name a specific chakra (e.g. 'anahata', 'heart', 'third eye' or a number 1-7), not just the word 'chakra'")
@@ -169,7 +182,7 @@ _FIND_FIELDS = {
 }
 
 
-def find_by(field: str, value: str) -> dict:
+def find_by(field: str, value: Any) -> dict:
     f = norm_key(field).replace(" ", "_")
     if f in ("petals", "petal"):
         try:
@@ -259,6 +272,8 @@ def _build_corpus() -> list[dict]:
         add("practice", cid, f"Practices for {cid}", flat(p))
     for k, r in R.REFERENCES.items():
         add("reference", k, r["title"], flat(r))
+    add("correspondence", "planets", "Planet correspondences (astrology)", flat(C.PLANET_SYSTEMS) + " " + C.AGREEMENT_NOTE)
+    add("correspondence", "frequencies", "Frequency (Hz) and Solfeggio correspondences", flat(C.FREQUENCY_TABLES) + " " + C.AGREEMENT_NOTE)
     return docs
 
 
@@ -517,7 +532,8 @@ def build_session(goal: str, minutes: int = 20, level: str = "beginner") -> dict
             br = min(2.0, remaining * 0.3)
             parts.append(dict(part="breath", minutes=round(br, 1), do=pr["pranayama"][0]))
             remaining -= br
-        parts.append(dict(part="meditation", minutes=round(max(remaining, 0.5), 1), do=pr["meditation"]))
+        used = round(sum(x["minutes"] for x in parts), 1)
+        parts.append(dict(part="meditation", minutes=round(max(m - used, 0.5), 1), do=pr["meditation"]))
         segments.append(dict(step=f"{cid}", minutes=m, parts=parts, reflection_prompt=pr["reflection"][0]))
     segments.append(dict(step="close", minutes=closing, instruction="Rest in natural breath. Notice any change in body, mood or attention without judging it. Open the eyes slowly and move before standing."))
     assert sum(s["minutes"] for s in segments) == minutes
@@ -525,6 +541,19 @@ def build_session(goal: str, minutes: int = 20, level: str = "beginner") -> dict
                 safety=P.SAFETY["general"] + P.SAFETY["sound_and_voice"],
                 framing="A structured meditation/breath/movement session using chakra imagery. The imagery is optional; the evidence base concerns slow breathing, mantra, attention and gentle movement, not chakras per se.",
                 disclaimer=DISCLAIMER)
+
+
+# ------------------------------------------------------------------ correspondences
+def correspondences(topic: str) -> dict:
+    t = norm_key(topic)
+    if t in ("planets", "planet", "astrology", "graha", "jyotish"):
+        return dict(topic="planets", systems=C.PLANET_SYSTEMS, agreement=C.planet_agreement(), note=C.AGREEMENT_NOTE,
+                    provenance="modern; absent from the Ṣaṭ-cakra-nirūpaṇa", evidence_grade="X (no empirical support; attributions are conventions)", disclaimer=DISCLAIMER)
+    if t in ("frequencies", "frequency", "hz", "solfeggio", "sound", "tuning"):
+        return dict(topic="frequencies", tables=C.FREQUENCY_TABLES, note=C.AGREEMENT_NOTE,
+                    traditional_sound_link="The classical sound-link is the Sanskrit bīja syllable (laṃ, vaṃ, raṃ, yaṃ, haṃ, oṃ), not a pitch.",
+                    provenance="modern, commercial/New-Age", evidence_grade="X (chakra-specific Hz effects are untested/unsupported)", disclaimer=DISCLAIMER)
+    raise ChakraError("topic must be 'planets' or 'frequencies'")
 
 
 # ------------------------------------------------------------------ references / safety
@@ -559,7 +588,7 @@ def about() -> dict:
     return dict(
         name="chakra", version=ENGINE_VERSION,
         coverage=dict(chakras=len(D.CHAKRAS), traditions=len(T.OTHER_TRADITIONS), timeline_events=len(H.TIMELINE), glossary_terms=len(H.GLOSSARY),
-                      myths=len(H.MYTHS), evidence_items=len(EV.EVIDENCE), references=len(R.REFERENCES),
+                      myths=len(H.MYTHS), planet_systems_compared=len(C.PLANET_SYSTEMS), evidence_items=len(EV.EVIDENCE), references=len(R.REFERENCES),
                       references_with_verified_doi=sum(1 for r in R.REFERENCES.values() if r.get("doi"))),
         method=("Classical statements come from the Ṣaṭ-cakra-nirūpaṇa (Avalon 1919 translation with Kālīcaraṇa's commentary), Haṭha texts and academic scholarship; "
                 "modern-layer claims are labelled. DOIs in the bibliography are machine-checked against Crossref by test/verify_refs.py."),

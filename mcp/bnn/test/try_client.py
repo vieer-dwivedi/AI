@@ -37,9 +37,9 @@ async def session_run(read, write) -> int:
         await session.initialize()
         tools = (await session.list_tools()).tools
         print("tools:", len(tools))
-        if len(tools) != 38:
+        if len(tools) != 39:
             bad += 1
-            print("FAIL expected 38 tools")
+            print("FAIL expected 39 tools")
         for name, args, pred in CALLS:
             res = await session.call_tool(name, args)
             text = res.content[0].text if res.content else ""

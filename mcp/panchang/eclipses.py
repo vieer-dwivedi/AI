@@ -28,7 +28,7 @@ def _kind_solar(flag: int) -> str:
 def _kind_lunar(flag: int) -> str:
     if flag & 4:
         return "Total"
-    if flag & 32:
+    if flag & 16:
         return "Partial"
     return "Penumbral"
 
@@ -54,11 +54,11 @@ def eclipses(E: Ephem, loc: Location, jd_a: float, jd_b: float) -> list[dict[str
                                **_context(E, mx), "visible_here": False}
         try:
             f2, t2, attr = swe.sol_eclipse_when_loc(mx - 2.0, geopos, _FL, False)
-            if abs(t2[0] - mx) < 1.0 and (f2 & 0x1FFF80):
+            if abs(t2[0] - mx) < 1.0 and (f2 & 128):
                 alt = attr[5]
-                visible = alt > -0.5 and bool(f2 & _ECL_VISIBLE)
+                visible = True
                 row["visible_here"] = visible
-                if visible or alt > -5:
+                if visible:
                     row["local"] = {
                         "begin_jd": t2[1] or None, "maximum_jd": t2[0], "end_jd": t2[4] or None,
                         "magnitude": round(attr[0], 4), "obscuration_pct": round(attr[2] * 100.0, 2),
@@ -87,16 +87,16 @@ def eclipses(E: Ephem, loc: Location, jd_a: float, jd_b: float) -> list[dict[str
                "religiously_observed": kind != "Penumbral"}
         try:
             f2, t2, attr = swe.lun_eclipse_when_loc(mx - 2.0, geopos, _FL, False)
-            if abs(t2[0] - mx) < 1.0:
+            if abs(t2[0] - mx) < 1.0 and (f2 & 128):
                 alt = attr[5]
-                visible = alt > -0.5
-                row["visible_here"] = visible
-                row["local"] = {"maximum_jd": t2[0], "umbral_magnitude": round(attr[0], 4), "penumbral_magnitude": round(attr[1], 4),
-                                "moon_altitude_at_max_deg": round(alt, 2)}
-                first = t2[2] or t2[6]
-                if visible and kind != "Penumbral" and t2[2]:
-                    row["sutak_begins_jd"] = t2[2] - 9.0 / 24.0
-                    row["sutak_note"] = "Sutak (9 hours before the partial/total phase begins) applies where the eclipse is visible."
+                row["visible_here"] = True
+                row["maximum_visible_here"] = bool(f2 & 256)
+                row["local"] = {"moon_altitude_at_reported_time_deg": round(alt, 2), "umbral_magnitude": round(attr[0], 4),
+                                "penumbral_magnitude": round(attr[1], 4),
+                                "note": None if (f2 & 256) else "The Moon rises or sets during the eclipse: only part of it is visible here."}
+                if kind != "Penumbral" and row["partial_begin_jd"]:
+                    row["sutak_begins_jd"] = row["partial_begin_jd"] - 9.0 / 24.0
+                    row["sutak_note"] = "Sutak starts 9 hours before the partial/total phase begins and applies where the eclipse is visible."
         except Exception:
             pass
         out.append(row)

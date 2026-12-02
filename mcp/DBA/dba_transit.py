@@ -24,7 +24,7 @@ SADE_SATI_PHASES = (("rising (12th from Moon)", -1), ("peak (over the Moon)", 0)
 EXTRA_SATURN = {"ashtama": (("Ashtama Shani (8th from Moon)", 7),),
                 "kantaka": (("Kantaka Shani (4th from Moon)", 3), ("Kantaka Shani (7th from Moon)", 6),
                             ("Kantaka Shani (10th from Moon)", 9))}
-MAX_SPEED_DEG_PER_DAY = 0.5     # safe bound for Jupiter and Saturn (about 0.25 at most); used only to prune the search
+MAX_SPEED_DEG_PER_DAY = 0.3     # safe bound for Jupiter (peak about 0.25 deg/day) and Saturn (about 0.13); used only to prune the search
 
 
 def _sign(lon):
@@ -51,15 +51,23 @@ def _crossings(f, a, b, tol, vmax, out):
     _crossings(f, m, b, tol, vmax, out)
 
 
-def sign_visits(lon_fn, t0, t1, step=2.0, tol=1e-7, vmax=MAX_SPEED_DEG_PER_DAY):
+def sign_visits(lon_fn, t0, t1, step=10.0, tol=1e-7, vmax=MAX_SPEED_DEG_PER_DAY):
     """[(sign index, start, end)] covering [t0, t1], in the unit of the longitude function's time (days).
 
     A visit ends at a sign change, so a retrograde step back into the previous sign starts a new visit.
-    `step` is the coarse sampling interval; every interval that could hide an excursion over a sign boundary (the planet is
+    `step` is the coarse sampling interval (its size only changes speed, never the result); every interval that could hide an excursion over a sign boundary (the planet is
     closer to a boundary than vmax x interval) is bisected down to `tol`, so no re-entry is missed at these speeds.
     """
     if not t1 > t0:
         raise ValueError("need t1 > t0")
+    cache = {}
+    raw = lon_fn
+
+    def lon_fn(t):                      # every longitude is computed once: interval ends are shared by neighbours
+        v = cache.get(t)
+        if v is None:
+            v = cache[t] = raw(t)
+        return v
     cuts = []
     n = max(1, int((t1 - t0) // step) + 1)
     edges = [t0 + (t1 - t0) * i / n for i in range(n + 1)]
@@ -126,6 +134,9 @@ def double_transit_windows(jupiter_visits, saturn_visits, target_signs):
 
 
 # ---------- ephemeris adapter ----------
+_ACTIVE = [None]
+
+
 def planet_longitude_fn(planet, jd_birth, ayanamsa="LAHIRI", node="mean"):
     """lon_fn(days since birth) -> sidereal longitude of `planet` (Sun..Saturn, Rahu, Ketu) from Swiss Ephemeris."""
     import swisseph as swe
@@ -142,8 +153,13 @@ def planet_longitude_fn(planet, jd_birth, ayanamsa="LAHIRI", node="mean"):
     else:
         raise ValueError("unknown planet %r" % planet)
     flags = swe.FLG_SWIEPH | swe.FLG_SIDEREAL
+    token = object()
 
     def lon(t):
-        swe.set_sid_mode(mode)
+        # set_sid_mode costs about as much as the calculation, so it is set when this function is first used after another
+        # one was; code that changes the sidereal mode in between must not interleave with a running sign_visits.
+        if _ACTIVE[0] is not token:
+            swe.set_sid_mode(mode)
+            _ACTIVE[0] = token
         return (swe.calc_ut(jd_birth + t, body, flags)[0][0] + shift) % 360
     return lon

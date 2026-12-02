@@ -16,7 +16,7 @@ from kp_core import Ctx, KPError, fmt_dt, parse_dt
 from kp_dasha import Dasha, DashaError, running_ladder
 from kp_rectify import (ANCHOR_EVENTS, ANCHOR_NOTE, DUTTA_LEVEL_TEXT, DUTTA_LINK_TEXT, MOON_LINK_MODES, ORIGIN_MODES,
                         ORIGIN_RULE_TEXT, BOSMIA_NOTE, BOSMIA_PRESETS, bosmia_match, dutta_levels, event_weight, lagna_moon_link,
-                        rule_of_origin)
+                        node_agents, rule_of_origin)
 from kp_tables import PLANETS, division_row, kp_lords
 
 # --------------------------------------------------------------------------------------
@@ -557,7 +557,7 @@ def check_birth_rules(ctx: Ctx, birth_dt: datetime, lat: float, lon: float, jctx
 # --------------------------------------------------------------------------------------
 def bosmia_rectify(ctx: Ctx, birth_dt: datetime, lat: float, lon: float, jctx: Ctx, judgment_dt: datetime, jlat: float, jlon: float,
                    minutes: float = 20.0, step_seconds: int = 15, preset: str = "book_fine", asc_levels: Optional[list[str]] = None,
-                   moon_levels: Optional[list[str]] = None, limit: int = 20) -> dict[str, Any]:
+                   moon_levels: Optional[list[str]] = None, limit: int = 20, node_agents_on: bool = False) -> dict[str, Any]:
     """Scan trial birth times within +- `minutes`: which stretches have a Lagna whose lords match the RP Moon's lords by Bosmia's rule."""
     if preset not in BOSMIA_PRESETS:
         raise KPError(f"preset must be one of {sorted(BOSMIA_PRESETS)}")
@@ -578,6 +578,10 @@ def bosmia_rectify(ctx: Ctx, birth_dt: datetime, lat: float, lon: float, jctx: C
     mo = kp_lords(moon_lon)
     moon = {"sign": mo["sign_lord"], "star": mo["star_lord"], "sub": mo["sub_lord"], "sub_sub": mo["sub_sub_lord"], "sookshma": mo["sookshma_lord"]}
     bosmia_match(moon, moon, al, ml)  # validates the level names
+    a_ag = m_ag = None
+    if node_agents_on:
+        m_ag = node_agents(chart_at(jctx, jjd, jlat, jlon, judgment_dt))
+        a_ag = node_agents(chart_at(ctx, ctx.jd_from_local(birth_dt), lat, lon, birth_dt))
     from kp_rectify import LORD_LEVELS
     depth = max(LORD_LEVELS.index(x) for x in al)  # group trial times by the Lagna lords down to the deepest level the rule uses
     samples = []
@@ -585,7 +589,7 @@ def bosmia_rectify(ctx: Ctx, birth_dt: datetime, lat: float, lon: float, jctx: C
         dt = birth_dt + timedelta(seconds=i * step_seconds)
         a = kp_lords(ctx.asc_only(ctx.jd_from_local(dt), lat, lon))
         asc = {"sign": a["sign_lord"], "star": a["star_lord"], "sub": a["sub_lord"], "sub_sub": a["sub_sub_lord"], "sookshma": a["sookshma_lord"]}
-        samples.append((dt, asc, a["dms"], bosmia_match(asc, moon, al, ml)))
+        samples.append((dt, asc, a["dms"], bosmia_match(asc, moon, al, ml, a_ag, m_ag)))
     stretches: list[dict[str, Any]] = []
     for dt, asc, dms_, m in samples:
         key = tuple(asc[lv] for lv in LORD_LEVELS[:depth + 1])
@@ -610,7 +614,9 @@ def bosmia_rectify(ctx: Ctx, birth_dt: datetime, lat: float, lon: float, jctx: C
     hits.sort(key=lambda s: (s["offset_minutes_from_given"], s["start"]))
     return {"given_birth_time": fmt_dt(birth_dt),
             "judgment": {"datetime_local": fmt_dt(judgment_dt), "rp_moon": {"dms": mo["dms"], "sign": mo["sign"], "nakshatra": mo["nakshatra"], "lords": moon}},
-            "rule": {"preset": preset, "lagna_levels_to_match": al, "moon_levels_allowed": ml, "text": pre["text"], "note": BOSMIA_NOTE},
+            "rule": {"preset": preset, "lagna_levels_to_match": al, "moon_levels_allowed": ml, "text": pre["text"], "note": BOSMIA_NOTE,
+                     "node_agents": ({"lagna_side": {k: sorted(v) for k, v in a_ag.items()}, "rp_moon_side": {k: sorted(v) for k, v in m_ag.items()}}
+                                     if node_agents_on else False)},
             "scan": {"minutes_each_side": minutes, "step_seconds": step_seconds, "trial_times": len(samples), "stretches_total": len(stretches),
                      "matching_stretches": len(hits), "truncated": len(hits) > limit,
                      "edges_accurate_to_step": "confirm any edge with get_lagna_changes (level sub_sub)"},
@@ -627,7 +633,6 @@ def birth_date_candidates(ctx: Ctx, start: datetime, end: datetime, clock: datet
                           jlat: float, jlon: float) -> dict[str, Any]:
     """Bosmia's day selection (KP Ezine April 2015): with the RP Lagna of the moment of judgment, keep the days whose Moon star lord (at `clock`'s
     time of day) AND whose day lord are among the RP Lagna's sign / star / sub / sub-sub lords. Facts only; the next step is the time of day."""
-    days = (start.date() - end.date()).days
     n = (end.date() - start.date()).days + 1
     if n < 1:
         raise KPError("`end_date` must not be before `start_date`.")

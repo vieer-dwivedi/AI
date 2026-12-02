@@ -3,11 +3,11 @@
 Local server for period-based timing in Jyotish. It states facts and the rule applied. Design, research notes and the
 session log are in `progress.md`; how to run the tests is in `test/README.md`.
 
-> **Status (2026-12-02):** all 17 test files pass with real Swiss Ephemeris. PyJHora comparisons pass for Vimshottari,
+> **Status (2026-12-02):** all 18 test files pass with real Swiss Ephemeris. PyJHora comparisons pass for Vimshottari,
 > the seven native nakshatra dashas (`diff_systems.py`, fixed and Sun-arc years) and the structural yogas
 > (`diff_yogas.py`). Agreement with PyJHora shows two implementations read a rule the same way, not that the rule is
 > right. **Still unverified:** the lord dossier against a trusted chart and its tables against the Sanskrit,
-> rectification on real charts, and the accuracy of any rule. (HTTP check 2026-12-02: a real MCP client listed 27 tools and called `dba_yoga_activation`.)
+> rectification on real charts, and the accuracy of any rule. (HTTP check 2026-12-02: a real MCP client listed 29 tools and called `dba_yoga_activation`, `dba_sade_sati_overlay` and `dba_double_transit`.) Transit windows were checked against published Saturn ingress dates, not against a source for the rules.
 
 **Install note:** use `mcp<2` (2.x removed `FastMCP`). For the PyJHora comparisons use `PyJHora==5.0.0` with
 `--no-deps`; 5.0.6 needs an `h3` build that failed on Python 3.14. 5.0.0 also needs `timezonefinder`, `numpy`,
@@ -38,13 +38,14 @@ Restart a running server after code changes. The server has no authentication: k
 when `timezone` is absent). Chart tools also need `latitude` and `geo_longitude` (east positive).
 Old time-zone records (pre-1906 India, war time) should be checked against a source.
 
-## Tools (27)
+## Tools (29)
 | Group | Tools |
 |---|---|
 | Reference (no birth data) | `dba_year_convention_table`, `dba_list_systems`, `dba_list_event_rules`, `dba_explain_rule` |
 | Vimshottari periods | `dba_get_ladder`, `dba_get_boundaries`, `dba_find_periods`, `dba_intersect_windows`, `dba_window_bands` |
 | Uncertainty and input checks | `dba_resolution_report`, `dba_stability_report`, `dba_ayanamsa_shift_table`, `dba_rahu_ketu` |
 | Chart context | `dba_lord_dossier`, `dba_sandhi_windows`, `dba_node_agents`, `dba_yoga_activation` |
+| Transit | `dba_sade_sati_overlay` (Saturn from the natal Moon, optional dasha overlay), `dba_double_transit` (Jupiter and Saturn on a house, from Moon / lagna, optional lord and dasha overlay) |
 | Other systems | `dba_nakshatra_dasha`, `dba_applicability_audit`, `dba_multi_system_matrix` |
 | Event windows and rectification | `dba_find_event_windows`, `dba_rectify_dasha`, `dba_blind_recovery_test` |
 | Measurement | `dba_chance_baseline`, `dba_validation_register`, `dba_backtest`, `dba_stack_report` |
@@ -109,6 +110,6 @@ more than 600,000 periods are refused (`dba_find_periods`, `dba_intersect_window
 `dba_chance_baseline`). These are guards on size, not a promise about run time.
 
 ## Not built
-Transit overlay; Dhana and most other yogas, Shadbala, Ashtakavarga and avasthas; Kalachakra,
+Transits of the running lords and nodes, Ashtakavarga; most other yogas (Dhana of BPHS 41.2-15 is built), Shadbala, Ashtakavarga and avasthas; Kalachakra,
 rasi and annual dashas; Ashtottari and Shashtihayani timelines; dasha pairing; longevity module; more event rules;
 orchestrator agent plugin.

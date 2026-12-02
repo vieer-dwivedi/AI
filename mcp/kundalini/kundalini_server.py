@@ -48,7 +48,7 @@ def kb() -> KnowledgeBase:
 def _src(sid: str) -> dict[str, Any]:
     s = kb().sources[sid]
     out = {"id": sid, "citation": s["citation"], "type": s["type"], "checked": s["check"]}
-    for k in ("url", "doi", "pmid"):
+    for k in ("url", "doi", "pmid", "figures_checked"):
         if s.get(k):
             out[k] = s[k]
     return out

@@ -13,6 +13,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -23,8 +24,17 @@ UA = {"User-Agent": "chakra-mcp-reference-check/1.0 (mailto:none@example.com)"}
 
 def fetch(doi: str) -> dict:
     url = "https://api.crossref.org/works/" + urllib.parse.quote(doi, safe="/")
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as resp:
-        return json.load(resp)["message"]
+    delay = 3.0
+    for attempt in range(6):  # Crossref answers 429 when polled quickly: back off and retry
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as resp:
+                return json.load(resp)["message"]
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (429, 503) or attempt == 5:
+                raise
+            time.sleep(delay)
+            delay *= 2
+    raise RuntimeError("unreachable")
 
 
 def words(s: str) -> set[str]:
@@ -49,7 +59,7 @@ def main(argv: list[str]) -> int:
             except Exception as exc:  # report and keep going
                 print(f"{doi}\n    LOOKUP FAILED: {exc!r}")
                 bad += 1
-            time.sleep(0.3)
+            time.sleep(0.8)
         return 1 if bad else 0
 
     from chakra_refs import REFERENCES
@@ -71,7 +81,7 @@ def main(argv: list[str]) -> int:
         print(("ok    " if ok else "FAIL  ") + f"{key}: {a} ({y}) '{t[:70]}' [{j[:40]}] overlap={overlap:.2f}")
         if not ok:
             bad += 1
-        time.sleep(0.3)
+        time.sleep(0.8)
     return 1 if bad else 0
 
 

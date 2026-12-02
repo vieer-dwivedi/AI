@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import kp_career as car
 import kp_chart as ch
 from kp_tables import PLANETS, kp_lords
 
@@ -44,6 +45,14 @@ def build(chart, meta: dict[str, Any], balance: dict[str, Any], ladder: list[dic
     rows = [[h["house"], ",".join(h["A_in_star_of_occupants"]) or "-", ",".join(h["B_occupants"]) or "-",
              ",".join(h["C_in_star_of_owner"]) or "-", ",".join(h["D_owner"])] for h in ch.house_significators(chart)]
     L += _table(["House", "A", "B", "C", "D"], rows)
+    L.append("")
+    cf = car.career_facts(chart)
+    L.append("## Career (facts of the KP rules; no prediction)")
+    L.append(f"10th cusp sub lord {cf['csl']['planet']} signifies {_h(cf['csl']['signifies'])} (through its star lord {cf['csl']['star_lord']}: {_h(cf['csl']['via_star_lord'])}). "
+             f"Service / business by the rule: {cf['service_or_business']['reading_by_rule']}. "
+             f"Own-effort income houses 2, 6, 10 found in the CSL: {_h(cf['own_effort_income']['hits'])}. "
+             f"Cross-checks passed: {cf['cross_checks']['passed']} of {cf['cross_checks']['total']}. "
+             f"Field pointer: star lord {cf['field_pointer']['star_lord_of_10th_csl']} (houses {_h(cf['field_pointer']['star_lord_houses'])}).")
     L.append("")
     L.append(f"## Dasha (year 365.25 days). Balance at birth: {balance['lord']} {balance['balance_ymd']}")
     L.append(f"Running on {on_date}:")

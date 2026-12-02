@@ -342,17 +342,23 @@ def _advancement(chart: Chart, p: int) -> float:
     return 30.0 - d if p in (RAHU, KETU) else d
 
 
+def is_exalted_strict(p: int, sign: int) -> bool:
+    """Exalted and not also in its own sign (Mercury in Virgo counts as own sign, as in JHora)."""
+    return sign in EXALT_SIGNS[p] and sign not in OWNED_SIGNS[p]
+
+
 def _mercury_jupiter_dispositor_influence(chart: Chart, sign: int, exclude: Optional[int] = None) -> int:
-    """How many of {Mercury, Jupiter, dispositor of `sign`} occupy or rashi-aspect `sign` (each counted once)."""
-    cands = {MERCURY, JUPITER, CLASSICAL_LORD[sign]}
-    if exclude is not None:
-        cands.discard(exclude)
+    """How many of the list [Mercury, Jupiter, dispositor of `sign`] occupy or rashi-aspect `sign`.
+    The list is counted with multiplicity: when the dispositor is Mercury or Jupiter that planet counts twice (JHora/PVR convention)."""
+    cands = [MERCURY, JUPITER, CLASSICAL_LORD[sign]]
     asp = set(planets_aspecting_sign(chart, sign))
     occ = set(chart.occupants(sign))
+    if exclude is not None:
+        occ.discard(exclude)
     return sum(1 for c in cands if c in asp or c in occ)
 
 
-def _co_lord_keys(chart: Chart, home_sign: int) -> list[tuple[str, Callable[[int], float]]]:
+def _co_lord_keys(chart: Chart, home_sign: int, duration_fn: Optional[Callable[[int], float]] = None) -> list[tuple[str, Callable[[int], float]]]:
     def outside(p: int) -> float:
         return 0 if chart.planets[p].sign == home_sign else 1
 
@@ -363,7 +369,7 @@ def _co_lord_keys(chart: Chart, home_sign: int) -> list[tuple[str, Callable[[int
         return _mercury_jupiter_dispositor_influence(chart, chart.planets[p].sign, exclude=p)
 
     def exalted(p: int) -> float:
-        return 1 if chart.planets[p].sign in EXALT_SIGNS[p] else 0
+        return 1 if is_exalted_strict(p, chart.planets[p].sign) else 0
 
     def mod(p: int) -> float:
         s = chart.planets[p].sign
@@ -372,17 +378,20 @@ def _co_lord_keys(chart: Chart, home_sign: int) -> list[tuple[str, Callable[[int
     def adv(p: int) -> float:
         return _advancement(chart, p)
 
-    return [
+    keys = [
         ("one co-lord is inside the sign, the other outside (outside one is the lord)", outside),
         ("more planets conjoined", conj),
         ("more of Mercury / Jupiter / dispositor conjoining or aspecting", infl),
         ("exalted co-lord", exalted),
         ("stronger sign type of its position (dual > fixed > movable)", mod),
-        ("greater advancement in sign (30-degrees for Rahu/Ketu)", adv),
     ]
+    if duration_fn is not None:  # Narayana antardasa seed rule 5(a): the co-lord giving the longer dasa
+        keys.append(("co-lord whose sign gives the longer Narayana dasa", lambda p: duration_fn(chart.planets[p].sign)))
+    keys.append(("greater advancement in sign (30-degrees for Rahu/Ketu)", adv))
+    return keys
 
 
-def stronger_co_lord(chart: Chart, p1: int, p2: int) -> Decision:
+def stronger_co_lord(chart: Chart, p1: int, p2: int, duration_fn: Optional[Callable[[int], float]] = None) -> Decision:
     """Stronger of Mars/Ketu (Scorpio) or Saturn/Rahu (Aquarius). Order of rules follows PVR Narasimha Rao /
     K.N. Rao / Sanjay Rath (Chara Dasa and arudha practice)."""
     pair = {p1, p2}
@@ -392,7 +401,7 @@ def stronger_co_lord(chart: Chart, p1: int, p2: int) -> Decision:
         home = 10
     else:
         raise ArudhaError("stronger_co_lord works only for Mars/Ketu or Saturn/Rahu")
-    for label, key in _co_lord_keys(chart, home):
+    for label, key in _co_lord_keys(chart, home, duration_fn):
         v1, v2 = key(p1), key(p2)
         trace_row = {"rule": label, PLANETS[p1]: v1, PLANETS[p2]: v2}
         if v1 != v2:
@@ -403,11 +412,11 @@ def stronger_co_lord(chart: Chart, p1: int, p2: int) -> Decision:
     return Decision(p1, "exact tie on every rule - first co-lord kept", [], tie=True)
 
 
-def stronger_co_lord_trace(chart: Chart, p1: int, p2: int) -> list[dict[str, Any]]:
+def stronger_co_lord_trace(chart: Chart, p1: int, p2: int, duration_fn: Optional[Callable[[int], float]] = None) -> list[dict[str, Any]]:
     pair = {p1, p2}
     home = 7 if pair == {MARS, KETU} else 10
     rows = []
-    for label, key in _co_lord_keys(chart, home):
+    for label, key in _co_lord_keys(chart, home, duration_fn):
         v1, v2 = key(p1), key(p2)
         rows.append({"rule": label, PLANETS[p1]: v1, PLANETS[p2]: v2, "decides": v1 != v2})
         if v1 != v2:
@@ -423,7 +432,7 @@ def _sign_keys(chart: Chart) -> list[tuple[str, Callable[[int], float]]]:
         return _mercury_jupiter_dispositor_influence(chart, s)
 
     def has_exalted(s: int) -> float:
-        return 1 if any(s in EXALT_SIGNS[p] for p in chart.occupants(s)) else 0
+        return 1 if any(is_exalted_strict(p, s) for p in chart.occupants(s)) else 0
 
     def oddity(s: int) -> float:
         lord_sign = chart.planets[CLASSICAL_LORD[s]].sign
@@ -441,7 +450,7 @@ def _sign_keys(chart: Chart) -> list[tuple[str, Callable[[int], float]]]:
     ]
 
 
-def stronger_sign(chart: Chart, s1: int, s2: int) -> Decision:
+def stronger_sign(chart: Chart, s1: int, s2: int, lord_fn: Optional[Callable[[int], int]] = None) -> Decision:
     """Stronger of two signs (used when a graha owns two signs: BPHS 29.6-7 'sabalavadhi')."""
     rows = []
     for label, key in _sign_keys(chart):
@@ -449,6 +458,12 @@ def stronger_sign(chart: Chart, s1: int, s2: int) -> Decision:
         rows.append({"rule": label, SIGNS_EN[s1]: v1, SIGNS_EN[s2]: v2})
         if v1 != v2:
             return Decision(s1 if v1 > v2 else s2, label, rows)
+    if lord_fn is not None:  # sixth rule used for dasha seeds: lord more advanced in its sign
+        a1, a2 = _advancement(chart, lord_fn(s1)), _advancement(chart, lord_fn(s2))
+        rows.append({"rule": "lord more advanced in its sign (30-degrees for Rahu/Ketu)", SIGNS_EN[s1]: r4(a1), SIGNS_EN[s2]: r4(a2)})
+        if a1 > a2:
+            return Decision(s1, "lord more advanced in its sign", rows)
+        return Decision(s2, "lord more advanced in its sign" if a2 > a1 else "exact tie - second sign kept", rows, tie=(a1 == a2))
     # same lord for both signs, nothing separates them: keep the later sign (as PyJHora) and say so
     return Decision(s2, "tie on every rule - later owned sign kept by convention", rows, tie=True)
 
@@ -475,7 +490,8 @@ class LordInfo:
         }
 
 
-def resolve_lord(chart: Chart, sign: int, mode: str = "jaimini", scorpio: Optional[int] = None, aquarius: Optional[int] = None) -> LordInfo:
+def resolve_lord(chart: Chart, sign: int, mode: str = "jaimini", scorpio: Optional[int] = None, aquarius: Optional[int] = None,
+                 duration_fn: Optional[Callable[[int], float]] = None) -> LordInfo:
     """Lord of a sign for arudha work.
 
     mode "jaimini" : Scorpio = Mars/Ketu, Aquarius = Saturn/Rahu, resolved by stronger_co_lord
@@ -494,8 +510,8 @@ def resolve_lord(chart: Chart, sign: int, mode: str = "jaimini", scorpio: Option
         return LordInfo(forced, list(pair), "forced by option")
     if mode == "classical":
         return LordInfo(pair[0], list(pair), f"classical lordship: {PLANETS[pair[0]]} only")
-    dec = stronger_co_lord(chart, pair[0], pair[1])
-    return LordInfo(dec.winner if dec.winner is not None else pair[0], list(pair), dec.rule, stronger_co_lord_trace(chart, pair[0], pair[1]), dec.tie)
+    dec = stronger_co_lord(chart, pair[0], pair[1], duration_fn)
+    return LordInfo(dec.winner if dec.winner is not None else pair[0], list(pair), dec.rule, stronger_co_lord_trace(chart, pair[0], pair[1], duration_fn), dec.tie)
 
 
 # ---------------------------------------------------------------------------------------------------------

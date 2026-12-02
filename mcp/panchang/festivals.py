@@ -292,11 +292,17 @@ def ekadashi_record(E: Ephem, loc: Location, options: PanchangOptions, month: di
         dw_e = astro.find_crossing(E.elongation, (dw_n * 12.0) % 360.0, dw_s + 1e-6, +1, 0.1)
         hari_vasara_end = dw_s + (dw_e - dw_s) / 4.0
         start = max(f.sunrise, hari_vasara_end)
-        end = min(dw_e, f.sunrise + f.day_len / 5.0)
+        end = min(dw_e, f.sunrise + f.day_len / 5.0)  # preferably within Pratahkala (first fifth of the day)
+        note = None
         if end <= start:
-            end = max(dw_e, start)  # Dwadashi ends early: break the fast right after sunrise
-        return {"date": pd_.isoformat(), "start_jd": start, "end_jd": end,
-                "dwadashi_end_jd": dw_e, "hari_vasara_end_jd": hari_vasara_end}
+            end = min(max(dw_e, start), max(f.sunset, start))
+            note = ("Hari Vasara (first quarter of Dwadashi) outlasts Pratahkala, so Parana is allowed after it ends and before "
+                    "Dwadashi ends or sunset, whichever is earlier; Madhyahna is best avoided.")
+        out = {"date": pd_.isoformat(), "start_jd": start, "end_jd": end,
+               "dwadashi_end_jd": dw_e, "hari_vasara_end_jd": hari_vasara_end}
+        if note:
+            out["note"] = note
+        return out
 
     return {"smarta_date": smarta, "vaishnava_date": vaishnava, "dashami_viddha_on_smarta_day": viddha,
             "ekadashi_on_two_sunrises": len(days_at_sr) == 2,

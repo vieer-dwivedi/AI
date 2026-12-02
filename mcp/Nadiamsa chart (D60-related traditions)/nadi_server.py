@@ -136,3 +136,11 @@ def get_birth_time_sensitivity(state: BirthState, window_seconds: float = 600.0)
 def compare_births(state_a: BirthState, state_b: BirthState, methods: Optional[list[str]] = None) -> dict[str, Any]:
     """Twin differentiation: for two births, which bodies share the rasi, D60 part, uniform nadiamsa, Chandra Kala nadiamsa and D150 sign (per rule) and which differ."""
     return E.compare_births(state_a, state_b, methods)
+
+
+@tool
+def get_rectification_slots(state: BirthState, minutes_before: float = 5.0, minutes_after: float = 5.0, division: str = "unequal",
+                            methods: Optional[list[str]] = None) -> dict[str, Any]:
+    """Birth-time rectification slots: every consecutive Lagna nadiamsa (Chandra Kala 'unequal' by default, or 'equal' 12') in the window around the recorded time, with exact
+    local clock start/end, nadi number/name, D60 part/name/nature, ardha ruler and the D150 Lagna sign by rule. Choose the slot that fits dated life events."""
+    return E.rectification_slots(state, minutes_before, minutes_after, division, methods)

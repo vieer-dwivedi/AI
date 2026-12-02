@@ -122,7 +122,7 @@ tags: clinician, assessment, spiritual competence, dsm, cultural formulation
 sources: lukoff1998, turner1995, mattson2025, woollacott2021, suchandra2021
 related: spiritual-emergence-vs-emergency, psychosis-differential, finding-a-clinician
 
-Take the person's account seriously, ask what the experience means to them, and assess risk, sleep, substance use, medical contributors, psychiatric history and function. In the Woollacott survey most experiencers said clinicians did not understand their experience. DSM-5-TR offers a Z code for moral, religious or spiritual problems for use alongside, not in place of, assessment for disorders. Cultural context matters: the same phenomenon may be a norm in one community and alarming in another. Consider whether the spiritual leader or group is part of the problem.
+Take the person's account seriously, ask what the experience means to them, and assess risk, sleep, substance use, medical contributors, psychiatric history and function. In the Woollacott survey most experiencers said clinicians did not understand their experience. The DSM offers a Z code for religious or spiritual problems (exact wording varies by edition) for use alongside, not in place of, assessment for disorders. Cultural context matters: the same phenomenon may be a norm in one community and alarming in another. Consider whether the spiritual leader or group is part of the problem.
 
 === finding-a-clinician
 title: Finding suitable support

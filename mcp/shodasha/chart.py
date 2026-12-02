@@ -39,6 +39,8 @@ class ChartState(BaseModel):
     utc_offset: Optional[float] = Field(None, description="Hours east of UTC (e.g. 5.5). Used only if `timezone` is not given")
     ayanamsa: str = Field("LAHIRI", description=f"Sidereal ayanamsa: {', '.join(AYANAMSAS)}")
     node_type: str = Field("mean", description="Rahu/Ketu: 'mean' (default) or 'true'")
+    true_positions: bool = Field(False, description=("False (default): Swiss Ephemeris apparent positions. True: geometric 'true' positions without "
+                                                     "aberration/light-time (~20 arc-seconds different; Jagannatha Hora / PyJHora convention)."))
     manual_longitudes: Optional[Dict[str, float]] = Field(
         None,
         description=("Alternative to birth data: sidereal longitudes in degrees 0-360 keyed Lagna, Sun, Moon, Mars, Mercury, Jupiter, Venus, "
@@ -154,6 +156,8 @@ def build_chart(state: ChartState) -> Chart:
         swe.set_sid_mode(getattr(swe, AYANAMSAS[state.ayanamsa]))
         ay = swe.get_ayanamsa_ut(jd)
         flags = swe.FLG_SWIEPH | swe.FLG_SPEED | swe.FLG_SIDEREAL
+        if state.true_positions:
+            flags |= swe.FLG_TRUEPOS
         lon: Dict[str, float] = {}
         speed: Dict[str, float] = {}
         retro: Dict[str, bool] = {}

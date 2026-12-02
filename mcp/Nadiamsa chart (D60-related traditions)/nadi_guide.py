@@ -85,6 +85,7 @@ GUIDE: dict = {
         "get_d60_nadiamsa_map": "how the 60 D60 parts hold the 150 nadis",
         "get_house_cusp_nadis": "nadi at each bhava cusp",
         "get_birth_time_sensitivity": "seconds either side of birth time before the Lagna part changes",
+        "get_rectification_slots": "candidate birth-time slots (Lagna nadiamsa by clock time) around the recorded time",
         "compare_births": "twin differentiation",
     },
 }

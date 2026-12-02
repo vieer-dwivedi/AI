@@ -52,6 +52,19 @@ check("no Lagna without lat/lon, positions identical", "lagna_reference_only" no
 raises("bad ayanamsa", lambda: C.build(C.ChartInput(birth="1990-05-15T10:30", timezone="UTC", ayanamsa="NOPE")), "ayanamsa")
 alt = C.build(C.ChartInput(birth="1990-05-15T10:30", timezone="Asia/Kolkata", ayanamsa="RAMAN"))
 check("Raman ayanamsa differs from Lahiri by about 1.4 deg", 1.0 < ch.meta["ayanamsa_deg"] - alt.meta["ayanamsa_deg"] < 2.0)
+combos = {}
+for _a in D.AYANAMSAS:
+    for _n in ("mean", "true"):
+        try:
+            _c = C.build(C.ChartInput(birth="2016-12-04T19:44", timezone="UTC", ayanamsa=_a, node=_n, latitude=-33.9, longitude=151.2))
+            combos[(_a, _n)] = abs(((_c.lon("Rahu") - _c.lon("Ketu")) % 360) - 180) < 1e-9 and _c.retro("Rahu")
+        except Exception as _e:
+            combos[(_a, _n)] = repr(_e)
+check("all 6 ayanamsas x 2 node types build (TRUE_CITRA + true node used to fail in Swiss Ephemeris)", all(v is True for v in combos.values()), combos)
+import swisseph as _swe
+_jd = A.jd_ut(datetime(2016, 12, 4, 19, 44)); _swe.set_sid_mode(_swe.SIDM_LAHIRI)
+_ref = _swe.calc_ut(_jd, _swe.TRUE_NODE, _swe.FLG_SWIEPH | _swe.FLG_SIDEREAL)[0][0]
+check("true node (tropical minus ayanamsa) agrees with Swiss Ephemeris sidereal true node within 0.01 deg", abs(A.angle_diff(A.node_lon_speed(_jd, _swe.SIDM_LAHIRI, "true")[0], _ref)) < 0.01)
 tn = C.build(C.ChartInput(birth="1990-05-15T10:30", timezone="Asia/Kolkata", node="true"))
 check("true node within 2 deg of mean node", abs(A.angle_diff(tn.lon("Rahu"), ch.lon("Rahu"))) < 2.0)
 check("nakshatra of a longitude", A.nakshatra_of(0.0)["name"] == "Ashwini" and A.nakshatra_of(13.4)["name"] == "Bharani" and A.nakshatra_of(359.9)["name"] == "Revati" and A.nakshatra_of(11.0)["pada"] == 4 and A.nakshatra_of(1.0)["pada"] == 1)

@@ -9,6 +9,8 @@ from functools import lru_cache
 from typing import Any, Optional
 
 import arudha_core as C
+import arudha_dasha as D
+import arudha_yogas as Y
 from arudha_core import ArudhaError, Chart, PLANETS, sign_ref, house_from, sign_at
 from arudha_astro import (Sky, deg_str, ephemeris_in_use, jd_to_utc, nakshatra_of, resolve_time, sky_at, sunrise_jd, utc_to_jd)
 from arudha_state import ArudhaOptions, BirthState
@@ -635,6 +637,100 @@ def arudhas_from_signs(lagna: str, planets: dict[str, str], degrees: Optional[di
 
 
 # ---------------------------------------------------------------------------------------------------------
+# AL yogas
+# ---------------------------------------------------------------------------------------------------------
+def get_arudha_yogas(state: BirthState) -> dict[str, Any]:
+    b = bundle(state)
+    rows = _rows(b)
+    ak = C.parse_planet(C.chara_karakas(b.d1, b.opts.karaka_scheme)[0]["planet"])
+    res = Y.arudha_yogas(b.chart, rows, lord_kwargs(b.opts), argala_opts(b.opts), ak)
+    return {"chart": b.chart.label, "AL": sign_ref(rows[0]["_final"]), "UL": sign_ref(rows[11]["_final"]), **res}
+
+
+# ---------------------------------------------------------------------------------------------------------
+# sign dashas read against the arudhas
+# ---------------------------------------------------------------------------------------------------------
+_YEAR_DAYS = {"tropical": 365.24219, "sidereal": 365.25636, "savana": 360.0, "gregorian": 365.2425}
+
+
+def _fmt(b: Bundle, years: float, year_days: float) -> str:
+    jd = b.jd + years * year_days
+    u = jd_to_utc(jd) + timedelta(hours=b.tz["utc_offset_hours"])
+    return u.strftime("%Y-%m-%d %H:%M")
+
+
+def _annotate(b: Bundle, sign: int, targets: dict[str, int]) -> dict[str, Any]:
+    ch = b.chart
+    return {"house_from": {k: house_from(v, sign) for k, v in targets.items()},
+            "link_to": {k: _linked(ch, sign, v) for k, v in targets.items() if _linked(ch, sign, v)},
+            "is_7th_from_UL": house_from(targets["UL"], sign) == 7, "planets_in_sign": _pl(ch.occupants(sign))}
+
+
+def _dasha_core(state: BirthState, system: str, method: str, on_date: Optional[str], antardasha: str, cycles: int, year_type: str) -> dict[str, Any]:
+    if year_type not in _YEAR_DAYS:
+        raise ArudhaError(f"year_type must be one of {list(_YEAR_DAYS)}")
+    if antardasha not in ("current", "all", "none"):
+        raise ArudhaError("antardasha must be 'current', 'all' or 'none'")
+    if cycles not in (1, 2):
+        raise ArudhaError("cycles must be 1 or 2")
+    b = bundle(state)
+    ch = b.chart
+    lk = lord_kwargs(b.opts)
+    rows = _rows(b)
+    ps = _pada_signs(rows)
+    targets = {"Lagna": ch.lagna, "AL": ps["A1"], "UL": ps["A12"], "A7": ps["A7"]}
+    res = D.narayana(ch, lk, method) if system == "narayana" else D.chara_knrao(ch, lk)
+    yd = _YEAR_DAYS[year_type]
+    if on_date:
+        try:
+            local = datetime.fromisoformat(on_date)
+        except ValueError as exc:
+            raise ArudhaError("on_date must be YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS") from exc
+        jd_now = utc_to_jd(resolve_time(b.state, local).utc)
+    else:
+        jd_now = utc_to_jd(datetime.now(tz=__import__("datetime").timezone.utc))
+    age_now = (jd_now - b.jd) / yd
+    periods = [p for p in res["periods"] if p["cycle"] <= cycles and p["years"] > 0]
+    out_periods = []
+    running = None
+    for p in periods:
+        s_idx = p["sign"]["index"]
+        item = {"sign": p["sign"], "cycle": p["cycle"], "years": round(p["years"], 3), "start": _fmt(b, p["start_years"], yd), "end": _fmt(b, p["start_years"] + p["years"], yd),
+                "age_at_start": round(p["start_years"], 2), "length_basis": p["length_basis"], **_annotate(b, s_idx, targets)}
+        if system == "narayana":
+            lord = C.parse_planet(p["length_basis"]["lord"])
+            ls = ch.sign_of(lord)
+            bh = C.arudha_from(s_idx, ls, b.opts.use_exceptions)
+            item["paka_rasi"] = {"sign": sign_ref(ls), "house_from_lagna": house_from(ch.lagna, ls)}
+            item["bhoga_arudha"] = {"sign": bh["pada_sign"], "house_from_AL": house_from(targets["AL"], bh["_final"])}
+        is_run = p["start_years"] <= age_now < p["start_years"] + p["years"]
+        if is_run:
+            running = p
+            item["running"] = True
+        if antardasha == "all" or (antardasha == "current" and is_run):
+            item["antardasas"] = [{"sign": a["sign"], "start": _fmt(b, a["start_years"], yd), "end": _fmt(b, a["start_years"] + a["years"], yd),
+                                   "running": a["start_years"] <= age_now < a["start_years"] + a["years"], **_annotate(b, a["sign"]["index"], targets)} for a in p["antardasas"]]
+        out_periods.append(item)
+    cur = None
+    if running is not None:
+        ant = next((a for a in running["antardasas"] if a["start_years"] <= age_now < a["start_years"] + a["years"]), None)
+        cur = {"mahadasha": running["sign"], "antardasha": ant["sign"] if ant else None, "age_years": round(age_now, 2),
+               "mahadasha_links": _annotate(b, running["sign"]["index"], targets), "antardasha_links": _annotate(b, ant["sign"]["index"], targets) if ant else None}
+    head = {k: v for k, v in res.items() if k not in ("periods",)}
+    return {"native": b.state.summary(), "chart": ch.label, **head, "year_length_days": yd, "targets": {k: sign_ref(v) for k, v in targets.items()},
+            "as_of_local": on_date or "now", "current": cur, "periods": out_periods,
+            "note": "Read each dasa sign from the lagna AND from AL (Rath: 'bhoga' from AL); links show conjunction / rashi drishti to AL, UL, A7. Facts only."}
+
+
+def get_narayana_dasha(state: BirthState, method: str = "pvr", on_date: Optional[str] = None, antardasha: str = "current", cycles: int = 2, year_type: str = "tropical") -> dict[str, Any]:
+    return _dasha_core(state, "narayana", method, on_date, antardasha, cycles, year_type)
+
+
+def get_chara_dasha(state: BirthState, on_date: Optional[str] = None, antardasha: str = "current", year_type: str = "tropical") -> dict[str, Any]:
+    return _dasha_core(state, "chara", "knrao", on_date, antardasha, 1, year_type)
+
+
+# ---------------------------------------------------------------------------------------------------------
 # full report
 # ---------------------------------------------------------------------------------------------------------
 def get_report(state: BirthState, sections: Optional[list[str]] = None) -> dict[str, Any]:
@@ -642,7 +738,7 @@ def get_report(state: BirthState, sections: Optional[list[str]] = None) -> dict[
         "chart": lambda: get_chart(state), "arudha_lagna": lambda: get_arudha_lagna(state), "bhava_padas": lambda: get_bhava_padas(state, include_longitudes=state.options.varga == 1),
         "graha_arudhas": lambda: get_graha_arudhas(state), "upapada": lambda: get_upapada(state), "relationships": lambda: get_arudha_relationships(state),
         "argala": lambda: get_argala(state, "AL"), "karakas": lambda: get_chara_karakas(state), "vargas": lambda: get_arudha_vargas(state),
-        "special_lagnas": lambda: get_special_lagnas(state), "time_sensitivity": lambda: get_birth_time_sensitivity(state, 30, 1),
+        "special_lagnas": lambda: get_special_lagnas(state), "yogas": lambda: get_arudha_yogas(state), "narayana_dasha": lambda: get_narayana_dasha(state), "chara_dasha": lambda: get_chara_dasha(state), "time_sensitivity": lambda: get_birth_time_sensitivity(state, 30, 1),
     }
     chosen = sections or list(avail)
     bad = [s for s in chosen if s not in avail]

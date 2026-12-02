@@ -29,6 +29,7 @@ import dba_sandhi as sandhi_
 import dba_solararc as solar
 import dba_stability as stab
 import dba_systems as systems_
+import dba_transit as transit_
 import dba_validate as val
 import dba_vimshottari as vim
 import dba_yogas as yogas_
@@ -572,7 +573,7 @@ def dba_yoga_activation(birth: str, timezone: Optional[str] = None, longitude: O
                         only_running: bool = True, ayanamsa: str = "LAHIRI", year_days: str = "julian",
                         node: str = "mean", node_aspects: str = "none", compound_relations: bool = True,
                         ambiguous: str = "earlier", nonexistent: str = "shift_forward") -> dict[str, Any]:
-    """Which of a small set of structural yogas (Gaja Kesari, Budha-Aditya, Chandra-Mangala, the five Mahapurusha yogas, Parivartana, kendra-trikona lord links, single-planet Yogakaraka, Khadga) the chart contains, and which of their participants are running dasha lords at local date/time `at` (default: birth), Maha down to `depth`. The usual principle is that a yoga's results are expected in its participants' periods (BPHS 41.16 states it for the wealth-giving lords); this tool only reports the overlap, with each participant's sign, house, dignity, combustion and retrograde as flags (no strength number). `links` for the kendra-trikona rule: conjunction, exchange, mutual_aspect (default) and optionally aspect (one-way); the kinds of connection are a convention. `gajakesari`: `bphs` (default, the full verse BPHS 36.3: Jupiter in a kendra from lagna or Moon, joined or aspected by a benefic, not debilitated / combust / in an enemy sign), `position` (kendra from lagna or Moon only; conditions reported, not enforced) or `moon_kendra` (the popular Moon-only short form). only_running=false lists every yoga of the chart. SOURCE STATUS is stated per yoga: Gaja Kesari, Mahapurusha, kendra-trikona (principle) and Khadga were read in the Devanagari of BPHS on 2026-12-01 (the Mahapurusha verse also requires the planet to be strong, which is NOT tested: no Shadbala yet); Budha-Aditya, Chandra-Mangala, Parivartana and the single-planet Yogakaraka are from memory and not checked. Schools differ and no source gives evidence that results follow; a chart with several yogas has a participant running at almost any time. Not built: Dhana, Viparita Raja, Neecha Bhanga, Kemadruma, Nabhasa and the rest of the classical lists, and any yoga that involves Rahu or Ketu. Needs latitude and geo_longitude (east positive)."""
+    """Which of a small set of structural yogas (Gaja Kesari, Budha-Aditya, Chandra-Mangala, the five Mahapurusha yogas, Parivartana, kendra-trikona lord links, single-planet Yogakaraka, Khadga, the fourteen Dhana combinations of BPHS 41.2-15) the chart contains, and which of their participants are running dasha lords at local date/time `at` (default: birth), Maha down to `depth`. The usual principle is that a yoga's results are expected in its participants' periods (BPHS 41.16 states it for the wealth-giving lords); this tool only reports the overlap, with each participant's sign, house, dignity, combustion and retrograde as flags (no strength number). `links` for the kendra-trikona rule: conjunction, exchange, mutual_aspect (default) and optionally aspect (one-way); the kinds of connection are a convention. `gajakesari`: `bphs` (default, the full verse BPHS 36.3: Jupiter in a kendra from lagna or Moon, joined or aspected by a benefic, not debilitated / combust / in an enemy sign), `position` (kendra from lagna or Moon only; conditions reported, not enforced) or `moon_kendra` (the popular Moon-only short form). only_running=false lists every yoga of the chart. SOURCE STATUS is stated per yoga: Gaja Kesari, Mahapurusha, kendra-trikona (principle), Khadga and Dhana were read in the Devanagari of BPHS on 2026-12-01 (the Mahapurusha verse also requires the planet to be strong, which is NOT tested: no Shadbala yet); Budha-Aditya, Chandra-Mangala, Parivartana and the single-planet Yogakaraka are from memory and not checked. Schools differ and no source gives evidence that results follow; a chart with several yogas has a participant running at almost any time. Not built: Dhana yogas of other texts, Viparita Raja, Neecha Bhanga, Kemadruma, Nabhasa and the rest of the classical lists, and any yoga that involves Rahu or Ketu. Needs latitude and geo_longitude (east positive)."""
     la, lo_ = _geo(latitude, geo_longitude, longitude)
     c = _chart(birth, timezone, longitude, ayanamsa, year_days, ambiguous, nonexistent)
     t = c.t_of(at) if at else Fraction(0)
@@ -589,14 +590,161 @@ def dba_yoga_activation(birth: str, timezone: Optional[str] = None, longitude: O
            "n_yogas_in_chart": act["n_in_chart"], "n_with_running_participant": act["n_with_running_participant"],
            "yogas": act["yogas"], "links_used": list(chosen), "gajakesari_reading": gajakesari,
            "gajakesari_components": yogas_.gajakesari_check(cx),
-           "not_built": ["Dhana", "Viparita Raja", "Neecha Bhanga", "Kemadruma", "Nabhasa yogas", "yogas involving Rahu / Ketu"]}
+           "not_built": ["Dhana yogas of other texts and BPHS 41.16", "Viparita Raja", "Neecha Bhanga", "Kemadruma", "Nabhasa yogas", "yogas involving Rahu / Ketu"]}
     if any(lord in ctx.NODES for _, lord in run):
         out["note"] = "a running lord is Rahu or Ketu: no built yoga involves a node, so none is listed for it"
     out["provenance"] = c.provenance(rule_id="YOGA-ACTIVATION", school="BPHS where stated per yoga, otherwise common modern formulations; schools differ",
-                                     source="Gaja Kesari BPHS 36.3, Mahapurusha BPHS 75.1-2, kendra-trikona BPHS 41.28, Khadga BPHS 36.25 "
+                                     source="Gaja Kesari BPHS 36.3, Mahapurusha BPHS 75.1-2, kendra-trikona BPHS 41.28, Khadga BPHS 36.25, Dhana BPHS 41.2-15 "
                                             "(Devanagari read 2026-12-01); other definitions from memory, not checked",
                                      context_options={**cx.opts, "node": node, "gajakesari": gajakesari})
     return out
+
+
+# ---------- Phase D: transits of Saturn and Jupiter ----------
+MAX_TRANSIT_YEARS = 150
+
+
+def _transit_range(c, start, end):
+    lo = c.t_of(start) if start else Fraction(0)
+    hi = c.t_of(end) if end else 100 * Fraction(36525, 100)
+    if hi <= lo:
+        raise ValueError("end must be after start")
+    if (hi - lo) / Fraction(36525, 100) > MAX_TRANSIT_YEARS:
+        raise ValueError("transit range is limited to %d years" % MAX_TRANSIT_YEARS)
+    return lo, hi
+
+
+_VISIT_CACHE: dict = {}
+
+
+def _visits(c, planet, lo, hi, node="mean"):
+    """Sign visits of a slow planet (cached: the search costs a few seconds per planet and century on a slow machine)."""
+    jd = astro.julian_day_ut(c.utc)
+    key = (planet, round(jd, 7), c.ayanamsa, node, float(lo), float(hi))
+    if key not in _VISIT_CACHE:
+        if len(_VISIT_CACHE) >= 64:
+            _VISIT_CACHE.pop(next(iter(_VISIT_CACHE)))
+        _VISIT_CACHE[key] = transit_.sign_visits(transit_.planet_longitude_fn(planet, jd, c.ayanamsa, node), float(lo), float(hi))
+    return _VISIT_CACHE[key]
+
+
+def _reentries(visits):
+    """Visits that return to the sign left two visits earlier (a retrograde step back over a boundary and forward again)."""
+    return sum(1 for i in range(2, len(visits)) if visits[i][0] == visits[i - 2][0])
+
+
+def _render_windows(c, ws, cap):
+    return [{"start": c.when(w.start), "end": c.when(w.end), "days": float(w.duration)} for w in ws[:cap]]
+
+
+def _dasha_overlay(c, windows, lo, hi, rule, cap):
+    """Intersect `windows` with a dasha lord-set rule (Vimshottari default); exact coverage and the independence baseline."""
+    extra = set(rule) - {"lords_by_level", "mode", "label", "system", "sub_start"}
+    if extra:
+        raise ValueError("dasha_rule: unknown fields %s" % sorted(extra))
+    system = rule.get("system", "vimshottari")
+    dmeta.check_work(len(rule.get("lords_by_level") or []), (hi - lo) / vim.nominal_year_days(c.yd), *_cycle_of(system))
+    if system == "vimshottari" and rule.get("sub_start", "own") == "own":
+        w = alg.lord_set_windows(c.moon_deg, rule.get("lords_by_level") or [], rule.get("mode", "all"), lo, hi, c.yd)
+    else:
+        w = _system_windows(c, system, rule.get("lords_by_level") or [], rule.get("mode", "all"), lo, hi,
+                            rule.get("sub_start", "own"))
+    if w["truncated"]:
+        raise ValueError("dasha_rule has too many periods; use a coarser level")
+    comb = alg.combine_windows([windows, w["windows"]], "intersect", lo, hi)
+    return {"rule": {"label": rule.get("label") or "dasha rule", "system": system, "lords_by_level": rule.get("lords_by_level"),
+                     "mode": rule.get("mode", "all")},
+            "dasha_coverage": float(comb["coverage_by_rule"][1]), "transit_coverage": float(comb["coverage_by_rule"][0]),
+            "coverage": float(comb["coverage"]), "expected_by_chance": float(comb["expected_by_chance"]),
+            "ratio_to_expected": None if comb["ratio_to_expected"] is None else float(comb["ratio_to_expected"]),
+            "n_windows": len(comb["windows"]), "windows": _render_windows(c, comb["windows"], cap)}
+
+
+@tool
+def dba_sade_sati_overlay(birth: str, timezone: Optional[str] = None, longitude: Optional[float] = None,
+                          start: Optional[str] = None, end: Optional[str] = None, extras: Optional[list[str]] = None,
+                          dasha_rule: Optional[dict] = None, ayanamsa: str = "LAHIRI", year_days: str = "julian",
+                          max_windows: int = 300, ambiguous: str = "earlier",
+                          nonexistent: str = "shift_forward") -> dict[str, Any]:
+    """Exact windows in which Saturn is in the 12th, 1st and 2nd sign from the natal Moon (Sade Sati phases: rising, peak, setting), optionally also the 8th (`extras` = ["ashtama"]) and the 4th / 7th / 10th (["kantaka"]). Whole signs, sidereal, chosen ayanamsa; Saturn's retrograde steps back over a sign boundary split a phase into separate visits and are counted (`retrograde_reentries`). Default range: birth to birth + 100 years (max 150). Optional `dasha_rule` = {"lords_by_level": [[...], ...], "mode": "all"|"any", "system": "vimshottari" (default) or another native system} intersects the union of the Sade Sati windows with that rule and reports exact coverage next to `expected_by_chance` (product of coverages; one chart's rules are not independent, so the ratio shows overlap, not an effect). Facts only: no source gives evidence of what the phases do, and Saturn's Ashtakavarga / sign-strength modifiers are not built. Needs birth time only (the natal Moon); no latitude."""
+    c = _chart(birth, timezone, longitude, ayanamsa, year_days, ambiguous, nonexistent)
+    lo, hi = _transit_range(c, start, end)
+    moon_sign = int(c.moon["longitude_deg"] // 30)
+    visits = _visits(c, "Saturn", lo, hi)
+    phases = transit_.sade_sati_windows(visits, moon_sign, tuple(extras or ()))
+    main = [w for k, ws in phases.items() if k.split(" ")[0] in ("rising", "peak", "setting") for w in ws]
+    union = alg.union(main)
+    out = {"range": {"start": c.when(lo), "end": c.when(hi)}, "natal_moon_sign": ctx.SIGNS[moon_sign],
+           "saturn_signs_for_phases": {k: ctx.SIGNS[(moon_sign + off) % 12] for k, off in
+                                       list(transit_.SADE_SATI_PHASES) + [r for e in (extras or ()) for r in transit_.EXTRA_SATURN[e]]},
+           "n_saturn_visits": len(visits), "retrograde_reentries": _reentries(visits),
+           "phases": {k: {"n_windows": len(ws), "windows": _render_windows(c, ws, max_windows)} for k, ws in phases.items()},
+           "sade_sati_union": {"n_windows": len(union), "coverage": float(alg.coverage_fraction(union, lo, hi)),
+                               "windows": _render_windows(c, union, max_windows)}}
+    if dasha_rule:
+        out["dasha_overlay"] = _dasha_overlay(c, union, lo, hi, dasha_rule, max_windows)
+    out["provenance"] = c.provenance(
+        rule_id="SADE-SATI", school="common modern definition: Saturn in the 12th, 1st and 2nd sign from the natal Moon (whole signs)",
+        source="definition from memory of common practice, not checked against a classical text; ingress dates checked against published tables",
+        context_options={"extras": list(extras or ())})
+    return out
+
+
+@tool
+def dba_double_transit(birth: str, timezone: Optional[str] = None, longitude: Optional[float] = None,
+                       latitude: Optional[float] = None, geo_longitude: Optional[float] = None,
+                       houses: Optional[list[int]] = None, reference: str = "moon", include_lord: bool = False,
+                       start: Optional[str] = None, end: Optional[str] = None, dasha_rule: Optional[dict] = None,
+                       ayanamsa: str = "LAHIRI", year_days: str = "julian", node: str = "mean", max_windows: int = 300,
+                       ambiguous: str = "earlier", nonexistent: str = "shift_forward") -> dict[str, Any]:
+    """Exact windows in which Jupiter AND Saturn both occupy or aspect a natal house sign (the "double transit"), per house in `houses` (1..12, default [1, 7, 10]) counted from `reference` = "moon" (default), "lagna" (needs latitude and geo_longitude, east positive) or "both". Aspects are whole-sign graha drishti by count (Jupiter 5, 7, 9; Saturn 3, 7, 10; occupation counts); no orb, no sign-based (Jaimini) drishti. include_lord=true also counts the sign the house lord occupies natally as a target (an OR with the house sign). The rule is attributed to B.V. Raman / K.N. Rao in secondary sources and its exact form (lord inclusion, aspect set) is a convention here, not a checked text. Default range: birth to birth + 100 years (max 150). Optional `dasha_rule` {"lords_by_level": [[...], ...], "mode", "system"} intersects each house's windows with a dasha rule and reports exact coverage and the independence baseline `expected_by_chance`. Facts only: no source gives evidence of what the overlap means, and Ashtakavarga thresholds / Kakshya are not built."""
+    if reference not in ("moon", "lagna", "both"):
+        raise ValueError("reference must be moon, lagna or both")
+    hs = [1, 7, 10] if houses is None else list(houses)
+    if not hs or any(not 1 <= h <= 12 for h in hs) or len(set(hs)) != len(hs):
+        raise ValueError("houses must be distinct numbers 1..12")
+    c = _chart(birth, timezone, longitude, ayanamsa, year_days, ambiguous, nonexistent)
+    lo, hi = _transit_range(c, start, end)
+    refs = {}
+    if reference in ("moon", "both"):
+        refs["moon"] = int(c.moon["longitude_deg"] // 30)
+    if reference in ("lagna", "both"):
+        la, lo_ = _geo(latitude, geo_longitude, longitude)
+        refs["lagna"] = int(natal.lagna(c.utc, la, lo_, ayanamsa) // 30)
+    pos = natal.positions(c.utc, ayanamsa, node) if include_lord else None
+    jv, sv = _visits(c, "Jupiter", lo, hi), _visits(c, "Saturn", lo, hi)
+    out_ref = {}
+    for rname, rsign in refs.items():
+        blocks = {}
+        for h in hs:
+            tsign = (rsign + h - 1) % 12
+            targets, lord = [tsign], ctx.SIGN_LORD[tsign]
+            lord_sign = None
+            if include_lord:
+                lord_sign = int(pos[lord]["lon"] // 30)
+                if lord_sign not in targets:
+                    targets.append(lord_sign)
+            dt = transit_.double_transit_windows(jv, sv, targets)
+            b = {"house": h, "house_sign": ctx.SIGNS[tsign], "house_lord": lord,
+                 "lord_natal_sign": None if lord_sign is None else ctx.SIGNS[lord_sign],
+                 "target_signs": [ctx.SIGNS[t] for t in targets],
+                 "jupiter_coverage": float(alg.coverage_fraction(dt["jupiter"], lo, hi)),
+                 "saturn_coverage": float(alg.coverage_fraction(dt["saturn"], lo, hi)),
+                 "both_coverage": float(alg.coverage_fraction(dt["both"], lo, hi)),
+                 "n_windows": len(dt["both"]), "windows": _render_windows(c, dt["both"], max_windows)}
+            if dasha_rule:
+                b["dasha_overlay"] = _dasha_overlay(c, dt["both"], lo, hi, dasha_rule, max_windows)
+            blocks[str(h)] = b
+        out_ref[rname] = {"reference_sign": ctx.SIGNS[rsign], "houses": blocks}
+    return {"range": {"start": c.when(lo), "end": c.when(hi)}, "include_lord": include_lord,
+            "n_jupiter_visits": len(jv), "n_saturn_visits": len(sv),
+            "retrograde_reentries": {"Jupiter": _reentries(jv), "Saturn": _reentries(sv)},
+            "references": out_ref,
+            "provenance": c.provenance(
+                rule_id="DOUBLE-TRANSIT", school="Raman / Rao as described in secondary sources; whole-sign graha drishti by count",
+                source="definition from memory of common practice, not checked against a classical text; sign-occupancy windows checked "
+                       "against published ingress dates",
+                context_options={"reference": reference, "include_lord": include_lord, "houses": hs, "node": node})}
 
 
 # ---------- Phase 6: other dasha systems and convergence ----------

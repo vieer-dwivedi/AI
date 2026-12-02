@@ -709,7 +709,7 @@ def get_career_facts(state: KPState, levels: Optional[str] = None) -> dict[str, 
     """KP career listing, facts only (no prediction of a job, income or success). The 10th cusp sub lord with the houses it signifies
     (and through its star lord), the service-or-business reading by the KP rule (6 connected = service, 7 with 2 = business), the own-effort
     income test (2, 6, 10), the three cross-checks quoted in KP career notes (11th, 6th and 10th CSL through their star lords), the star
-    lord that points to the field of work (no planet-to-occupation table: no vetted source), the 10th sub-sub lord (Khullar), and the
+    lord that points to the field of work (with the traditional natural significations of that planet and of the CSL planet as a reading aid, not a KP-specific table), the 10th sub-sub lord (Khullar), and the
     cuspal verdicts for service, government job, business, promotion, change of job, gain of money and status. For timing use
     find_event_periods."""
     with core.calc(state) as ctx:
@@ -871,18 +871,21 @@ def check_birth_time_rules(state: KPState, judgment: MomentState, scan_minutes: 
 
 @tool
 def rectify_birth_time_bosmia(state: KPState, judgment: MomentState, minutes: float = 20.0, step_seconds: int = 15, preset: str = "book_fine",
-                              asc_levels: Optional[list[str]] = None, moon_levels: Optional[list[str]] = None, limit: int = 20) -> dict[str, Any]:
+                              asc_levels: Optional[list[str]] = None, moon_levels: Optional[list[str]] = None, limit: int = 20,
+                              node_agents: bool = False) -> dict[str, Any]:
     """Kanak Bosmia's ruling-planet birth-time method (KP Ezine / 'Easy Way to Learn KP Birth Time Rectification'). `judgment` = the moment and
     place at which you rectify; its Moon is the RP Moon (sign / star / sub / sub-sub / sub-sub-sub lords). The scan tries birth times within
     +- `minutes` of the given time and lists the stretches whose Lagna lords match the RP Moon's by the chosen rule, nearest first, each with the
     middle of the stretch as `suggested_time` (his worked example uses the middle of the Lagna sub-sub-sub stretch). Presets: `book_fine` (Lagna sub and
     sub-sub lord vs RP Moon sign / star / sub / sub-sub), `ezine_fine` (Lagna sub and sub-sub vs RP Moon sub-sub / sub-sub-sub), `book_coarse` (Lagna star
     and sub vs RP Moon sign / star / sub, for 15-20 minute corrections); or give `asc_levels` and `moon_levels` (sign, star, sub, sub_sub, sookshma).
-    The source text is fragmentary, so presets are a best reading (see `rule.note`). Facts only; confirm with events (rectify_birth_time)."""
+    `node_agents` = true lets Rahu / Ketu also stand for the planets they represent in the chart (KP agents: conjoined, aspecting, star lord, sign lord; Lagna
+    side from the chart at the given birth time, RP Moon side from the judgment chart); default false. The source text is fragmentary, so presets are a best
+    reading (see `rule.note`). Facts only; confirm with events (rectify_birth_time)."""
     jm = judgment.model_copy(update={"options": state.options})
     with core.calc(state) as ctx, core.calc(jm) as jctx:
         out = mo.bosmia_rectify(ctx, state.local_datetime, state.latitude, state.longitude, jctx, jm.local_datetime, jm.latitude, jm.longitude,
-                                minutes, step_seconds, preset, asc_levels, moon_levels, limit)
+                                minutes, step_seconds, preset, asc_levels, moon_levels, limit, node_agents)
     out["birth"] = state.summary()
     return out
 
@@ -928,7 +931,7 @@ def get_kp_matching(a: KPState, b: KPState) -> dict[str, Any]:
 def get_kp_report(state: KPState, on_date: Optional[str] = None) -> dict[str, Any]:
     """One-page condensed KP report as markdown text (`markdown`) that can be saved or printed: planets and cusps with sign / star /
     sub / sub-sub lords, houses signified (A-D), the cuspal links table (each CSL and the houses it signifies), significators by house,
-    balance at birth, the running dasha ladder and the ruling planets on `on_date` (default now) at the birth place, Fortuna.
+    balance at birth, the running dasha ladder and the ruling planets on `on_date` (default now) at the birth place, Fortuna, and a short career section (10th CSL facts).
     Composition of existing facts; no verdicts or predictions."""
     with core.calc(state) as ctx:
         chart, bdt = _natal(ctx, state)

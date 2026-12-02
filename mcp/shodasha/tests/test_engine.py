@@ -25,6 +25,8 @@ def test_vimshopaka_scheme_membership():
     assert set(T.VIMSHOPAKA_SCHEMES["dashavarga"]) == {1, 2, 3, 7, 9, 10, 12, 16, 30, 60}
     assert set(T.VIMSHOPAKA_SCHEMES["shodashavarga"]) == set(T.CORE_VARGAS)
     assert T.VIMSHOPAKA_SCHEMES["shodashavarga"][60] == 4 and T.VIMSHOPAKA_SCHEMES["dashavarga"][60] == 5
+    # Saptavarga: Rasi 5, Hora 2, Drekkana 3, Saptamsa 1, Navamsa 2.5, Dwadasamsa 4.5, Trimsamsa 2 (cross-checked with 3 independent sources)
+    assert T.VIMSHOPAKA_SCHEMES["saptavarga"] == {1: 5, 2: 2, 3: 3, 7: 1, 9: 2.5, 12: 4.5, 30: 2}
 
 
 def test_core_vargas():
@@ -256,3 +258,34 @@ def test_d60_part_vs_list_position():
     assert odd["shashtiamsa"]["part_number"] == 11 and odd["shashtiamsa"]["bphs_list_position"] == 11 and odd["shashtiamsa"]["name"] == "Maya"
     even = E.body_row(build_chart(ChartState(manual_longitudes=dict(Lagna=35.1, Sun=1, Moon=2, Mars=3, Mercury=4, Jupiter=5, Venus=6, Saturn=7, Rahu=8))), "Lagna", 60)
     assert even["shashtiamsa"]["part_number"] == 11 and even["shashtiamsa"]["bphs_list_position"] == 50 and even["shashtiamsa"]["name"] == "Praveena"
+
+
+def test_saptavargaja_moolatrikona_switch():
+    # Sun at 25° Leo: in Leo but outside its moolatrikona range (0-20°) -> own (30) by degree, 45 by sign-only convention
+    ch = build_chart(ChartState(manual_longitudes=dict(Lagna=0, Sun=4 * 30 + 25, Moon=100, Mars=200, Mercury=30, Jupiter=250, Venus=300, Saturn=350, Rahu=45)))
+    assert E.saptavargaja(ch)["planets"]["Sun"]["vargas"][0]["virupas"] == 30.0
+    assert E.saptavargaja(ch, moolatrikona_by_degree=False)["planets"]["Sun"]["vargas"][0]["virupas"] == 45.0
+
+
+def test_exalted_as_own_switch():
+    ch = build_chart(ChartState(manual_longitudes=dict(Lagna=0, Sun=10, Moon=100, Mars=200, Mercury=30, Jupiter=250, Venus=300, Saturn=350, Rahu=45)))  # Sun exalted in Aries
+    a = E.vimshopaka(ch, "shadvarga", exalted_as_own=True)["planets"]["Sun"]["vargas"][0]
+    b = E.vimshopaka(ch, "shadvarga", exalted_as_own=False)["planets"]["Sun"]["vargas"][0]
+    assert a["vishwa"] == 20.0 and a["dignity"] == "exalted" and b["dignity"] == "exalted" and b["vishwa"] in (18.0, 15.0, 10.0, 7.0, 5.0)
+
+
+def test_true_positions_option():
+    base = dict(date="1984-03-21", time="04:05", latitude=13.0827, longitude=80.2707, utc_offset=5.5)
+    a = build_chart(ChartState(**base)); b = build_chart(ChartState(**base, true_positions=True))
+    d = abs(a.lon["Sun"] - b.lon["Sun"]) * 3600
+    assert 5 < d < 40            # aberration/light-time ~20 arc-seconds
+    assert a.lon["Lagna"] == pytest.approx(b.lon["Lagna"])
+
+
+def test_d60_disputed_entries_are_reported():
+    ch = build_chart(ChartState(manual_longitudes=dict(Lagna=26.1, Sun=1, Moon=2, Mars=3, Mercury=4, Jupiter=5, Venus=6, Saturn=7, Rahu=8)))
+    rows = {r["body"]: r for r in E.shashtiamsa_analysis(ch)["bodies"]}
+    assert rows["Lagna"]["bphs_list_position"] == 53 and rows["Lagna"]["disputed"] is None   # Aries 26.1 -> part 53 (Nirmala, undisputed)
+    ch2 = build_chart(ChartState(manual_longitudes=dict(Lagna=12.7, Sun=1, Moon=2, Mars=3, Mercury=4, Jupiter=5, Venus=6, Saturn=7, Rahu=8)))
+    row = {r["body"]: r for r in E.shashtiamsa_analysis(ch2)["bodies"]}["Lagna"]
+    assert row["name"] == "Ardra" and row["bphs_list_position"] == 26 and "Venkatesa" in row["disputed"]   # 12.5-13.0° = part 26

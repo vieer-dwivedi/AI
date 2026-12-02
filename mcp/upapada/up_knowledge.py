@@ -131,7 +131,7 @@ _t("school_differences", "Where schools differ (read before comparing outputs)",
 _t("ul_house_positions", "Where the UL can fall from lagna", "calculation", "computational", ["houses", "which house", "ul in 2nd", "impossible", "never falls", "ul in 1st", "ul in 7th"],
    "With the exception rule UL can only fall in houses 2, 3, 4, 8, 9 or 10 from lagna; 1, 5, 6, 7, 11, 12 are impossible.",
    """
-Counting from the 12th to its lord and the same again moves an **even** number of signs from the 12th, so the raw pada is always in an even-numbered house from the 12th... which maps to even houses from lagna (2,4,6,8,10,12), and the exception redirects the 12th and 6th to the 9th and 3rd. Result (verified by exhaustive enumeration of all 144 lagna x lord-position cases): **UL in {2, 3, 4, 8, 9, 10}**. A tool that reports UL in the 1st, 5th, 6th, 7th, 11th or 12th has skipped the exception (K.N. Rao-style) or made an error.
+The double count puts the raw pada at an even-numbered house from lagna (2, 4, 6, 8, 10 or 12); the exception then moves a raw pada in the 12th (house itself) to the 9th and one in the 6th (7th from the 12th) to the 3rd. Result, verified by exhaustive enumeration of all 144 lagna x lord-position cases: **UL in {2, 3, 4, 8, 9, 10}**. A tool that reports UL in the 1st, 5th, 6th, 7th, 11th or 12th has skipped the exception (K.N. Rao-style) or made an error.
 Use the tool `ul_in_house_from_lagna` for an explanation of each possible house.
 """, ["calculation"])
 
@@ -259,7 +259,7 @@ _t("timing_overview", "Timing marriage with the UL: overview", "timing", "tradit
    "Marriage is timed by sign-dasas (Chara/Narayana) activating the UL, its lord, 7th from UL, DK etc., confirmed by Jupiter and Saturn transits and by Vimshottari.",
    """
 Rath's checklist (Crux of Vedic Astrology 10.5; Narayana Dasa notes):
-1. **Dasa:** the Narayana (or Chara) dasa sign should connect to the UL, 7th, Ketu/Venus; marriage can only occur in the dasa of a sign that *connects* to the UL (e.g. a sign that aspects it) - e.g. 'marriage cannot occur in a dasa that is the 2nd/12th from both AL and UL'.
+1. **Dasa:** the Narayana (or Chara) dasa sign should connect to the UL, 7th, Ketu/Venus; marriage is expected in a dasa sign that *connects* to the UL (the UL itself, a sign aspecting it, the 7th/2nd from it, or the sign of its lord).
 2. **Jupiter transit** over or rasi-aspecting the **2nd from UL**, with the 2nd lord from UL strong in transit; Jupiter over the **7th house, 7th lord or the navamsa sign of the 7th lord** also favours marriage.
 3. **Saturn transit** on/aspecting the UL or lagna lord (and Darakaraka) - Saturn gives the maturing/commitment phase.
 4. **Navamsa dasa/Narayana dasa** with Ketu, Venus, Jupiter, the lagna lord and the Upapada in view (Rath).
@@ -277,7 +277,7 @@ _t("transit_timing", "Jupiter, Saturn and Mars transits for marriage", "timing",
 * **Jupiter:** transit over or by rasi drishti on the 2nd from UL (Rath 10.5.3), the 7th house, 7th lord or navamsa sign of the 7th lord; 'simultaneously the 2nd lord from UL should be strong in transit'.
 * **Saturn:** transit aspecting/occupying the UL, the lagna lord and the Darakaraka (contemporary Jaimini teaching).
 * **Mars** (popular): activates the 7th/2nd from UL for marriage ceremony triggers; not modelled.
-* **Double transit** (Jupiter + Saturn both activating the marriage points) is the most selective filter. Rath's worked case: marriage on 14 Sep 1980 with transit Jupiter in Leo (the 2nd from UL) aspecting the natal lord of the 2nd from UL, during the Leo-Capricorn Narayana dasa.
+* **Double transit** (Jupiter + Saturn both activating the marriage points) is the most selective filter.
 """, ["timing_overview"])
 
 # =============================================================================================
@@ -288,8 +288,8 @@ _t("upapada_for_women", "UL for a woman's chart (husband)", "interpretation", "t
    "The calculation of the UL is gender-neutral. For a woman use Jupiter as the sthira (fixed) karaka of the husband and look at the 8th house/Mars-Ketu rules for widowhood separately; the Darakaraka remains the chara karaka for the spouse for both. Texts phrase the results as 'wife' because they address a male native; modern practice reads 'spouse'.", ["navamsa_dk"])
 
 _t("other_upapadas", "Upapada from other bases (Surya/Chandra arudhas)", "extensions", "tradition", ["chandra arudha", "surya arudha", "moon", "sun", "arudha base", "pada from moon"],
-   "Arudhas can be taken from the Moon or Sun as the base (PyJHora/JH: Chandra/Surya arudhas). This MCP computes the lagna-based UL only.",
-   "Besides the lagna-based pada set (A1-A12) some software offers Surya and Chandra arudhas (the same count from the Sun/Moon sign as house 1). They are used for specific refinements and are not required for the classical UL. The engine here deliberately implements the lagna-based UL and the Navamsa (D9) UL.", [])
+   "Arudhas can be taken from the Moon or Sun as the base (PyJHora/JH: Chandra/Surya arudhas). This MCP's classical UL is lagna-based; Chandra/Surya versions are offered by `alternate_upapadas`.",
+   "Besides the lagna-based pada set (A1-A12) some software offers Surya and Chandra arudhas (the same count from the Sun/Moon sign as house 1). They are used for specific refinements and are not required for the classical UL. The tool `alternate_upapadas` returns the UL counted from the lagna (classical), from the Moon and from the Sun; the Chandra/Surya versions are cross-checked against PyJHora in the tests. The Navamsa (D9) UL is available through `navamsa_upapada`.", [])
 
 _t("navamsa_upapada", "UL computed in the Navamsa chart", "extensions", "tradition", ["d9 ul", "navamsa upapada", "ul in navamsa", "varga arudha"],
    "The UL can also be computed inside D9 (arudha of D9's 12th house); used as a refinement to the rasi UL.",
@@ -297,7 +297,7 @@ _t("navamsa_upapada", "UL computed in the Navamsa chart", "extensions", "traditi
 
 _t("birth_time_sensitivity", "Birth-time sensitivity and rectification", "method", "computational", ["birth time", "rectification", "accuracy", "lagna change", "uncertain", "ul changes"],
    "The UL depends on the lagna, so it can change within minutes; verify by scanning nearby birth times.",
-   "The 12th house, its lord's relation to it and thus the UL are anchored on the lagna sign. When the birth time is within a few minutes of a lagna boundary (or when the 12th lord is the Moon, which changes sign roughly every 2.3 days), the UL may flip. The tool `birth_time_sensitivity` scans +/- N minutes and reports the segments. Use known events (marriage date, spouse traits) to rectify. PVR dedicates a chapter to this ('Impact of Birthtime Error').", ["calculation"])
+   "The 12th house, its lord's relation to it and thus the UL are anchored on the lagna sign. When the birth time is within a few minutes of a lagna boundary (or when the 12th lord is the Moon, which changes sign roughly every 2.3 days), the UL may flip. The tool `birth_time_sensitivity` scans +/- N minutes and reports the segments. Use known events (marriage date, spouse traits) to rectify.", ["calculation"])
 
 _t("interpretation_method", "A disciplined way to read the UL", "method", "tradition", ["method", "procedure", "how to read", "checklist", "workflow", "jaimini approach"],
    "Seven-step workflow: calculate -> relationships -> 2nd from UL -> lord -> Jupiter/benefic relief -> D9/DK -> dasa+transit.",
@@ -309,13 +309,13 @@ _t("interpretation_method", "A disciplined way to read the UL", "method", "tradi
 5. Look for **classical triggers and their cancellation** (malefic vs benefic drishti).
 6. Cross-check with 7th house/lord, Venus/Jupiter, Darakaraka and D9.
 7. Time with sign-dasa + Jupiter/Saturn transit + Vimshottari. Prefer tradition/classical rules over popular heuristics; treat popular items as colour.
-Remember Jaimini's own caution: results must not be foretold from karakas alone, but from lagna, pada and UL **together** (comment on sutra 1.1.18).
+Parasara's guidance as relayed by PVR/Rath: judge spouse matters from lagna, Arudha Lagna and the UL (and their lords) **together**, not from one factor alone.
 """, ["analysis_tools_guide"])
 
 _t("analysis_tools_guide", "How to use this MCP's tools", "method", "computational", ["tools", "usage", "guide", "state", "manual chart", "examples"],
    "Every chart tool takes a `state` with birth data (or a manual chart). Knowledge tools need no chart.",
    """
-Chart tools (send `state`): `calculate_upapada`, `all_arudha_padas`, `analyze_upapada`, `upapada_house_map`, `argala_on_upapada`, `marriage_activation_signs`, `upapada_timing`, `navamsa_upapada`, `birth_time_sensitivity`, `compare_upapadas`.
+Chart tools (send `state`): `calculate_upapada`, `all_arudha_padas`, `analyze_upapada`, `upapada_house_map`, `argala_on_upapada`, `marriage_activation_signs`, `upapada_timing`, `navamsa_upapada`, `alternate_upapadas`, `birth_time_sensitivity`, `compare_upapadas`.
 Chart-free tools: `upapada_from_signs` (pure arithmetic), `ul_in_house_from_lagna`, `list_topics`, `get_topic`, `search_knowledge`, `explain_ul_sign`, `explain_planet_in_ul`, `explain_planet_in_ul2`, `explain_ul_lord_placement`, `explain_ul_al_relation`, `sutra_catalogue`, `bphs_chapter30`, `glossary`, `list_sources`, `list_conventions`.
 Manual chart example: `{"manual_lagna":"Leo","manual_planets":{"Sun":"Aries","Moon":"Cancer","Mars":"Libra","Mercury":"Pisces","Jupiter":"Sagittarius","Venus":"Taurus","Saturn":"Capricorn","Rahu":"Gemini"}}` (Ketu derived).
 """, [])

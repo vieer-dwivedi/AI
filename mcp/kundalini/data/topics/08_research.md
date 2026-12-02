@@ -30,7 +30,7 @@ tags: woollacott, kason, corneille, luke, maxwell, katyal
 sources: woollacott2021, corneille2021, maxwell2022
 related: signs-overview, spontaneous-awakening, triggers-and-contexts
 
-- Woollacott, Kason and Park (2021): interviews on spiritually transformative experiences with an energetic component. 85% reported unusual energy flows; main triggers were spiritual concentration, a spiritually developed person's presence, and intense meditation or prayer; most said clinicians did not understand their experience.
+- Woollacott, Kason and Park (2021): interviews on spiritually transformative experiences with an energetic component. most (85% as first recorded; not re-verified) reported unusual energy flows; main triggers were spiritual concentration, a spiritually developed person's presence, and intense meditation or prayer; most said clinicians did not understand their experience.
 - Corneille and Luke (2021): 152 people; spontaneous kundalini awakenings were more physical but not significantly more negative than other spontaneous awakenings; all were rated overwhelmingly more positive than negative; trait absorption and temporal-lobe lability predicted experiences.
 - Maxwell and Katyal (2022): 80 Ananda Marga meditators; positive mood shifts most common, then motor, then sensory; frequency of experiences was unrelated to the amount of meditation.
 
@@ -50,7 +50,7 @@ tags: anxiety, gad, cbt, rct, kirtan kriya, mild cognitive impairment
 sources: simon2021, nccih-ky, yang2016
 related: kundalini-yoga-yogi-bhajan, evidence-status
 
-Simon et al. (2021) randomised 226 adults with generalised anxiety disorder to 12 weeks of group Kundalini Yoga (93), CBT (90) or stress education (43). Response rates were 54.2% for yoga, 70.8% for CBT and 33% for stress education. Yoga beat stress education, but non-inferiority to CBT was not shown, so the authors kept CBT as first-line treatment. About 69% completed post-treatment assessment.
+Simon et al. (2021) randomised about 226 adults (the NIH summary says 230) with generalised anxiety disorder to 12 weeks of group Kundalini Yoga (93), CBT (90) or stress education (43). Response rates were 54.2% for yoga, 70.8% for CBT and 33% for stress education. Yoga beat stress education, but non-inferiority to CBT was not shown, so the authors kept CBT as first-line treatment. About 69% completed post-treatment assessment.
 
 A small randomised pilot in older adults with mild cognitive impairment (Yang et al. 2016; 14 completed yogic meditation, 11 memory training) found preliminary brain-change results for memory training and no clear conclusion for yoga.
 
@@ -65,7 +65,7 @@ related: research-overview, safety-overview, dark-night
 
 - Systematic review (Farias 2020, 83 studies, 6,703 participants): pooled adverse event prevalence 8.3%; 3.7% in experimental and 33.2% in observational studies. Most common: anxiety, depression and cognitive anomalies. Events can occur in people with no mental health history.
 - Population survey (Goldberg 2022, 434 respondents): 32.3% reported meditation-related adverse effects on a general item and 50% on at least one specific item; 10.4% lasted a month or more; 10.6% reported some impairment, 1.2% for a month or more. Childhood adversity raised risk. Those with effects were as glad to have practised as others.
-- Mindfulness programme study (Britton 2021, n=96): 58% had at least one effect with negative valence; lasting bad effects in 6-14%, associated with hyperarousal and dissociation.
+- Mindfulness programme study (Britton 2021, n=96): 58% reported at least one meditation-related adverse effect; about 6% had lasting impairment of functioning (more than a month, per a university summary of the paper). Negative effects were linked to dysregulated arousal, and dissociation predicted more lasting impairment.
 
 These studies cover mainly mindfulness and Buddhist-derived meditation. Kundalini-specific rates are unknown.
 

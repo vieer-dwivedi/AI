@@ -1,9 +1,6 @@
 """Ashtakavarga MCP server. Every chart tool receives a `state` (birth data OR typed-in sign placements) and returns JSON.
 
-Run as a script (NOT with `python -m`) so the folder name `mcp` never shadows the official `mcp` SDK:
-
-    python mcp/ashtakavarga/av_server.py          # stdio (for MCP clients that launch the server)
-    python mcp/ashtakavarga/main.py --http        # streamable-http on 127.0.0.1:8005/mcp
+Start it with main.py (see there); run as a script, never `python -m`, so the folder name `mcp` does not shadow the MCP SDK.
 """
 
 from __future__ import annotations
@@ -299,8 +296,8 @@ def get_full_report(state: ChartState, when: Optional[str] = None) -> dict[str, 
 # =============================================================================================== transits & timing
 @tool
 def get_transit_ashtakavarga(state: ChartState, when: Optional[str] = None) -> dict[str, Any]:
-    f"""Transits at a moment read through the natal ashtakavarga: for each planet its sign, degree, house from Lagna and Moon, own-BAV bindus and band,
-    sign SAV, kakshya lord and whether that lord contributed a bindu, with a verdict. Rahu/Ketu: SAV only. {WHEN_HELP}"""
+    """Transits at a moment read through the natal ashtakavarga: for each planet its sign, degree, house from Lagna and Moon, own-BAV bindus and band,
+    sign SAV, kakshya lord and whether that lord contributed a bindu, with a verdict. Rahu/Ketu: SAV only. `when` is local time YYYY-MM-DD[THH:MM]; omit for now."""
     return T.transit_overview(state, when)
 
 
@@ -341,11 +338,12 @@ def get_sade_sati_ashtakavarga(state: ChartState, when: Optional[str] = None) ->
 
 
 @tool
-def get_dasha_ashtakavarga(state: ChartState, when: Optional[str] = None, depth: int = 3, list_mahadashas: bool = False) -> dict[str, Any]:
-    """Vimshottari dasha (365.25-day year) with ashtakavarga support: running Mahadasha/Antardasha/Pratyantar with dates, each lord's own-BAV bindus
+def get_dasha_ashtakavarga(state: ChartState, when: Optional[str] = None, depth: int = 3, list_mahadashas: bool = False,
+                           year_days: float = 365.25) -> dict[str, Any]:
+    """Vimshottari dasha (year_days, default 365.25; also 365.2422 tropical, 365.2564 sidereal, 360 savana) with ashtakavarga support: running Mahadasha/Antardasha/Pratyantar with dates, each lord's own-BAV bindus
     where it stands, the SAV of its sign, the houses it rules with SAV and bindus, Sodhya Pinda, and the Antardasha lord's sign bindus in the Mahadasha
     lord's BAV. Needs birth data."""
-    return T.dasha_overlay(state, when, depth, list_mahadashas)
+    return T.dasha_overlay(state, when, depth, list_mahadashas, year_days)
 
 
 # =============================================================================================== muhurta
@@ -393,11 +391,3 @@ def _check_group_registry() -> None:
 
 
 _check_group_registry()
-
-if __name__ == "__main__":
-    import sys
-
-    if len(sys.argv) > 1 and sys.argv[1] == "http":
-        mcp.run(transport="streamable-http")
-    else:
-        mcp.run(transport="stdio")

@@ -5,6 +5,7 @@ Everything numeric about the sky is here; nadi_core.py never imports swisseph. O
 
 from __future__ import annotations
 
+import os
 import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -32,6 +33,10 @@ def _swe():
             import swisseph  # type: ignore
         except ImportError as exc:  # pragma: no cover
             raise ChartError("pyswisseph is not installed. Run: pip install pyswisseph") from exc
+        for cand in (os.environ.get("SE_EPHE_PATH", ""), "/usr/share/ephe"):
+            if cand and os.path.isdir(cand):
+                swisseph.set_ephe_path(cand)
+                break
         _SWE = swisseph
     return _SWE
 
@@ -239,3 +244,78 @@ def lagna_boundaries(state: BirthState, classifiers: Dict[str, Callable[[float],
                 prev_t = t
                 t += step
     return {"_base_lagna": base_lon, **out}  # type: ignore[return-value]
+
+
+def lagna_slots(state: BirthState, seconds_before: float, seconds_after: float, classify: Callable[[float], Any],
+                step: float = 0.5, max_slots: int = 800) -> list[dict[str, Any]]:
+    """Consecutive stretches of clock time (relative to the recorded birth time, in seconds) during which the sidereal Lagna stays in one
+    part, as defined by `classify`. The first and last slot are clipped to the window. Boundaries are refined by bisection to ~1 ms."""
+    if state.manual_longitudes:
+        raise ChartError("Rectification slots need birth date, time and place (not manual_longitudes).")
+    if seconds_before < 0 or seconds_after < 0 or seconds_before + seconds_after < 1 or seconds_before + seconds_after > 7200:
+        raise ChartError("window must be 0-7200 seconds in total")
+    swe = _swe()
+    utc = to_utc(state)
+    with _LOCK:
+        jd0 = _jd(utc)
+        _set_mode(state)
+
+        def asc(t: float) -> float:
+            _, ascmc = swe.houses_ex(jd0 + t / 86400.0, state.latitude, state.longitude, b"W", swe.FLG_SIDEREAL)
+            return ascmc[0] % 360.0
+
+        t0, t1 = -seconds_before, seconds_after
+        slots: list[dict[str, Any]] = []
+        start, lon_start = t0, asc(t0)
+        key = classify(lon_start)
+        t = t0 + step
+        prev = t0
+        while prev < t1 - 1e-9:
+            t = min(t, t1)
+            lon = asc(t)
+            if classify(lon) != key:
+                lo, hi = prev, t
+                for _ in range(40):
+                    mid = (lo + hi) / 2
+                    if classify(asc(mid)) != key:
+                        hi = mid
+                    else:
+                        lo = mid
+                slots.append({"from_s": round(start, 3), "to_s": round(hi, 3), "lagna_at_start": lon_start})
+                if len(slots) >= max_slots:
+                    raise ChartError(f"More than {max_slots} slots in this window; use a shorter window.")
+                start, lon_start, key = hi, asc(hi + 1e-3), classify(asc(hi + 1e-3))
+            prev = t
+            t += step
+        slots.append({"from_s": round(start, 3), "to_s": round(t1, 3), "lagna_at_start": lon_start})
+    return slots
+
+
+def local_clock(state: BirthState, offset_seconds: float) -> str:
+    """Local civil time of the recorded birth time shifted by offset_seconds (zone rules, DST included)."""
+    utc = to_utc(state) + timedelta(seconds=offset_seconds)
+    if state.timezone:
+        loc = utc.astimezone(ZoneInfo(state.timezone))
+    else:
+        loc = utc + timedelta(hours=state.utc_offset)
+    return loc.strftime("%Y-%m-%d %H:%M:%S") + (f".{int(loc.microsecond / 1000):03d}" if loc.microsecond else "")
+
+
+def clock_warning(state: BirthState) -> Optional[str]:
+    """Warn when the local time does not exist (daylight-saving gap) or occurs twice (overlap): the result then depends on a guess."""
+    if state.manual_longitudes or not state.timezone:
+        return None
+    d = datetime.strptime(state.date, "%Y-%m-%d")
+    fmt = "%H:%M:%S" if state.time.count(":") == 2 else "%H:%M"
+    t = datetime.strptime(state.time, fmt)
+    local = d.replace(hour=t.hour, minute=t.minute, second=t.second)
+    z = ZoneInfo(state.timezone)
+    a, b = local.replace(tzinfo=z, fold=0), local.replace(tzinfo=z, fold=1)
+    if a.utcoffset() != b.utcoffset():
+        back = a.astimezone(timezone.utc).astimezone(z).replace(tzinfo=None)
+        if back != local:
+            return (f"The local time {state.time} on {state.date} does not exist in {state.timezone} (daylight-saving gap); it was read with the "
+                    f"offset before the change (= {back.strftime('%H:%M:%S')} local). Check the recorded time.")
+        return (f"The local time {state.time} on {state.date} occurs twice in {state.timezone} (daylight-saving overlap); the first occurrence "
+                "(daylight time) was used. Give utc_offset if it was the second.")
+    return None

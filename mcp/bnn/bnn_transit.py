@@ -6,7 +6,7 @@ Ephemeris. It is a fact about the sky, not a forecast. Retrograde re-entries giv
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 import swisseph as swe
@@ -34,9 +34,8 @@ class Ctx:
         swe.set_sid_mode(self.mode)
         self.calls += 1
         if planet in D.NODES:
-            r, _ = swe.calc_ut(jd, swe.MEAN_NODE if self.node == "mean" else swe.TRUE_NODE, self.flags)
-            lon = r[0] % 360.0
-            sp = r[3] if r[3] != 0 else -0.053
+            lon, spd = A.node_lon_speed(jd, self.mode, self.node)
+            sp = spd if spd != 0 else -0.053
             return (lon if planet == "Rahu" else (lon + 180.0) % 360.0), sp
         r, _ = swe.calc_ut(jd, A._PID[planet], self.flags)
         return r[0] % 360.0, r[3]
@@ -74,7 +73,7 @@ def jd_at_age(chart: Chart, age: float) -> float:
 def parse_when(s: Optional[str], default: Optional[datetime] = None) -> datetime:
     if s is None:
         if default is None:
-            return datetime.utcnow().replace(hour=12, minute=0, second=0, microsecond=0)
+            return datetime.now(timezone.utc).replace(tzinfo=None, hour=12, minute=0, second=0, microsecond=0)
         return default
     return A.parse_local(s)
 

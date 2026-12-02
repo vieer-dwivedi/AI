@@ -256,7 +256,7 @@ DEBATES: list[dict] = [
         "id": "who-dispenses-fruit", "title": "Who dispenses the fruit of karma?",
         "question": "Does karma ripen by itself or through God?",
         "positions": [
-            {"who": "Jaimini (as reported in BS 3.2.40)", "claim": "Dharma itself yields the fruit through apūrva; no God is needed.", "basis": "BS 3.2.40.", "sources": ["brahma-sutra"]},
+            {"who": "Jaimini (as reported in BS 3.2.40)", "claim": "Dharma itself yields the fruit through apūrva; no God is needed.", "basis": "BS 3.2.40 (verified wording).", "sources": ["brahma-sutra"]},
             {"who": "Bādarāyaṇa / Śaṅkara", "claim": "Īśvara dispenses it; insentient karma cannot by itself bring about fitting fruit later.", "basis": "BS 3.2.38, 3.2.41; BSB.", "sources": ["brahma-sutra", "shankara-bsb"]},
             {"who": "Jain and Buddhist traditions", "claim": "Karma works by its own law without a dispenser.", "basis": "Tattvārtha Sūtra; Pāli canon.", "sources": ["tattvartha-sutra", "sivaka-sutta"]},
         ],

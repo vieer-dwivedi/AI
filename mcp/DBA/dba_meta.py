@@ -16,7 +16,7 @@ SHOWS_UNCERTAINTY = ("dba_resolution_report", "dba_window_bands", "dba_stability
 
 # numeric bounds (inclusive) and list-length bounds, by argument name
 NUMBER_LIMITS = {"maha_count": (1, 108), "max_results": (1, 5000), "max_windows": (1, 2000), "max_groups": (1, 200)}
-LIST_LIMITS = {"ayanamsas": 6, "year_modes": 6, "rules": 10, "events": 50, "divisions": 12, "extra_karakas": 9, "nodes": 4, "lords": 9, "links": 4}
+LIST_LIMITS = {"ayanamsas": 6, "year_modes": 6, "rules": 10, "events": 50, "divisions": 12, "extra_karakas": 9, "nodes": 4, "lords": 9, "links": 4, "extras": 2, "houses": 12}
 TOOL_MAX_LEVEL = {"dba_find_event_windows": 4, "dba_rectify_dasha": 3, "dba_blind_recovery_test": 3}
 MAX_PERIODS = 600_000          # a full 120-year cycle at level 6 is 9**6 = 531,441
 MAX_RESAMPLES = 100_000

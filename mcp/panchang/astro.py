@@ -383,8 +383,11 @@ def vedic_date_of(dt_local: datetime, loc: Location, options: Optional[PanchangO
 
 def moon_events(frame: DayFrame, loc: Location, definition: str = "drik") -> dict[str, Optional[float]]:
     """Moonrise and moonset inside the Panchang day [sunrise, next sunrise) (Drik style: may fall after midnight)."""
-    mr = rise_set(MOON, "rise", frame.sunrise - 1e-6, loc, definition)
-    ms = rise_set(MOON, "set", frame.sunrise - 1e-6, loc, definition)
+    # Drik Panchang convention: the Moon's rise/set uses the disc centre without refraction (this offsets lunar parallax);
+    # the Sun uses the upper limb with refraction. Validated: New Delhi 19 Dec 2026 moonrise 13:22, moonset 02:45.
+    mdef = "center" if definition == "drik" else definition
+    mr = rise_set(MOON, "rise", frame.sunrise - 1e-6, loc, mdef)
+    ms = rise_set(MOON, "set", frame.sunrise - 1e-6, loc, mdef)
     if mr is not None and mr >= frame.next_sunrise:
         mr = None
     if ms is not None and ms >= frame.next_sunrise:

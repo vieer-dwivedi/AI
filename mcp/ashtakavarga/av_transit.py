@@ -234,12 +234,13 @@ def sade_sati(state: ChartState, when: Optional[str] = None) -> dict[str, Any]:
             "saturn_now": {"sign": sname(si), "house_from_moon": h, "retrograde": A.sidereal_longitude(jd + 0.01, "Saturn", ay, nt)[1] < 0,
                            "bindus_in_sign": sat_bav[si], "sav": ctx.sav[si]},
             "status": phase, "sade_sati_signs_saturn_bindus": three, "total_saturn_bindus_across_the_three_signs": tot,
-            "severity_hint": ("lighter: Saturn is well supported across the three signs" if tot >= 14 else
-                              "moderate" if tot >= 10 else "heavier: Saturn is thinly supported across the three signs"),
+            "severity_hint": ("lighter: Saturn is well supported across the three signs (above the ~9.75 average)" if tot >= 13 else
+                              "moderate: close to the average (~9.75 for three signs)" if tot >= 8 else
+                              "heavier: Saturn is thinly supported across the three signs"),
             "windows_from_9y_before_to_12y_after": windows,
             "note": ("Bindus show how smoothly Saturn is likely to move through each sign (5+ in a phase's sign = productive, 3 or fewer = strain). "
-                     "Sade Sati status uses whole signs from the natal Moon. The severity hint is a rule of thumb: the three Saturn bindu counts "
-                     "average 3.7 per sign, so 14+ is above average.")}
+                     "Sade Sati status uses whole signs from the natal Moon. The severity hint is a rule of thumb: Saturn averages 3.25 bindus per sign, "
+                     "so about 9.75 across three signs; 13+ is clearly above average, under 8 clearly below.")}
 
 
 # ------------------------------------------------------------------------------------------------- dasha overlay
@@ -263,16 +264,19 @@ def _lord_profile(ctx: Ctx, lord: str) -> dict[str, Any]:
     return prof
 
 
-def dasha_overlay(state: ChartState, when: Optional[str] = None, depth: int = 3, list_mahadashas: bool = False) -> dict[str, Any]:
+def dasha_overlay(state: ChartState, when: Optional[str] = None, depth: int = 3, list_mahadashas: bool = False,
+                  year_days: float = 365.25) -> dict[str, Any]:
     ctx = get_ctx(state)
     if ctx.nat["mode"] != "birth":
         raise AshtakavargaError("dasha needs birth data (the Moon's exact longitude); it is not available with `placements`")
     if not 1 <= depth <= 3:
         raise AshtakavargaError("depth must be 1, 2 or 3")
+    if not 300 <= year_days <= 400:
+        raise AshtakavargaError("year_days must be between 300 and 400 (365.25 default; 365.2422 tropical; 365.2564 sidereal; 360 savana)")
     local = parse_when(when, state)
     jd = E.jd_of(state, local)
     moon_lon = ctx.nat["longitudes"]["Moon"]
-    tree = A.vimshottari(moon_lon, ctx.nat["jd"], depth)
+    tree = A.vimshottari(moon_lon, ctx.nat["jd"], depth, year_days)
     chain = A.dasha_at(tree, jd)
     if not chain:
         raise AshtakavargaError("date is outside the 120-year Vimshottari span from birth")
@@ -286,7 +290,7 @@ def dasha_overlay(state: ChartState, when: Optional[str] = None, depth: int = 3,
         ad_sign = ctx.chart[chain[1]["lord"]]
         cur[1]["bindus_of_this_sign_in_mahadasha_lord_BAV"] = ctx.bav[chain[0]["lord"]][ad_sign]
     nk = A.nakshatra_of(moon_lon)
-    out: dict[str, Any] = {"settings": E.settings_echo(ctx), "as_of": fmt(local), "birth_moon_nakshatra": nk, "year_length_days": 365.25,
+    out: dict[str, Any] = {"settings": E.settings_echo(ctx), "as_of": fmt(local), "birth_moon_nakshatra": nk, "year_length_days": year_days,
                            "running": cur,
                            "reading_hint": ("A dasha lord with 5+ bindus in its own BAV where it stands, ruling houses with a high SAV and its own "
                                             "bindus, tends to deliver; thin support asks for effort. Judge together with the lord's houses, "

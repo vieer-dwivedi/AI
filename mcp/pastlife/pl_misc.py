@@ -188,14 +188,14 @@ FAQ = [
     ("What is the interlife or LBL?", "Imagery of the state between lives popularised by Newton; the structure is highly consistent across his cases and unverifiable. See tech_lbl."),
     ("Does any religion support regression?", "Hindu, Buddhist and Jain traditions accept rebirth and teach that recall is possible through spiritual practice, but regression therapy is not a traditional practice; Abrahamic mainstream traditions reject it. See compare_traditions."),
     ("Is past-life astrology valid?", "No empirical evidence supports it; see astro_overview. It is a symbolic tradition."),
-    ("How many Americans believe in reincarnation?", "Pew (2009) found 24%; later surveys show persistent minority belief. See sci_pew_belief."),
+    ("How many Americans believe in reincarnation?", "Pew found 24% in 2009 and about a third (33%) in 2018 and 2021; a 2025 survey of 35 countries found a median of 33%, with about 48% in India. See sci_pew_belief."),
     ("How do I choose a practitioner?", "Look for licensed mental-health credentials plus hypnosis training, honesty about the evidence, clear ethics and screening. See safety_questions_to_ask and safety_red_flags_practitioner."),
     ("What should I do afterward?", "Ground yourself, write notes (including what you've read or seen about the period), do not make big decisions based on it, and talk to a professional if distress persists. See tech_closing_grounding."),
     ("What if I remember something traumatic?", "Treat it as imagery of uncertain origin. If it feels like a memory from this life, talk to a licensed trauma clinician before taking any action; do not use hypnosis-influenced memories for accusations."),
     ("Can it prove reincarnation?", "No single regression could. A strong case would need pre-registered, checkable details unknown to the person and verified independently. See sci_ideal_study and assess_claim."),
     ("Is future-life progression possible?", "There is no evidence that it predicts the future; treat the images as expressions of hopes and fears. See tech_future_progression."),
     ("Does it work on children?", "Hypnotising children for past lives is not recommended; spontaneous talk should be listened to and recorded without leading. See safety_for_children."),
-    ("What is the difference between belief and evidence here?", "Belief (24% in the US, higher elsewhere) is common and personally meaningful; evidence requires verified, checkable claims. Both can be discussed respectfully; this server separates them."),
+    ("What is the difference between belief and evidence here?", "Belief (about a third of US adults, about half in India) is common and personally meaningful; evidence requires verified, checkable claims. Both can be discussed respectfully; this server separates them."),
     ("What does the Yoga Sutra say?", "Sutra 3.18 says that by direct perception of samskaras (latent impressions) one gains knowledge of previous births. Commentators read it literally (a yogic power) or psychologically (insight into one's conditioning). See trad_karma_samskara."),
 ]
 

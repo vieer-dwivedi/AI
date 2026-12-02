@@ -116,6 +116,18 @@ def dms(deg: float) -> str:
     return "%d°%02d'%02d\"" % (d, m, s)
 
 
+def node_lon_speed(jd: float, mode, node: str):
+    """Sidereal longitude and speed of the (mean or true) Rahu. The true node is computed tropically and the ayanamsa subtracted here:
+    Swiss Ephemeris fails on TRUE_NODE + a star-based ayanamsa (TRUE_CITRA) when no data files are installed."""
+    swe.set_sid_mode(mode)
+    ayan = swe.get_ayanamsa_ut(jd)
+    if node == "mean":
+        r, _ = swe.calc_ut(jd, swe.MEAN_NODE, swe.FLG_SWIEPH | swe.FLG_SIDEREAL | swe.FLG_SPEED)
+        return r[0] % 360.0, r[3]
+    r, _ = swe.calc_ut(jd, swe.TRUE_NODE, swe.FLG_SWIEPH | swe.FLG_SPEED)
+    return (r[0] - ayan) % 360.0, r[3]
+
+
 def positions(jd: float, ayanamsa: str = D.DEFAULT_AYANAMSA, node: str = "mean", planets=None) -> dict:
     """{planet: {lon, speed, retro}} sidereal. Rahu/Ketu are flagged retro=True always (BNN convention)."""
     if node not in ("mean", "true"):
@@ -130,9 +142,8 @@ def positions(jd: float, ayanamsa: str = D.DEFAULT_AYANAMSA, node: str = "mean",
             r, _rf = swe.calc_ut(jd, _PID[name], flags)
             out[name] = {"lon": r[0] % 360.0, "speed": r[3], "retro": r[3] < 0}
     if "Rahu" in want or "Ketu" in want:
-        r, _rf = swe.calc_ut(jd, swe.MEAN_NODE if node == "mean" else swe.TRUE_NODE, flags)
-        rl = r[0] % 360.0
-        sp = r[3] if r[3] != 0 else -0.053
+        rl, spd = node_lon_speed(jd, mode, node)
+        sp = spd if spd != 0 else -0.053
         if "Rahu" in want:
             out["Rahu"] = {"lon": rl, "speed": sp, "retro": True}
         if "Ketu" in want:

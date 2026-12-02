@@ -71,7 +71,7 @@ CONCEPTS_2: list[dict] = [
         "misconceptions": [],
         "practical": "Remember that present ease does not erase the store and present hardship does not mean present fault.",
         "see_also": ["karma-phala", "prarabdha", "karmashaya"],
-        "sources": ["yoga-sutra", "manusmriti", "abhidhammattha-sangaha"], "texts": ["ys-2-12", "manu-4-172"], "confidence": "medium-high",
+        "sources": ["yoga-sutra", "manusmriti", "abhidhammattha-sangaha", "anguttara-nikaya"], "texts": ["ys-2-12", "manu-4-172", "an-10-206", "avashyam-bhoktavyam"], "confidence": "high",
     },
     {
         "id": "jnana-agni", "term": "jñānāgni", "devanagari": "ज्ञानाग्नि", "english": "the fire of knowledge that burns karma",

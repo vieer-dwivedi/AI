@@ -267,11 +267,13 @@ def get_varga_dignities(state: ChartState, vargas: Optional[List[Union[int, str]
 
 @tool
 def get_vimshopaka_bala(state: ChartState, scheme: str = "shodashavarga", friendship_basis: str = "rasi", method: str = "parashara",
-                        debilitation_lowest: bool = True, detail: bool = True) -> dict:
+                        debilitation_lowest: bool = True, detail: bool = True, exalted_as_own: bool = True) -> dict:
     """Vimshopaka Bala (BPHS 7.17-27), score out of 20 per graha for scheme shadvarga | saptavarga | dashavarga | shodashavarga, with per-varga dignity,
-    good-varga count, named state (Kimshuka ... Sri Vallabha) and the BPHS assessment tier. Combustion adjustment shown separately."""
+    good-varga count, named state (Kimshuka ... Sri Vallabha) and the BPHS assessment tier. Combustion adjustment shown separately.
+    Conventions: exalted_as_own=True scores exaltation 20 (BPHS 7.9-12), False scores it by sign-lord relation (Jagannatha Hora);
+    debilitation_lowest=True floors a debilitated planet at 5 (Khala), False scores it by sign-lord relation (Jagannatha Hora)."""
     ch = _chart(state)
-    return {**_meta(ch), **E.vimshopaka(ch, scheme, friendship_basis, method, debilitation_lowest, detail)}
+    return {**_meta(ch), **E.vimshopaka(ch, scheme, friendship_basis, method, debilitation_lowest, detail, exalted_as_own)}
 
 
 @tool
@@ -282,10 +284,12 @@ def get_vimshopaka_all_schemes(state: ChartState, friendship_basis: str = "rasi"
 
 
 @tool
-def get_saptavargaja_bala(state: ChartState, friendship_basis: str = "rasi", method: str = "parashara") -> dict:
-    """Saptavargaja Bala (Shadbala component): virupas for each graha across D1, D2, D3, D7, D9, D12, D30 (moolatrikona 45 ... adhishatru 1.875)."""
+def get_saptavargaja_bala(state: ChartState, friendship_basis: str = "rasi", method: str = "parashara",
+                          moolatrikona_by_degree: bool = True) -> dict:
+    """Saptavargaja Bala (Shadbala component): virupas for each graha across D1, D2, D3, D7, D9, D12, D30 (moolatrikona 45 ... adhishatru 1.875).
+    moolatrikona_by_degree=True applies the BPHS 3.51-54 degree ranges in D1; False scores the whole moolatrikona sign as 45 (Jagannatha Hora)."""
     ch = _chart(state)
-    return {**_meta(ch), **E.saptavargaja(ch, friendship_basis, method)}
+    return {**_meta(ch), **E.saptavargaja(ch, friendship_basis, method, moolatrikona_by_degree)}
 
 
 @tool

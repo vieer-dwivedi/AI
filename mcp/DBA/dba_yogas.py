@@ -31,11 +31,21 @@ my own reading of the Sanskrit). The rest are written from memory of the common 
                lords a Raja Yoga is declared. The verse does not list the kinds of connection; the `links` option
                (conjunction, exchange, mutual_aspect default, aspect optional) is a convention. The lagna lord counts as
                both a kendra and a trikona lord.
+  DHANA        BPHS 41.2-15 (read 2026-12-01), fourteen combinations, all structural:
+               41.2-8   the 5th house is the own sign of X, X sits in it, and the 11th house holds Y (Venus: Mars; Mercury: Moon,
+                        Mars and Jupiter; Sun: Saturn, Moon and Jupiter; Saturn: Sun and Moon; Jupiter: Mercury; Mars: Venus;
+                        Moon: Saturn). Where several planets are named, all must be in the 11th (`-AaDhye` = rich in them).
+               41.9-15  the lagna is the own sign of X, X sits in it (the lagna lord in the lagna), and each of the named
+                        planets conjoins or aspects the lagna sign (Sun: Mars, Jupiter; Moon: Mercury, Jupiter; Mars: Mercury,
+                        Venus, Saturn; Mercury: Saturn, Jupiter; Jupiter: Mercury, Mars; Venus: Saturn, Mercury; Saturn: Mars,
+                        Jupiter). `yukte drishte` is read as "conjoins or aspects" for EACH named planet; aspects are the
+                        whole-sign graha drishti of dba_context (7th for all, Mars 4/8, Jupiter 5/9, Saturn 3/10).
+               BPHS 41.17 adds that results are to be judged by benefic / malefic and strength; not done here.
   KHADGA       BPHS 36.25: the 9th lord in the 2nd house, the 2nd lord in the 9th house, and the lagna lord in a kendra or
                trikona. Fully structural (whole-sign houses).
 Written from memory, NOT checked against a text: BUDHA-ADITYA, CHANDRA-MANGALA, PARIVARTANA (the Maha / Khala / Dainya
 classes are not built), YOGAKARAKA-SINGLE (one planet owning a kendra 4/7/10 and a trikona 5/9; same test as the dossier tag).
-Not built: Dhana (BPHS 41.2-15 are fully structural and could be added), Viparita Raja, Neecha Bhanga, Kemadruma,
+Not built: the Dhana yogas of other texts and the 2nd/9th-lord rule of BPHS 41.16 (which every chart has), Viparita Raja, Neecha Bhanga, Kemadruma,
 Sunapha / Anapha / Durudhara, Kalasarpa, Nabhasa yogas, the other BPHS 36 yogas (several need a strength test or a
 division chart); no strength scoring (participant facts are given as flags, no number).
 """
@@ -57,7 +67,17 @@ STATUS = {
                        "(the verse does not list them)"),
     "YOGAKARAKA-SINGLE": STATUS_MEMORY,
     "KHADGA": "checked against the Devanagari of BPHS 36.25 (read 2026-12-01); structural reading, whole-sign houses",
+    "DHANA-5-11": "checked against the Devanagari of BPHS 41.2-8 (read 2026-12-01); structural reading, whole-sign houses",
+    "DHANA-LAGNA": ("checked against the Devanagari of BPHS 41.9-15 (read 2026-12-01); `yukte drishte` read as conjoins or aspects "
+                    "for each named planet, whole-sign graha drishti"),
 }
+# BPHS 41.2-8: (verse, planet X owning and holding the 5th, planets that must all be in the 11th)
+DHANA_5_11 = ((2, "Venus", ("Mars",)), (3, "Mercury", ("Moon", "Mars", "Jupiter")), (4, "Sun", ("Saturn", "Moon", "Jupiter")),
+              (5, "Saturn", ("Sun", "Moon")), (6, "Jupiter", ("Mercury",)), (7, "Mars", ("Venus",)), (8, "Moon", ("Saturn",)))
+# BPHS 41.9-15: (verse, planet X owning and holding the lagna, planets that must each conjoin or aspect the lagna)
+DHANA_LAGNA = ((9, "Sun", ("Mars", "Jupiter")), (10, "Moon", ("Mercury", "Jupiter")), (11, "Mars", ("Mercury", "Venus", "Saturn")),
+               (12, "Mercury", ("Saturn", "Jupiter")), (13, "Jupiter", ("Mercury", "Mars")), (14, "Venus", ("Saturn", "Mercury")),
+               (15, "Saturn", ("Mars", "Jupiter")))
 KENDRA = (1, 4, 7, 10)
 TRIKONA = (1, 5, 9)
 LINKS = ("conjunction", "exchange", "mutual_aspect", "aspect")
@@ -77,6 +97,8 @@ DEFINITIONS = {
     "PARIVARTANA": "two planets in each other's signs",
     "KENDRA-TRIKONA": "a kendra lord and a trikona lord (different planets) linked by the chosen link types",
     "YOGAKARAKA-SINGLE": "one planet owns both a kendra (4/7/10) and a trikona (5/9)",
+    "DHANA-5-11": "the 5th house is the own sign of X and holds X, and the 11th house holds the planets BPHS 41.2-8 names for X",
+    "DHANA-LAGNA": "the lagna is the own sign of X and holds X, and each planet BPHS 41.9-15 names for X conjoins or aspects the lagna",
     "KHADGA": "9th lord in the 2nd house, 2nd lord in the 9th house, lagna lord in a kendra or trikona (BPHS 36.25)",
 }
 
@@ -219,6 +241,18 @@ def find_yogas(cx, links=DEFAULT_LINKS, gajakesari=DEFAULT_GAJAKESARI):
                 out.append(_yoga(cx, "KENDRA-TRIKONA", "Kendra-trikona lord link", (a, b), {
                     "houses_owned": {a: owned[a], b: owned[b]}, "links": chosen, "all_links_present": have,
                     "kendra_lord": [x for x in (a, b) if x in k_lords], "trikona_lord": [x for x in (a, b) if x in t_lords]}))
+    # Dhana yogas of BPHS 41.2-15
+    sign5, sign11 = (cx.lagna + 4) % 12, (cx.lagna + 10) % 12
+    for verse, x, need in DHANA_5_11:
+        if ctx.SIGN_LORD[sign5] == x and cx.sign[x] == sign5 and all(cx.sign[y] == sign11 for y in need):
+            out.append(_yoga(cx, "DHANA-5-11", "Dhana (BPHS 41.%d)" % verse, (x,) + need, {
+                "verse": "41.%d" % verse, "fifth_sign": ctx.SIGNS[sign5], "eleventh_sign": ctx.SIGNS[sign11]}))
+    aspecting = cx.aspects_on_sign(cx.lagna)
+    for verse, x, need in DHANA_LAGNA:
+        if ctx.SIGN_LORD[cx.lagna] == x and cx.sign[x] == cx.lagna and all(y in aspecting or cx.sign[y] == cx.lagna for y in need):
+            out.append(_yoga(cx, "DHANA-LAGNA", "Dhana (BPHS 41.%d)" % verse, (x,) + need, {
+                "verse": "41.%d" % verse, "lagna_sign": ctx.SIGNS[cx.lagna],
+                "named_planets": {y: ("conjunction" if cx.sign[y] == cx.lagna else "aspect") for y in need}}))
     # Khadga (BPHS 36.25)
     l9, l2, l1 = cx.house_lord(9), cx.house_lord(2), cx.house_lord(1)
     h1 = ctx.count_from(cx.lagna, cx.sign[l1])

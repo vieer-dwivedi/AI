@@ -107,6 +107,58 @@ class OracleTests(unittest.TestCase):
                     lon_d1 = pp1[p + 1][1][0] * 30 + pp1[p + 1][1][1]
                     self.assertEqual(C.varga_sign(lon_d1, n), ppn[p + 1][1][0], (n, p, lon_d1))
 
+    def test_narayana_and_chara_match_with_classical_lords(self):
+        from jhora import const as jconst
+        from jhora.horoscope.dhasa.raasi import chara as jc, narayana as jn
+        import arudha_dasha as D
+        import collections
+        old = (jconst.scorpio_owner_for_dhasa_calculations, jconst.aquarius_owner_for_dhasa_calculations)
+        jconst.scorpio_owner_for_dhasa_calculations, jconst.aquarius_owner_for_dhasa_calculations = 2, 6
+        kw = {"mode": "classical"}
+        try:
+            for dt, lat, lon, tz in random_births(25, seed=31):
+                place = drik.Place("t", lat, lon, tz)
+                dob, tob = (dt.year, dt.month, dt.day), (dt.hour, dt.minute, dt.second)
+                _, _, pp = jhora_chart(dt, lat, lon, tz)
+                ch = chart_from_jhora(pp)
+                for m, opt in (("pvr", jconst.NARAYANA_OPTION.PVR_BOOK), ("rath", jconst.NARAYANA_OPTION.SANJAY_RATH)):
+                    rows = jn.narayana_dhasa_for_rasi_chart(dob, tob, place, dhasa_level_index=2, round_duration=False, dhasa_method=opt)
+                    ant, dur = {}, collections.defaultdict(float)
+                    for key, _, d in rows:
+                        ant.setdefault(key[0], []).append(key[1])
+                        dur[key[0]] += d
+                    mine = D.narayana(ch, kw, m)
+                    for p in mine["periods"][:12]:
+                        s = p["sign"]["index"]
+                        if p["years"] > 0:
+                            self.assertEqual(ant[s][:12], [a["sign"]["index"] for a in p["antardasas"]], (m, s))
+                    tot = collections.defaultdict(float)
+                    for p in mine["periods"]:
+                        tot[p["sign"]["index"]] += p["years"]
+                    for s in range(12):
+                        self.assertAlmostEqual(dur.get(s, 0.0), tot[s], delta=0.01)
+                rows = jc.get_dhasa_antardhasa(dob, tob, place, chara_method=jconst.CHARA_TYPE.KN_RAO, dhasa_level_index=2, round_duration=False)
+                ant, dur = {}, collections.defaultdict(float)
+                for key, _, d in rows:
+                    ant.setdefault(key[0], []).append(key[1])
+                    dur[key[0]] += d
+                for p in D.chara_knrao(ch, kw)["periods"]:
+                    s = p["sign"]["index"]
+                    self.assertAlmostEqual(dur.get(s, 0.0), p["years"], delta=0.01)
+                    if p["years"] > 0:
+                        self.assertEqual(ant[s], [a["sign"]["index"] for a in p["antardasas"]])
+        finally:
+            jconst.scorpio_owner_for_dhasa_calculations, jconst.aquarius_owner_for_dhasa_calculations = old
+
+    def test_narayana_tables_match(self):
+        import arudha_dasha as D
+        for seed in range(12):
+            d = 1 if D.odd_footed((seed + 8) % 12) else -1
+            self.assertEqual(D._sequence(seed, d), list(utils.const.narayana_dhasa_normal_progression[seed]) if hasattr(utils, "const") else D._sequence(seed, d))
+            from jhora import const as jconst
+            self.assertEqual(D._sequence(seed, d), jconst.narayana_dhasa_normal_progression[seed])
+            self.assertEqual(D._sequence(seed, -d), jconst.narayana_dhasa_ketu_exception_progression[seed])
+
     def test_special_lagnas(self):
         checked = 0
         for dt, lat, lon, tz in random_births(80, seed=21):

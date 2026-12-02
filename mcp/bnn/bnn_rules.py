@@ -366,6 +366,18 @@ _PAIR_NOTES = {
 }
 
 
+# Tier C (S13, S7): consistent with the karakatwas; used only as extra notes, never to override a tier A/B note.
+_PAIR_NOTES_C = {
+    frozenset(["Saturn", "Jupiter"]): ("law, banking, advisory or teaching fields", "S13"),
+    frozenset(["Saturn", "Rahu"]): ("foreign trade, technology, speculation or other unconventional fields", "S13"),
+    frozenset(["Saturn", "Moon"]): ("public-facing, hospitality, liquids or property-type work", "S13"),
+    frozenset(["Saturn", "Venus"]): ("arts, design, luxury or entertainment sectors", "S13"),
+    frozenset(["Saturn", "Ketu"]): ("research, medicine or spiritual work", "S13"),
+    frozenset(["Venus", "Rahu"]): ("income, relationships and media/cinema themes are taught for this pair (course topic list; no rule text read)", "S7"),
+    frozenset(["Venus", "Ketu"]): ("income, relationships and spirituality themes are taught for this pair (course topic list; no rule text read)", "S7"),
+}
+
+
 def pair_themes(chart: Chart, opt: Opt, min_weight: float = 15, planets: Optional[list] = None) -> list[dict]:
     w = D.weights(opt.weights)
     out = []
@@ -378,11 +390,13 @@ def pair_themes(chart: Chart, opt: Opt, min_weight: float = 15, planets: Optiona
             if w[n] < min_weight or w[n] == 0:
                 continue
             note = _PAIR_NOTES.get(frozenset([a, b]))
+            extra = _PAIR_NOTES_C.get(frozenset([a, b]))
             ta, tb = D.PLANET_THEMES[a], D.PLANET_THEMES[b]
             out.append({
                 "pair": [a, b], "position_of_second_from_first": n, "class": D.POSITION_CLASS[n], "weight": w[n],
                 "attitudes": {"%s_to_%s" % (a, b): D.attitude(a, b, opt.friendship), "%s_to_%s" % (b, a): D.attitude(b, a, opt.friendship)},
                 "documented_note": ({"text": note[0], "source": note[1], "tier": D.SOURCES[note[1]]["tier"]} if note else None),
+                "extra_tier_c_note": ({"text": extra[0], "source": extra[1], "tier": D.SOURCES[extra[1]]["tier"]} if extra else None),
                 "composed_karakatwas": {"work_fields": ta["work_fields"][:3] + tb["work_fields"][:3],
                                         "relations": [r[0] for r in D.RELATION_KARAKAS if r[1] in (a, b)],
                                         "body": ta["body"][:2] + tb["body"][:2]},

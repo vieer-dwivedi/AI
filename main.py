@@ -61,6 +61,32 @@ async def main() -> None:
     for role, content in history:
         print(f"{'You' if role == 'human' else 'AI'}: {content}\n")
 
+    async with create_orchestrator() as orch:
+        await orch.seed(conversation_id, history)  # earlier turns go into the thread so the router sees them
+        print("Type your question. /birth = change birth details, /new = new conversation, empty line or 'exit' = quit.\n")
+        while True:
+            try:
+                text = (await asyncio.to_thread(input, "You: ")).strip()
+            except EOFError:
+                break
+            if not text or text.lower() in {"exit", "quit"}:
+                break
+            if text == "/birth":
+                birth = update_birth_for_user(user_id, birth)
+                continue
+            if text == "/new":
+                conversation_id = create_conversation(user_id)
+                print(f"New conversation created: {conversation_id}\n")
+                continue
+            try:
+                answer = await orch.ask(text, thread_id=conversation_id, birth=birth.to_state())
+            except Exception as exc:  # e.g. model quota: report it, do not save the turn, keep chatting
+                print(f"\nError: {exc}\n(This turn was not saved; you can try again.)\n")
+                continue
+            save_message(conversation_id, "human", text)
+            save_message(conversation_id, "ai", answer)
+            print(f"\nAI: {answer}\n")
+
 
 if __name__ == "__main__":
     try:

@@ -255,15 +255,14 @@ def find_crossings(planet: str, jd0: float, jd1: float, size: float, ayanamsa: s
 
 
 # ------------------------------------------------------------------------------------------------- Vimshottari
-def vimshottari(moon_lon: float, birth_jd: float, depth: int = 3) -> list[dict[str, Any]]:
-    """Full Vimshottari tree (Mahadasha -> Antardasha -> Pratyantar) from birth, year = 365.25 days.
+def vimshottari(moon_lon: float, birth_jd: float, depth: int = 3, year_days: float = 365.25) -> list[dict[str, Any]]:
+    """Full Vimshottari tree (Mahadasha -> Antardasha -> Pratyantar) from birth; `year_days` defaults to 365.25.
 
     depth 1 = MD only, 2 = MD+AD, 3 = MD+AD+PD. Each node: lord, start_jd, end_jd, level, children."""
     span = 360.0 / 27
     nk = int(moon_lon // span) % 27
     lord = D.VIM_ORDER[nk % 9]
     frac_elapsed = (moon_lon - nk * span) / span
-    year_days = 365.25
     first_len = D.VIM_YEARS[lord] * year_days
     start = birth_jd - frac_elapsed * first_len
     li = D.VIM_ORDER.index(lord)

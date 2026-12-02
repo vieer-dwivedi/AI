@@ -10,14 +10,15 @@ def check(n, c, d=""):
 
 B = dict(birth="1990-05-15T10:30", timezone="Asia/Kolkata")
 tools = {t.name for t in asyncio.run(s.mcp.list_tools())}
-check("27 tools registered", tools == {"dba_year_convention_table", "dba_get_ladder", "dba_get_boundaries", "dba_find_periods",
+check("29 tools registered", tools == {"dba_year_convention_table", "dba_get_ladder", "dba_get_boundaries", "dba_find_periods",
                                       "dba_resolution_report", "dba_ayanamsa_shift_table", "dba_rahu_ketu",
                                       "dba_validation_register", "dba_backtest", "dba_stack_report", "dba_chance_baseline",
                                       "dba_window_bands", "dba_intersect_windows", "dba_stability_report",
                                       "dba_lord_dossier", "dba_list_systems", "dba_nakshatra_dasha",
                                       "dba_applicability_audit", "dba_multi_system_matrix", "dba_list_event_rules",
                                       "dba_explain_rule", "dba_find_event_windows", "dba_rectify_dasha",
-                                      "dba_blind_recovery_test", "dba_sandhi_windows", "dba_node_agents", "dba_yoga_activation"}, tools)
+                                      "dba_blind_recovery_test", "dba_sandhi_windows", "dba_node_agents", "dba_yoga_activation", "dba_sade_sati_overlay",
+                                      "dba_double_transit"}, tools)
 
 def call(name, **kw):
     return asyncio.run(s.mcp.call_tool(name, kw))
@@ -288,5 +289,58 @@ for bad in ({"links": ["trine"]}, {"links": ["conjunction"] * 5}, {"gajakesari":
     except Exception:
         ok = True
     check("yoga activation rejects %s" % bad, ok)
+
+# ---- Phase D: Sade Sati overlay and double transit (birth 1990-05-15 10:30 IST, Moon sign from the tool itself)
+ss = data(call("dba_sade_sati_overlay", **B))
+sign_names = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"]
+mi = sign_names.index(ss["natal_moon_sign"])
+phs = list(ss["phases"])
+check("sade sati: phase signs are 12th, 1st and 2nd from the natal Moon",
+      [ss["saturn_signs_for_phases"][k] for k in phs] == [sign_names[(mi + o) % 12] for o in (-1, 0, 1)], ss["saturn_signs_for_phases"])
+allw = [w for k in phs for w in ss["phases"][k]["windows"]]
+check("sade sati: over 100 years from birth there are phase windows; each window ends after it starts; union is sorted and non-overlapping",
+      len(allw) >= 3 and all(w["days"] > 0 for w in allw)
+      and all(a["end"]["utc"] <= b["start"]["utc"] for a, b in zip(ss["sade_sati_union"]["windows"], ss["sade_sati_union"]["windows"][1:])), ss["sade_sati_union"]["n_windows"])
+check("sade sati: Saturn needs about 7.5 years for the three signs, so the union covers 7.5/29.5 (25%) of a long range, give or take the retrograde splits",
+      0.2 < ss["sade_sati_union"]["coverage"] < 0.3, ss["sade_sati_union"]["coverage"])
+ssx = data(call("dba_sade_sati_overlay", **B, extras=["ashtama", "kantaka"]))
+check("sade sati extras are reported separately and do not change the Sade Sati union",
+      len(ssx["phases"]) == 7 and ssx["sade_sati_union"]["coverage"] == ss["sade_sati_union"]["coverage"])
+sso = data(call("dba_sade_sati_overlay", **B, dasha_rule={"lords_by_level": [["Saturn"]], "mode": "all", "label": "Saturn Maha"}))
+ov = sso["dasha_overlay"]
+check("sade sati x dasha rule: coverage <= each rule's coverage, baseline = product of the two",
+      ov["coverage"] <= min(ov["transit_coverage"], ov["dasha_coverage"]) + 1e-9
+      and abs(ov["expected_by_chance"] - ov["transit_coverage"] * ov["dasha_coverage"]) < 1e-9, ov)
+for bad in ({"end": "2200-01-01T00:00"}, {"extras": ["dhaiya"]}, {"dasha_rule": {"lords_by_level": [["Saturn"]], "bogus": 1}}):
+    try:
+        call("dba_sade_sati_overlay", **B, **bad); check("sade sati rejects %s" % list(bad), False)
+    except Exception:
+        check("sade sati rejects %s" % list(bad), True)
+dtm = data(call("dba_double_transit", **B))
+h7 = dtm["references"]["moon"]["houses"]["7"]
+check("double transit: default is Moon reference, houses 1, 7, 10; both-coverage never exceeds either planet's",
+      list(dtm["references"]) == ["moon"] and list(dtm["references"]["moon"]["houses"]) == ["1", "7", "10"]
+      and all(b["both_coverage"] <= min(b["jupiter_coverage"], b["saturn_coverage"]) + 1e-12 for b in dtm["references"]["moon"]["houses"].values()), h7)
+check("double transit: each planet influences 4 of 12 signs, so about a third of the time (Jupiter and Saturn orbits are not uniform)",
+      all(0.2 < b["jupiter_coverage"] < 0.5 and 0.2 < b["saturn_coverage"] < 0.5 for b in dtm["references"]["moon"]["houses"].values()))
+dl = data(call("dba_double_transit", **B, include_lord=True, houses=[10]))
+b10 = dl["references"]["moon"]["houses"]["10"]
+check("double transit with the lord: targets are the house sign and, if different, the lord's natal sign; coverage can only grow",
+      1 <= len(b10["target_signs"]) <= 2 and b10["lord_natal_sign"] in sign_names
+      and b10["both_coverage"] >= dtm["references"]["moon"]["houses"]["10"]["both_coverage"] - 1e-12, b10)
+dbo = data(call("dba_double_transit", **B, **GN, reference="both", houses=[1]))
+check("double transit reference both: Moon and lagna blocks; the lagna sign matches the lagna the other tools report",
+      set(dbo["references"]) == {"moon", "lagna"}
+      and dbo["references"]["lagna"]["reference_sign"] == data(call("dba_yoga_activation", **B, **GN))["lagna"]["sign"])
+dd = data(call("dba_double_transit", **B, houses=[10], dasha_rule={"lords_by_level": [["Jupiter", "Saturn"]], "mode": "all"}))
+o = dd["references"]["moon"]["houses"]["10"]["dasha_overlay"]
+check("double transit x dasha rule: baseline = product of the two coverages; coverage <= both",
+      abs(o["expected_by_chance"] - o["transit_coverage"] * o["dasha_coverage"]) < 1e-9 and o["coverage"] <= min(o["transit_coverage"], o["dasha_coverage"]) + 1e-9, o)
+for bad in ({"reference": "sun"}, {"houses": [1, 1]}, {"houses": [13]}, {"reference": "lagna"}, {"houses": []}):
+    try:
+        call("dba_double_transit", **B, **bad); check("double transit rejects %s" % bad, False)
+    except Exception:
+        check("double transit rejects %s" % bad, True)
+
 print("ALL PASSED" if not F else "FAILED %d" % len(F))
 sys.exit(1 if F else 0)

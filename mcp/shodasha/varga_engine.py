@@ -84,10 +84,15 @@ def compound_relation(planet: str, other: str, signs: Dict[str, int]) -> str:
     return _COMPOUND[(natural_relation(planet, other), temporal_relation(planet, other, signs))]
 
 
-def sign_category(planet: str, sign: int, basis: Dict[str, int], deg: Optional[float] = None, debilitation_lowest: bool = True) -> Dict[str, Any]:
-    """Dignity category of `planet` in `sign` for Vimshopaka: own (20) / adhimitra / mitra / sama / shatru / adhishatru."""
+def sign_category(planet: str, sign: int, basis: Dict[str, int], deg: Optional[float] = None, debilitation_lowest: bool = True,
+                  exalted_as_own: bool = True) -> Dict[str, Any]:
+    """Dignity category of `planet` in `sign` for Vimshopaka: own (20) / adhimitra / mitra / sama / shatru / adhishatru.
+    Exalted counts as a 'good' varga always; it scores the full 20 only if `exalted_as_own` (BPHS 7.9-12), otherwise it is scored by the
+    relation to the sign lord (Jagannatha Hora convention)."""
     dig = basic_dignity(planet, sign, deg)
     lord = T.SIGN_LORDS[sign]
+    if dig == "exalted" and not exalted_as_own:
+        return {"category": compound_relation(planet, lord, basis), "dignity": dig, "sign_lord": lord, "good": True}
     if dig in ("exalted", "moolatrikona", "own"):
         return {"category": "own", "dignity": dig, "sign_lord": lord, "good": True}
     if dig == "debilitated" and debilitation_lowest:
@@ -228,7 +233,7 @@ def _tier(score: float) -> str:
 
 
 def vimshopaka(chart: Chart, scheme: str = "shodashavarga", friendship_basis: str = "rasi", method: str = "parashara",
-               debilitation_lowest: bool = True, detail: bool = True) -> Dict[str, Any]:
+               debilitation_lowest: bool = True, detail: bool = True, exalted_as_own: bool = True) -> Dict[str, Any]:
     scheme = scheme.lower()
     if scheme not in T.VIMSHOPAKA_SCHEMES:
         raise C.VargaError(f"scheme must be one of {list(T.VIMSHOPAKA_SCHEMES)}")
@@ -242,7 +247,7 @@ def vimshopaka(chart: Chart, scheme: str = "shodashavarga", friendship_basis: st
             d = divide_body(chart, p, n, method)
             basis = basis_signs(chart, friendship_basis, n, method)
             deg = chart.lon[p] % 30 if n == 1 else None
-            cat = sign_category(p, d.sign, basis, deg, debilitation_lowest)
+            cat = sign_category(p, d.sign, basis, deg, debilitation_lowest, exalted_as_own)
             vishwa = T.VARGA_VISHWA[cat["category"]]
             pts = w * vishwa / 20.0
             total += pts
@@ -261,7 +266,8 @@ def vimshopaka(chart: Chart, scheme: str = "shodashavarga", friendship_basis: st
         res[p] = entry
     ranking = sorted(res, key=lambda k: -res[k]["score"])
     return {"scheme": scheme, "weights": {f"D{n}": w for n, w in weights.items()}, "friendship_basis": friendship_basis,
-            "method": method, "debilitation_lowest": debilitation_lowest, "ranking": ranking, "planets": res,
+            "method": method, "debilitation_lowest": debilitation_lowest, "exalted_as_own": exalted_as_own, "ranking": ranking,
+            "planets": res,
             "source": "BPHS 7.17-27. Dignity points (varga vishwa): own/exalted 20, adhimitra 18, mitra 15, sama 10, shatru 7, adhishatru 5."}
 
 
@@ -277,7 +283,7 @@ def vimshopaka_all(chart: Chart, friendship_basis: str = "rasi", method: str = "
 # --------------------------------------------------------------------------------------------------------------------
 # Saptavargaja bala (Shadbala component)
 # --------------------------------------------------------------------------------------------------------------------
-def saptavargaja(chart: Chart, friendship_basis: str = "rasi", method: str = "parashara") -> Dict[str, Any]:
+def saptavargaja(chart: Chart, friendship_basis: str = "rasi", method: str = "parashara", moolatrikona_by_degree: bool = True) -> Dict[str, Any]:
     res = {}
     for p in T.SEVEN:
         total = 0.0
@@ -287,7 +293,8 @@ def saptavargaja(chart: Chart, friendship_basis: str = "rasi", method: str = "pa
             basis = basis_signs(chart, friendship_basis, n, method)
             dig = basic_dignity(p, d.sign, chart.lon[p] % 30 if n == 1 else None)
             lord = T.SIGN_LORDS[d.sign]
-            if dig == "moolatrikona":
+            mt_sign_only = (not moolatrikona_by_degree) and n == 1 and d.sign == T.MOOLATRIKONA[p][0]
+            if dig == "moolatrikona" or mt_sign_only:
                 cat = "moolatrikona"
             elif p == lord:
                 cat = "own"
@@ -297,7 +304,8 @@ def saptavargaja(chart: Chart, friendship_basis: str = "rasi", method: str = "pa
             total += pts
             rows.append({"varga": f"D{n}", "sign": T.SIGNS[d.sign], "sign_lord": lord, "state": cat, "virupas": pts})
         res[p] = {"virupas": r(total, 3), "rupas": r(total / 60, 3), "vargas": rows}
-    return {"friendship_basis": friendship_basis, "method": method, "vargas": [f"D{n}" for n in T.SAPTAVARGAJA_VARGAS],
+    return {"friendship_basis": friendship_basis, "method": method, "moolatrikona_by_degree": moolatrikona_by_degree,
+            "vargas": [f"D{n}" for n in T.SAPTAVARGAJA_VARGAS],
             "points": T.SAPTAVARGAJA_POINTS,
             "note": ("Moolatrikona (45) is recognised by degree in D1 only; in other vargas a moolatrikona sign is scored as own sign (30) "
                      "because it is always also the planet's own sign. Exaltation has no separate score here: the sign-lord relation is used."),

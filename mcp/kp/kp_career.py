@@ -7,7 +7,8 @@ Rules used (KP teaching sources; Krishnamurti Reader 3 as summarised in KP study
 * Earning by one's own effort: the 10th CSL a significator of the 2nd, 6th and 10th.
 * Cross-checks quoted in KP career notes: the 11th CSL a significator through its star lord of 2 / 6 / 10 / 11; the 6th CSL through its star lord
   of 2 / 10 / 11; the 10th CSL through its star lord of 2 / 11 / 6.
-* A planet-to-occupation table is NOT included (no vetted source): the caller gets the star lord and its houses and reads the field from them.
+* Field of work: the star lord of the 10th CSL and its houses are named; beside them the TRADITIONAL natural significations of the planets (Parashari
+  karakatva, shared by all Vedic schools, wording varies) are listed as a reading aid. They are not a KP-specific table and are not ranked.
 """
 
 from __future__ import annotations
@@ -19,6 +20,19 @@ import kp_chart as ch
 from kp_tables import kp_lords
 
 SOURCE = "Krishnamurti Reader 3 (Predictive Stellar Astrology) as summarised in KP career notes; schools differ"
+TRADITIONAL_FIELDS = {
+    "Sun": ["government and administration", "authority and politics", "medicine and healing", "gold and leadership roles"],
+    "Moon": ["public dealing", "nursing and care", "food, hospitality and dairy", "water, liquids and travel"],
+    "Mars": ["armed forces and police", "surgery", "engineering and machinery", "sports, land and real estate"],
+    "Mercury": ["trade and commerce", "accounts and banking", "writing, teaching and media", "communication and information technology"],
+    "Jupiter": ["teaching and advisory work", "law and judiciary", "finance and banking", "religion and counselling"],
+    "Venus": ["arts and entertainment", "fashion, beauty and luxury goods", "hospitality", "vehicles and comforts"],
+    "Saturn": ["labour and manual work", "mining, oil and iron", "agriculture and construction", "industry and long-term institutions"],
+    "Rahu": ["foreign dealings", "technology and electronics", "chemicals and aviation", "unconventional and mass-media work"],
+    "Ketu": ["research and investigation", "spiritual and occult work", "software and technical detail", "work done in the background"],
+}
+TRADITIONAL_NOTE = ("Traditional natural significations of the planet (Parashari karakatva; every Vedic school lists them, wording varies). A reading aid, "
+                    "not a KP-specific table and not a ranking.")
 CROSS_CHECKS = [(11, [2, 6, 10, 11]), (6, [2, 10, 11]), (10, [2, 11, 6])]
 JUDGED = ("service", "government_job", "business", "promotion", "change_of_job", "gain_of_money", "name_and_fame")
 
@@ -68,7 +82,10 @@ def career_facts(chart: SimpleNamespace, levels: Optional[str] = None) -> dict[s
         "own_effort_income": {"houses_needed": [2, 6, 10], "hits": sorted({2, 6, 10} & set(sig)), "all_three": {2, 6, 10} <= set(sig),
                               "rule": "Earning by one's own exertion: the 10th CSL signifies 2, 6 and 10."},
         "field_pointer": {"star_lord_of_10th_csl": star, "star_lord_houses": sorted(set(ch.signified(chart, star, "BD"))),
-                          "star_lord_sign": chart.planets[star]["sign"], "note": "KP reads the field from the star lord the 10th CSL stands in (its houses and nature); no planet-to-occupation table is included."},
+                          "star_lord_sign": chart.planets[star]["sign"],
+                          "traditional_fields": {"star_lord": {"planet": star, "fields": TRADITIONAL_FIELDS[star]},
+                                                 "csl_planet": {"planet": sub, "fields": TRADITIONAL_FIELDS[sub]}, "note": TRADITIONAL_NOTE},
+                          "note": "KP reads the field from the star lord the 10th CSL stands in (its houses and nature); the traditional significations are listed beside it as a reading aid."},
         "cross_checks": {"items": checks, "passed": sum(1 for c in checks if c["passed"]), "total": len(checks),
                          "rule": "11th CSL through its star lord: 2 / 6 / 10 / 11; 6th CSL through its star lord: 2 / 10 / 11; 10th CSL through its star lord: 2 / 11 / 6 (any one)."},
         "sub_sub_lord": {"planet": ssl, "signifies": sorted(set(ch.signified(chart, ssl, levels))), "note": "Khullar's cuspal sub-sub reading; shown beside the CSL, not part of the rule above."},

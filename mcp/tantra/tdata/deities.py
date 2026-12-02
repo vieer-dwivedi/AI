@@ -300,7 +300,7 @@ ENTRIES = [
       related=["gayatri-mantra"], sources=["padoux-2011"], tags=["gayatri"]),
 
     D("pratyangira", "Pratyangira (Atharvana Bhadrakali)",
-      "A fierce protective Goddess with a lion face, known in Atharvaveda-linked Tantras for reversing harmful actions; her cult at Sholinganallur and Tamil Nadu temples.",
+      "A fierce protective Goddess with a lion face, known in Atharvaveda-linked Tantras for reversing harmful actions; her worship is strong in Tamil Nadu temples.",
       "Shakta (Tamil, Atharvana tradition)", "Protection against hostile magic and fear.", "Lioness-faced, dark-bodied, with a trident, severed head, kapala and drum; flaming hair.",
       ["Bija: Kṣaṃ; Pratyangira mantra (published): oṃ hrīṃ kṣaṃ kṣaṃ pratyaṅgire kṣaṃ hrīṃ (various forms)"], "Ksham / Hrim", ["Atharvana Rahasya", "Pratyangira Sukta"], "Amavasya, Ashtami; Ayyavadi (Kumbakonam).",
       sources=["goudriaan-gupta-1981"], tags=["protective"], confidence="variant"),

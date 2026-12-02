@@ -298,3 +298,9 @@ def test_prompts():
     assert "shaktipat" in ta and "teenager" in ta and "not been measured" in ta
     assert "safety_check" in tb and "crisis_resources" in tb and "do not give intensive practice" in tb
     assert "compare_topics" in tc
+
+
+def test_figures_checked_exposed():
+    out = call("get_sources", topic_id="clinical-trials-kundalini-yoga") if False else call("list_sources", check="registry")
+    srcs = out["sources"]
+    assert any(s.get("figures_checked") for s in srcs)

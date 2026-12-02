@@ -359,11 +359,12 @@ def arudha_sign(house_sign: int, lord_sign: int, exceptions: str = "classical") 
 
 
 def bhava_pada(chart: Chart, house: int, lordship: str = "stronger_colord", exceptions: str = "classical",
-               lord_override: Optional[str] = None) -> dict[str, Any]:
-    """Arudha of house number `house` (1-12) from the lagna. A1 = Arudha Lagna, A7 = Darapada, A12 = Upapada."""
+               lord_override: Optional[str] = None, base: Optional[int] = None) -> dict[str, Any]:
+    """Arudha of house number `house` (1-12) counted from `base` (default: the lagna). A1 = Arudha Lagna, A7 = Darapada, A12 = Upapada.
+    Passing the Moon's or Sun's sign as `base` gives the Chandra / Surya arudhas."""
     if not 1 <= house <= 12:
         raise UpapadaError("house must be 1-12")
-    hs = sign_at(chart.lagna, house)
+    hs = sign_at(chart.lagna if base is None else base, house)
     res = resolve_lord(chart, hs, lordship, lord_override)
     lord = res["lord"]
     lord_sign = chart.sign_of(lord)

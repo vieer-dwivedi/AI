@@ -227,13 +227,13 @@ def siblings(chart: Chart, opt: R.Opt, first_round_offsets: Optional[int] = 10) 
             elder.append({"planet": p, "karakatwa_for_siblings": rel})
         out["elder_sibling_indicators"] = elder
         f.append(F("Planets behind Jupiter show elder siblings: %s (Moon = elder sister, Saturn = elder brother in the Basic Rules)" % _list(behind), ["BNN-Q02"], "S1x", "info"))
-    younger = [x for x in seq["ahead_order"] if 0 <= x["offset_signs"] <= (first_round_offsets or 10) and x["planet"] not in D.NODES or
-               (x["planet"] in D.NODES and 0 <= x["offset_signs"] <= (first_round_offsets or 10) and False)]
+    limit = first_round_offsets if first_round_offsets is not None else 10
+    younger = [x for x in seq["ahead_order"] if 0 <= x["offset_signs"] <= limit and x["planet"] not in D.NODES]
     out["planets_jupiter_meets_in_first_round_in_order"] = younger
     brothers = [x["planet"] for x in younger if x["planet"] not in D.FEMININE]
     sisters = [x["planet"] for x in younger if x["planet"] in D.FEMININE]
     # Rao chart 1 also counted Rahu among the planets Jupiter crosses (five brothers: Mars, Rahu, Sun, Saturn, Mercury)
-    rahu_crossed = [x for x in seq["ahead_order"] if x["planet"] == "Rahu" and 0 <= x["offset_signs"] <= (first_round_offsets or 10)]
+    rahu_crossed = [x for x in seq["ahead_order"] if x["planet"] == "Rahu" and 0 <= x["offset_signs"] <= limit]
     brothers_rao = brothers + (["Rahu"] if rahu_crossed else [])
     out["younger_sibling_count_rao_chart1_method"] = {"brothers": len(brothers_rao), "brother_planets": brothers_rao, "sisters": len(sisters),
                                                       "sister_planets": sisters,
@@ -292,6 +292,30 @@ def wealth_property(chart: Chart, opt: R.Opt) -> dict:
     out["timing_signatures"] = event_signatures(chart, "property")
     out["rule_ids"] = ["BNN-K01", "BNN-F02"]
     return out
+
+
+# ------------------------------------------------------------------------------------------ body signatures
+def body_signatures(chart: Chart, opt: R.Opt) -> dict:
+    """Which planets' body areas are under strain by the Basic Rules (enemy kartari, enemy in 7th, debilitated among enemies).
+    Descriptive karakatwa mapping only: not a diagnosis and not medical advice."""
+    rows = []
+    for p in chart.planets:
+        k = R.kartari(chart, p, opt)
+        markers = []
+        if k["tone"] == "damage":
+            markers.append("enemy kartari: " + k["overall"])
+        if k["seventh_note"] and "damage" in k["seventh_note"]:
+            markers.append(k["seventh_note"])
+        markers += [n for n in k["dignity_notes"] if "magnified" in n]
+        enemies = [q for side in ("front_2nd", "rear_12th", "seventh") for q, a in k[side]["attitudes"].items() if a == "enemy"]
+        th = D.PLANET_THEMES[p]
+        rows.append({"planet": p, "body_areas_by_karakatwa": th["body"], "strained": bool(markers), "strain_markers": markers,
+                     "enemy_planets_around": sorted(set(enemies)), "rule_ids": ["BNN-K01", "BNN-K02", "BNN-K05"]})
+    rows.sort(key=lambda r: (not r["strained"], D.PLANETS.index(r["planet"])))
+    return {"planets": rows, "strained_planets": [r["planet"] for r in rows if r["strained"]],
+            "scope": ("Descriptive only. BNN texts tie planets to body areas and show strain through enemy planets in the 2nd, 12th and 7th; this is not a diagnosis, "
+                      "does not predict illness, and is not medical advice. Anyone with a health concern should see a qualified clinician."),
+            "rule_ids": ["BNN-K01", "BNN-K02", "BNN-K05"]}
 
 
 # ------------------------------------------------------------------------------------------ relation reading

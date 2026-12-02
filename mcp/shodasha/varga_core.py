@@ -129,8 +129,10 @@ def _parivritti(method: str, n: int, s: int, p: int) -> int:
     if method == "even_reversed":
         pp = p if odd else n - 1 - p
         return (s * n + pp) % 12
-    # somanatha / alternate: odd signs forward from Aries, even signs backward from Pisces
-    return p % 12 if odd else (11 - p) % 12
+    # somanatha / alternate: odd signs draw consecutive signs ascending from Aries (running across successive odd signs),
+    # even signs consecutive signs descending from Pisces (running across successive even signs).
+    k = s // 2
+    return (k * n + p) % 12 if odd else (11 - (k * n + p)) % 12
 
 
 def divide(longitude: float, n: int, method: str = PARASHARA) -> Division:

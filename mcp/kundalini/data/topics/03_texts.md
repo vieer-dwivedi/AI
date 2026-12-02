@@ -104,7 +104,7 @@ tags: hatha, sevenfold yoga, purification
 sources: mallinson-singleton2017
 related: purification-practices, mudras
 
-A hatha manual of around 1700 arranged as a sevenfold path, with a strong emphasis on purification and many mudras, several said to awaken kundalini.
+A hatha manual of the late seventeenth century (about 1700), arranged as a sevenfold path, with a strong emphasis on purification and many mudras, several said to awaken kundalini.
 
 === yoga-upanishads
 title: Yoga Upanishads

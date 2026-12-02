@@ -82,7 +82,7 @@ SOURCES = [
     "full English text at archive.org 'ParasharaHoraSastra').",
     "Jagannatha Hora / P.V.R. Narasimha Rao conventions for D5, D6, D8, D11 and the Parivritti options (jagannathahora.com; PyJHora).",
     "Jaimini Upadesa Sutras commentary (Somanatha's Kalpalatha, Parivrittitraya Drekkana) as summarised by G.V. Prabhakara Murthy and Iranganti Rangacharya.",
-    "Shashtiamsa benefic/malefic classification: commentarial tradition (B.P. Lama table of BPHS ch.6; Venkatesa's Sarvartha Chintamani variants noted).",
+    "Shashtiamsa benefic/malefic classification: commentarial tradition (B.P. Lama table of BPHS ch.6; Venkatesa variants and PyJHora differences noted per entry).",
     "Swiss Ephemeris (pyswisseph) for planetary longitudes and Lagna.",
 ]
 

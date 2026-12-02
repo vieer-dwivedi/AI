@@ -88,7 +88,7 @@ def bnn_overview() -> dict[str, Any]:
                           "bnn_friendship_table", "bnn_sign_reference", "bnn_glossary", "bnn_school_differences", "bnn_list_events"],
             "chart": ["bnn_build_chart", "bnn_planet_relations", "bnn_read_planet", "bnn_read_relation", "bnn_sequence", "bnn_rahu_ketu_axis",
                       "bnn_parivartana", "bnn_movement", "bnn_conjunction_themes", "bnn_sign_sensitivity", "bnn_bhrigu_bindu"],
-            "events": ["bnn_marriage", "bnn_children", "bnn_career", "bnn_education", "bnn_siblings", "bnn_parents", "bnn_pilgrimage", "bnn_wealth_property", "bnn_full_report"],
+            "events": ["bnn_marriage", "bnn_children", "bnn_career", "bnn_education", "bnn_siblings", "bnn_parents", "bnn_pilgrimage", "bnn_wealth_property", "bnn_body_signatures", "bnn_full_report"],
             "timing": ["bnn_transit_snapshot", "bnn_transit_contacts", "bnn_slow_rounds", "bnn_double_transit", "bnn_bandhana", "bnn_event_windows", "bnn_progression"],
         },
         "disclaimer": D.DISCLAIMER,
@@ -363,6 +363,13 @@ def bnn_wealth_property(chart: ChartInput, weights: str = "rao_percent", friends
 
 
 @tool
+def bnn_body_signatures(chart: ChartInput, weights: str = "rao_percent", friendship: str = "nadi_saptarishis", use_parivartana: bool = False) -> dict[str, Any]:
+    """Body areas by planet karakatwa, with the planets whose karakatwas are under strain by the Basic Rules (enemy kartari, enemy in the 7th, debilitated among enemies).
+    Descriptive only: not a diagnosis, not medical advice."""
+    return E.body_signatures(_chart(chart), _opt(weights, friendship, use_parivartana=use_parivartana))
+
+
+@tool
 def bnn_full_report(chart: ChartInput, weights: str = "rao_percent", friendship: str = "nadi_saptarishis", use_parivartana: bool = False) -> dict[str, Any]:
     """All natal modules in one call: chart, linked pairs, exchanges, node axis, movement, Bhrigu Bindu (if degrees), and each event module that the chart supports
     (marriage only with gender). Modules that cannot run report why."""
@@ -371,7 +378,7 @@ def bnn_full_report(chart: ChartInput, weights: str = "rao_percent", friendship:
     out: dict[str, Any] = {"meta": _meta(ch), "chart": R.describe_chart(ch, o), "linked_pairs": R.linked_pairs(R.working(ch, o), o),
                            "parivartana": R.parivartana(ch), "node_axis": R.rk_axis(ch) if ch.has("Rahu") else None, "movement_approaching_nodes": R.movement(ch)["approaching_nodes"]}
     mods = {"marriage": E.marriage, "children": E.children, "career": E.career, "education": E.education, "parents": E.parents, "pilgrimage": E.pilgrimage,
-            "wealth_property": E.wealth_property, "siblings": lambda c, op: E.siblings(c, op)}
+            "wealth_property": E.wealth_property, "siblings": lambda c, op: E.siblings(c, op), "body_signatures": E.body_signatures}
     out["modules"] = {}
     for name, fn in mods.items():
         try:

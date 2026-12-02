@@ -171,5 +171,61 @@ for n, kw in (("empty links", {"links": ()}), ("unknown link", {"links": ("trine
     except ValueError:
         check("rejects " + n, True)
 
+
+# ---- Dhana yogas (BPHS 41.2-15), hand-worked
+def mk2(lagna_lon, **changes):
+    spec = {**BASE, **changes}
+    return c.Context({p: {"lon": v, "speed": 1.0} for p, v in spec.items()}, lagna_lon)
+def dh(cx, rule):
+    return [y for y in yg.find_yogas(cx) if y["rule_id"] == rule]
+# v4: Aries lagna -> 5th Leo (Sun's), Sun in Leo, Saturn + Moon + Jupiter in the 11th (Aquarius)
+d4 = mk2(5.0, Sun=130, Saturn=310, Moon=320, Jupiter=315)
+r = dh(d4, "DHANA-5-11")
+check("Dhana 41.4: Sun in its own 5th (Leo), Saturn, Moon and Jupiter all in the 11th (Aquarius)",
+      len(r) == 1 and r[0]["detail"]["verse"] == "41.4" and r[0]["participants"] == ["Sun", "Saturn", "Moon", "Jupiter"]
+      and r[0]["detail"]["fifth_sign"] == "Leo" and r[0]["detail"]["eleventh_sign"] == "Aquarius" and "BPHS 41.2-8" in r[0]["status"], r)
+check("Dhana 41.4 needs ALL three planets in the 11th: Jupiter moved out removes it",
+      not dh(mk2(5.0, Sun=130, Saturn=310, Moon=320, Jupiter=50), "DHANA-5-11"))
+check("Dhana 41.4 needs the Sun in the 5th: Sun elsewhere removes it", not dh(mk2(5.0, Sun=200, Saturn=310, Moon=320, Jupiter=315), "DHANA-5-11"))
+# v6: Leo lagna (125) -> 5th Sagittarius (Jupiter's), Jupiter in Sagittarius, Mercury in the 11th (Gemini)
+r = dh(mk2(125.0, Jupiter=250, Mercury=70), "DHANA-5-11")
+check("Dhana 41.6: Jupiter in its own 5th (Sagittarius), Mercury in the 11th (Gemini)",
+      len(r) == 1 and r[0]["detail"]["verse"] == "41.6" and r[0]["participants"] == ["Jupiter", "Mercury"], r)
+# v2: Gemini lagna? 5th must be Venus's: Virgo lagna (155) -> 5th Capricorn (Saturn) no; Gemini lagna (65) -> 5th Libra (Venus), 11th Aries
+r = dh(mk2(65.0, Venus=190, Mars=10), "DHANA-5-11")
+check("Dhana 41.2: Gemini lagna, Venus in its own 5th (Libra), Mars in the 11th (Aries)",
+      len(r) == 1 and r[0]["detail"]["verse"] == "41.2", r)
+check("Dhana 41.2: Venus owning the 5th but sitting elsewhere gives nothing", not dh(mk2(65.0, Venus=250, Mars=10), "DHANA-5-11"))
+check("Dhana 41.2: the 5th is Venus's but Mars is not in the 11th", not dh(mk2(65.0, Venus=190, Mars=40), "DHANA-5-11"))
+# v9: Leo lagna (125), Sun in Leo, Mars in Aquarius (7th aspect on Leo), Jupiter in Sagittarius (9th aspect on Leo)
+r = dh(mk2(125.0, Sun=130, Mars=310, Jupiter=250), "DHANA-LAGNA")
+check("Dhana 41.9: Leo lagna holds the Sun; Mars aspects it from Aquarius (7th) and Jupiter from Sagittarius (9th)",
+      len(r) == 1 and r[0]["detail"]["verse"] == "41.9" and r[0]["detail"]["named_planets"] == {"Mars": "aspect", "Jupiter": "aspect"}
+      and r[0]["participants"] == ["Sun", "Mars", "Jupiter"] and "BPHS 41.9-15" in r[0]["status"], r)
+r = dh(mk2(125.0, Sun=130, Mars=140, Jupiter=250), "DHANA-LAGNA")
+check("Dhana 41.9: Mars conjoining the lagna counts as well as aspecting it",
+      len(r) == 1 and r[0]["detail"]["named_planets"]["Mars"] == "conjunction", r)
+check("Dhana 41.9: Jupiter in Gemini (3rd from it, no aspect on Leo) removes it", not dh(mk2(125.0, Sun=130, Mars=310, Jupiter=70), "DHANA-LAGNA"))
+check("Dhana 41.9: the Sun must be in the lagna, not just own it (Sun in Virgo)", not dh(mk2(125.0, Sun=160, Mars=310, Jupiter=250), "DHANA-LAGNA"))
+# v13: Sagittarius lagna (245), Jupiter in it, Mercury in Gemini (7th from Sagittarius) and Mars in Leo (9th? Mars aspects 4/7/8)
+r = dh(mk2(245.0, Jupiter=250, Mercury=70, Mars=40), "DHANA-LAGNA")   # Mars in Taurus: 8th from Sagittarius? count_from(1, 8) = 8 -> aspects
+check("Dhana 41.13: Sagittarius lagna holding Jupiter, Mercury (Gemini, 7th) and Mars (Taurus, 8th aspect) aspect it",
+      len(r) == 1 and r[0]["detail"]["verse"] == "41.13" and r[0]["detail"]["named_planets"] == {"Mercury": "aspect", "Mars": "aspect"}, r)
+# the table itself: 7 + 7 combinations, each planet X distinct within a table, no planet needs itself
+check("tables: seven 5th/11th and seven lagna combinations, verses 2-15 once each; no combination names its own planet",
+      [v for v, _, _ in yg.DHANA_5_11 + yg.DHANA_LAGNA] == list(range(2, 16))
+      and all(x not in need for _, x, need in yg.DHANA_5_11 + yg.DHANA_LAGNA)
+      and len({x for _, x, _ in yg.DHANA_5_11}) == 7 and len({x for _, x, _ in yg.DHANA_LAGNA}) == 7)
+# a planet can own the lagna and the 5th in only one way, so at most one lagna-type Dhana per chart: check over many sign layouts
+import random
+rng = random.Random(3)
+most = 0
+for _ in range(5000):
+    lag = rng.randrange(12)
+    spec = {p: {"lon": rng.randrange(12) * 30 + 10.0, "speed": 1.0} for p in BASE}
+    ys_ = yg.find_yogas(c.Context(spec, lag * 30 + 5.0))
+    most = max(most, sum(y["rule_id"] == "DHANA-LAGNA" for y in ys_), sum(y["rule_id"] == "DHANA-5-11" for y in ys_))
+check("each chart has at most one combination of each Dhana kind (the lagna or 5th sign has one lord, so one table row applies)", most <= 1, most)
+
 print("\nALL PASSED" if not F else "\nFAILED: %s" % F)
 sys.exit(1 if F else 0)

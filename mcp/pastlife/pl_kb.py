@@ -118,7 +118,7 @@ class KnowledgeBase:
             if key in nt or (len(nt) > 3 and nt in key):
                 return e
         hits = self.search(name, limit=1, category=category)
-        if hits and hits[0]["score"] >= 4.0:
+        if hits and hits[0]["score"] >= 4.0 and hits[0]["coverage"] >= 0.6:
             return self._entries[hits[0]["id"]]
         return None
 
@@ -169,18 +169,24 @@ class KnowledgeBase:
                 continue
             coverage = matched / len(q_tokens)
             score *= (0.5 + coverage)
+            title_toks = set(tokens(e.title))
+            if title_toks:
+                in_title = sum(1 for t in q_tokens if t in title_toks) / len(q_tokens)
+                score *= (1.0 + 0.6 * in_title)
+            score *= _CAT_WEIGHT.get(e.category, 1.0)
             nt = norm(e.title)
             nq = norm(query)
             if nq and nq == nt:
                 score += 10
             elif nq and nq in nt:
                 score += 4
-            results.append((score, e))
+            results.append((score, e, coverage))
         results.sort(key=lambda t: (-t[0], t[1].id))
         out = []
-        for score, e in results[: max(1, limit)]:
+        for score, e, cov in results[: max(1, limit)]:
             d = e.to_dict(full=False)
             d["score"] = round(score, 3)
+            d["coverage"] = round(cov, 2)
             d["stance"] = e.stance
             out.append(d)
         return out
@@ -231,6 +237,10 @@ _SYN = {
     "jain": ["jain", "jainism"],
     "tibetan": ["tibetan", "bardo", "tulku"],
 }
+
+
+# reference-type categories rank a little lower than substantive ones for the same match
+_CAT_WEIGHT = {"person": 1.2, "case": 1.1, "glossary": 0.7, "book": 0.6, "org": 0.6, "faq": 0.85, "history": 0.9, "school": 0.9}
 
 
 def norm(s: str) -> str:

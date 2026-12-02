@@ -149,6 +149,28 @@ def get_birth_time_sensitivity(state: BirthState, window_minutes: int = 60, step
 
 
 @tool
+def get_arudha_yogas(state: BirthState) -> dict[str, Any]:
+    """Classical conditions around AL and the padas (Jaimini Upadesa Sutras 1.3 etc.): income from the 11th from AL, Moon/Jupiter/Venus in the 2nd or 5th from AL,
+    AL-A7 raja yoga, 9th-from-AL benefics, Kemadruma from lagna/AL, argala on AL/lagna/7th, equal-planet pairs, plus a benefic/malefic influence screen of A1, A2, A7, A10, A11, UL.
+    Each entry says whether it holds and why; no predictions."""
+    return engine.get_arudha_yogas(state)
+
+
+@tool
+def get_narayana_dasha(state: BirthState, method: str = "pvr", on_date: Optional[str] = None, antardasha: str = "current", cycles: int = 2, year_type: str = "tropical") -> dict[str, Any]:
+    """Narayana (Padakrama) Dasa, the Arudha school's sign dasa (Sanjay Rath / PVR): seed, order, lengths with dates, paka rasi and bhoga arudha of each dasa sign, and each period's
+    house/links from Lagna, AL, UL and A7. method 'pvr' or 'rath' (antardasa rules); antardasha 'current', 'all' or 'none'; cycles 1 or 2; year_type tropical/sidereal/savana/gregorian.
+    on_date: local birth-place date (default now)."""
+    return engine.get_narayana_dasha(state, method, on_date, antardasha, cycles, year_type)
+
+
+@tool
+def get_chara_dasha(state: BirthState, on_date: Optional[str] = None, antardasha: str = "current", year_type: str = "tropical") -> dict[str, Any]:
+    """Jaimini Chara Dasa by K.N. Rao's method with dates, and each period's house/links from Lagna, AL, UL and A7."""
+    return engine.get_chara_dasha(state, on_date, antardasha, year_type)
+
+
+@tool
 def get_arudha_report(state: BirthState, sections: Optional[list[str]] = None) -> dict[str, Any]:
     """Everything in one call: chart, AL, bhava padas (with longitudes), graha arudhas, upapada, relationships, argala, karakas, vargas,
     special lagnas, time sensitivity and a headline. `sections` limits the output to some of those keys."""

@@ -1,15 +1,82 @@
 {
-  "_note": "Numbers change. India's Tele-MANAS details were checked against Government of India pages while building; the other entries are well-known public numbers that were NOT re-checked online here, so confirm locally. Not an exhaustive list.",
+  "_note": "India's Tele-MANAS was checked against Government of India pages. US, GB, AU and CA numbers were cross-checked on 2026-12-02 against a secondary source (Wikipedia 'List of suicide crisis lines'), not the official sites, so they are marked checked with that caveat. Numbers change; confirm locally. Not exhaustive.",
   "default_advice": "If you or someone else is in immediate danger, call your local emergency number now. If you are thinking about ending your life or harming someone, contact a crisis line or emergency service immediately, and stay with someone you trust if you can.",
   "countries": {
-    "IN": {"name": "India", "emergency": "112", "crisis_lines": [{"name": "Tele-MANAS (Government of India, free, 24x7, many languages)", "number": "14416 or 1-800-891-4416", "checked": true, "source": "telemanas"}]},
-    "US": {"name": "United States", "emergency": "911", "crisis_lines": [{"name": "988 Suicide and Crisis Lifeline (call or text)", "number": "988", "checked": false}]},
-    "GB": {"name": "United Kingdom", "emergency": "999", "crisis_lines": [{"name": "Samaritans (free, 24 hours)", "number": "116 123", "checked": false}, {"name": "NHS urgent mental health help", "number": "111 (select the mental health option)", "checked": false}]},
-    "AU": {"name": "Australia", "emergency": "000", "crisis_lines": [{"name": "Lifeline (24 hours)", "number": "13 11 14", "checked": false}]},
-    "CA": {"name": "Canada", "emergency": "911", "crisis_lines": [{"name": "9-8-8 Suicide Crisis Helpline (call or text)", "number": "988", "checked": false}]}
+    "IN": {
+      "name": "India",
+      "emergency": "112",
+      "crisis_lines": [
+        {
+          "name": "Tele-MANAS (Government of India, free, 24x7, many languages)",
+          "number": "14416 or 1-800-891-4416",
+          "checked": true,
+          "source": "telemanas"
+        }
+      ]
+    },
+    "US": {
+      "name": "United States",
+      "emergency": "911",
+      "crisis_lines": [
+        {
+          "name": "988 Suicide and Crisis Lifeline (call or text)",
+          "number": "988",
+          "checked": true,
+          "check_note": "secondary source only"
+        }
+      ]
+    },
+    "GB": {
+      "name": "United Kingdom",
+      "emergency": "999",
+      "crisis_lines": [
+        {
+          "name": "Samaritans (free, 24 hours)",
+          "number": "116 123",
+          "checked": true,
+          "check_note": "secondary source only"
+        },
+        {
+          "name": "NHS urgent mental health help",
+          "number": "111 (select the mental health option)",
+          "checked": true,
+          "check_note": "secondary source only"
+        }
+      ]
+    },
+    "AU": {
+      "name": "Australia",
+      "emergency": "000",
+      "crisis_lines": [
+        {
+          "name": "Lifeline (24 hours)",
+          "number": "13 11 14",
+          "checked": true,
+          "check_note": "secondary source only"
+        }
+      ]
+    },
+    "CA": {
+      "name": "Canada",
+      "emergency": "911",
+      "crisis_lines": [
+        {
+          "name": "9-8-8 Suicide Crisis Helpline (call or text)",
+          "number": "988",
+          "checked": true,
+          "check_note": "secondary source only"
+        }
+      ]
+    }
   },
   "directories": [
-    {"name": "Find A Helpline (international directory)", "url": "https://findahelpline.com"},
-    {"name": "International Association for Suicide Prevention crisis centres", "url": "https://www.iasp.info/crisis-centres-helplines/"}
+    {
+      "name": "Find A Helpline (international directory)",
+      "url": "https://findahelpline.com"
+    },
+    {
+      "name": "International Association for Suicide Prevention crisis centres",
+      "url": "https://www.iasp.info/crisis-centres-helplines/"
+    }
   ]
 }

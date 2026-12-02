@@ -162,7 +162,7 @@ class Index:
 # ------------------------------------------------------------------------------------------------------------
 DATA_MODULES = [
     "data_sources", "data_traditions", "data_hindu", "data_buddhist", "data_jain_sikh", "data_other_traditions",
-    "data_cosmology", "data_research", "data_philosophy", "data_practices", "data_glossary", "data_myths",
+    "data_cosmology", "data_thinkers", "data_research", "data_philosophy", "data_practices", "data_glossary", "data_myths",
     "data_frameworks", "data_compare", "data_timeline", "data_paths",
 ]
 

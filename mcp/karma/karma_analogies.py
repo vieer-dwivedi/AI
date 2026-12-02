@@ -11,6 +11,16 @@ ANALOGIES: list[dict] = [
         "sources": ["shankara-bsb", "shankara-chandogya-bhashya", "sivananda"], "texts": ["bs-4-1-15", "sivananda-prarabdha"],
     },
     {
+        "id": "ramana-five-examples", "name": "Ramana's five examples for the jñānī's prārabdha", "origin": "classical-style teaching (modern teacher)",
+        "image": "An arrow already loosed may strike the wrong target; a fan keeps turning after the switch is off; a burnt rope keeps its shape but cannot bind; a felled trunk looks green but will not grow; roasted seeds look like seeds but will not sprout.",
+        "mapping": {"prarabdha": "the arrow and the fan: momentum that continues after the cause is withdrawn",
+                    "sanchita": "the burnt rope and roasted seed: the form remains but the binding or sprouting power is gone"},
+        "attribution": "Ramana to Annamalai Swami, 2 Aug 1939 (via Sri Ramana Ninaivugal, as quoted on a devotee list; book not opened).",
+        "strengths": ["Distinguishes continuing appearance from continuing power to bind", "Shows both registers: onlookers see prārabdha, the jñānī sees none"],
+        "limits": ["Secondary quotation; check the book for exact wording"],
+        "sources": ["ramana-ninaivugal"], "texts": ["ramana-annamalai-1939"],
+    },
+    {
         "id": "potters-wheel", "name": "The potter's wheel", "origin": "classical",
         "image": "After the potter stops pushing, the wheel keeps turning on the momentum already given and slows by itself.",
         "mapping": {"prarabdha": "the continuing spin of the wheel — momentum from past karma sustains the body after knowledge"},

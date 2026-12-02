@@ -93,7 +93,7 @@ tags: ramakrishna, vivekananda, sivananda, neo-vedanta
 sources: vivekananda1896, avalon1919
 related: ramakrishna, vivekananda, sivananda
 
-Ramakrishna (1836-1886) spoke of his experiences of kundalini rising through the centres. Vivekananda's Raja Yoga (1896) introduced kundalini to an international audience inside a Vedanta-and-Patanjali frame, although Patanjali's Yoga Sutras do not mention it. Sivananda and others later wrote practical manuals in English.
+Ramakrishna (1836-1886) spoke of his experiences of kundalini rising through the centres. Vivekananda's Raja Yoga (1896) introduced kundalini to an international audience inside a Vedanta-and-Patanjali frame, although the Yoga Sutras do not use the word kundalini (the claim rests on scholars' general statements; not re-checked word by word here). Sivananda and others later wrote practical manuals in English.
 
 === modern-global-spread
 title: Twentieth-century global spread

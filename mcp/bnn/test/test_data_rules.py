@@ -52,6 +52,9 @@ check("rule ids unique", len(ids) == len(set(ids)))
 check("every rule source exists", all(r[3] in D.SOURCES for r in D.RULES))
 check("tiers are A-D", {s["tier"] for s in D.SOURCES.values()} <= set("ABCD"))
 check("nakshatra table: 27 and lords cycle", len(D.NAKSHATRAS) == 27 and D.NAK_LORD[0] == "Ketu" and D.NAK_LORD[8] == "Mercury" and D.NAK_LORD[9] == "Ketu")
+check("S13 is tier C and says what is not imported", D.SOURCES["S13"]["tier"] == "C" and "none of that is imported" in D.SOURCES["S13"]["note"])
+check("S14 abstract-only source is recorded as such", "Abstract only" in D.SOURCES["S14"]["note"])
+check("school differences include the blended-system and axis claims", {d["id"] for d in D.SCHOOL_DIFFERENCES} >= {"DIFF-11", "DIFF-12"})
 check("no longevity rule implemented", all("longevity" not in r[2].lower() or r[1] == "scope" for r in D.RULES))
 
 # ---------------- manual chart validation
@@ -149,6 +152,17 @@ eff = R.effective_chart(ch)
 check("parivartana swap puts Mercury in Virgo and Venus in Libra", eff.sign("Mercury") == 5 and eff.sign("Venus") == 6)
 check("use_parivartana changes relations but not the original chart", ch.sign("Mercury") == 6 and R.working(ch, R.Opt(use_parivartana=True)).sign("Mercury") == 5)
 
+# ---------------- body signatures
+c = C.build_manual({"Sun": "Libra", "Saturn": "Scorpio", "Venus": "Virgo", "Rahu": "Taurus"})
+bs = E.body_signatures(c, o)
+sun = next(r for r in bs["planets"] if r["planet"] == "Sun")
+check("body signatures: debilitated Sun with enemy Saturn in 2nd and Venus in 12th is strained", sun["strained"] and {"Saturn", "Venus"} <= set(sun["enemy_planets_around"]), sun)
+check("body signatures: strained planets are listed first", bs["planets"][0]["strained"])
+check("body signatures state the not-a-diagnosis scope", "not a diagnosis" in bs["scope"] and "medical advice" in bs["scope"])
+c = C.build_manual({"Mars": "Leo", "Sun": "Virgo", "Jupiter": "Cancer", "Rahu": "Taurus"})
+check("body signatures: supported Mars (friends both sides) is not strained", not next(r for r in E.body_signatures(c, o)["planets"] if r["planet"] == "Mars")["strained"])
+check("tier C pair notes never appear as the primary documented note", all(r["documented_note"] is None or r["documented_note"]["tier"] != "C" for r in R.pair_themes(ch, o)))
+
 # ---------------- movement and node degrees
 c = C.build_manual({"Mars": {"sign": "Leo", "degree": 10, "retro": True}, "Venus": {"sign": "Cancer", "degree": 25}, "Rahu": {"sign": "Aries", "degree": 5}})
 mv = R.movement(c)
@@ -180,6 +194,23 @@ c = C.build_manual({"Jupiter": {"sign": "Capricorn", "degree": 0.0}, "Saturn": "
 check("progressed Jupiter: age 0 in natal sign, 1.0 -> next, 12 -> back", T.progressed_sign(c, "Jupiter", 0.0) == 9 and T.progressed_sign(c, "Jupiter", 1.2) == 10 and T.progressed_sign(c, "Jupiter", 12.5) == 9)
 check("progressed Rahu moves backward", T.progressed_sign(c, "Rahu", 5.0) != c.sign("Rahu") and T.progressed_sign(c, "Rahu", 0.1) == c.sign("Rahu"))
 raises("manual chart cannot get real transits", lambda: T.ctx_for(c), "birth data")
+
+# ---------------- Rao chart 15 (positions spelled out in words in the text: Moon and Saturn in Aries, Ketu in Leo, Jupiter in Libra,
+# Venus in Scorpio, Sun and Mercury in Sagittarius, Mars and Rahu in Aquarius)
+RAO15 = {"Moon": "Aries", "Saturn": "Aries", "Ketu": "Leo", "Jupiter": "Libra", "Venus": "Scorpio", "Sun": "Sagittarius", "Mercury": "Sagittarius",
+         "Mars": "Aquarius", "Rahu": "Aquarius"}
+c15 = C.build_manual(RAO15, "male")
+check("chart15: nodes oppose (Rahu Aquarius / Ketu Leo)", c15.sign("Ketu") == 4 and c15.sign("Rahu") == 10)
+pv = R.parivartana(c15)
+check("chart15: Saturn-Mars exchange (Saturn in Aries, Mars in Aquarius)", len(pv) == 1 and pv[0]["planets"] == ["Mars", "Saturn"], pv)
+check("chart15: Saturn is the 7th from Jupiter (Rao: Saturn in the 7th)", D.pos_from(c15.sign("Jupiter"), c15.sign("Saturn")) == 7)
+sb = E.siblings(c15, o)
+check("chart15: no planet behind Jupiter -> eldest (Rao); Ketu in Leo does not count", sb["planets_behind_jupiter"] == [] and any("eldest" in f["finding"] for f in sb["findings"]), sb["planets_behind_jupiter"])
+sj = R.read_planet(c15, "Jupiter", o)
+check("chart15: Venus 2nd from Jupiter (between Jupiter and Sun) - Jupiter/Venus enemies in the Parashari table", sj["front_2nd"] == ["Venus"] and R.kartari(c15, "Jupiter", R.Opt(friendship="parashari_natural"))["front_2nd"]["state"] == "enemies")
+check("chart15: Moon and Saturn share a sign", c15.sign("Moon") == c15.sign("Saturn"))
+check("chart15: Sun and Mercury share a sign (dual Sagittarius)", c15.sign("Sun") == c15.sign("Mercury") and D.MODALITY[c15.sign("Sun")] == "dual")
+check("chart15: Jupiter is Rao's lone Ketu-side/Rahu-side planet? sides computed", set(R.rk_axis(c15)["rahu_side"]) | set(R.rk_axis(c15)["ketu_side"]) | set(R.rk_axis(c15)["in_node_signs_sign_only"]) == {"Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"})
 
 print("ALL PASSED" if not F else "FAILED %d" % len(F))
 sys.exit(1 if F else 0)

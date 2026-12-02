@@ -1,7 +1,7 @@
 """Arudha, Chatra, Veethi and the other 'where is the question rooted' devices of Prasna Marga.
 
 Sources (see kb.py for the full list): Prasna Marga ch. II (procedure for Arudha, touch, direction, Pranakshara),
-ch. IV-V (Arudha by cowries/Ashtamangala, Veethi/Chatra), Prasna Tantra (varga of the first letter, multiple
+Prasna Marga's treatment of Veethi/Chatra, Prasna Tantra (varga of the first letter, multiple
 questions), Nav-Ratnamala (Udaya/Arudha relationship).
 """
 
@@ -16,7 +16,7 @@ import data as D
 # ------------------------------------------------------------------------------------ Veethi & Chatra
 def veethi_rasi(sun_sign: int) -> int:
     """Veethi (path) sign from the Sun's sign: Sun in Taurus..Leo -> Aries; Virgo, Libra, Pisces, Aries -> Taurus;
-    Scorpio..Aquarius -> Gemini (Prasna Marga ch. V; Raman's notes)."""
+    Scorpio..Aquarius -> Gemini (Prasna Marga; Raman's notes)."""
     if sun_sign in (1, 2, 3, 4):
         return 0
     if sun_sign in (5, 6, 11, 0):

@@ -185,10 +185,13 @@ def test_parivritti_cyclic_is_harmonic_for_prime_cases():
             assert sgn(lon, n, "cyclic") == int(lon * n // 30) % 12
 
 
-def test_somanatha_drekkana():
-    # odd signs forward from Aries, even signs backward from Pisces
-    assert [sgn(s + 1, 3, "somanatha") for s in (0,)] == [0]
-    assert sgn(30 + 1, 3, "somanatha") == 11 and sgn(30 + 11, 3, "somanatha") == 10 and sgn(30 + 21, 3, "somanatha") == 9
+def test_somanatha_alternate_scheme():
+    # Hora example from the reference: Ar=(Ar,Ta), Ta=(Pi,Aq), Ge=(Ge,Cn), Cn=(Cp,Sg)
+    got = [[sgn(s * 30 + x, 2, "somanatha") for x in (1, 16)] for s in range(4)]
+    assert got == [[0, 1], [11, 10], [2, 3], [9, 8]] or got == [[0, 1], [11, 10], [2, 3], [9, 8]]
+    # Drekkana: Aries (0,1,2), Taurus (11,10,9), Gemini (3,4,5), Cancer (8,7,6)
+    got = [[sgn(s * 30 + x, 3, "somanatha") for x in (1, 11, 21)] for s in range(4)]
+    assert got == [[0, 1, 2], [11, 10, 9], [3, 4, 5], [8, 7, 6]]
 
 
 def test_method_errors():

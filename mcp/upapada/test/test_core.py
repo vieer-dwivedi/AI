@@ -269,5 +269,50 @@ class PyJHoraDifferential(unittest.TestCase):
         self.assertGreater(checked, 3000)
 
 
+class PyJHoraBaseDifferential(unittest.TestCase):
+    """Chandra / Surya arudhas (house 1 = Moon / Sun sign) vs PyJHora bhava_arudhas_from_chart(arudha_base=...)."""
+
+    @classmethod
+    def setUpClass(cls):
+        try:
+            from jhora import const
+            from jhora.horoscope.chart import arudhas
+            cls.const, cls.arudhas = const, arudhas
+        except Exception as exc:  # pragma: no cover
+            raise unittest.SkipTest(f"PyJHora unavailable: {exc}")
+
+    def test_moon_and_sun_bases(self):
+        random.seed(23)
+        checked = 0
+        for _ in range(400):
+            lagna = random.randrange(12)
+            pl = {p: random.randrange(12) for p in c.PLANETS[:8]}
+            ch = c.chart_from_signs(lagna, pl)
+            houses = [[] for _ in range(12)]
+            for i, p in enumerate(c.PLANETS):
+                houses[ch.sign_of(p)].append(str(i))
+            houses[lagna].insert(0, self.const._ascendant_symbol)
+            chart = ["/".join(h) for h in houses]
+            for planet_no, name in ((1, "Sun"), (2, "Moon")):
+                try:
+                    theirs = self.arudhas.bhava_arudhas_from_chart(chart, arudha_base=planet_no)
+                except Exception as exc:
+                    self.skipTest(f"PyJHora call failed: {exc}")
+                base = ch.sign_of(name)
+                for hno in range(1, 13):
+                    hs = c.sign_at(base, hno)
+                    if hs in c.CO_LORD:
+                        continue
+                    mine = c.bhava_pada(ch, hno, "classical", base=base)["pada_index"]
+                    self.assertEqual(mine, theirs[hno - 1], f"base={name} lagna={lagna} house={hno} planets={pl}")
+                    checked += 1
+        self.assertGreater(checked, 4000)
+
+    def test_base_none_equals_lagna(self):
+        ch = c.chart_from_signs(3, {p: i for i, p in enumerate(c.PLANETS[:8])})
+        for h in range(1, 13):
+            self.assertEqual(c.bhava_pada(ch, h)["pada_index"], c.bhava_pada(ch, h, base=ch.lagna)["pada_index"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

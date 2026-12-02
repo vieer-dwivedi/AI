@@ -46,7 +46,7 @@ project/
 └── mcp/
     ├── dasha/              # Dasha MCP server (13 tools), engine, state, tests
     ├── DBA/                # DBA MCP server (24 tools): dasha timing; see DBA/Readme.md
-    └── kp/                 # KP (Krishnamurti Paddhati) MCP server (47 tools): Swiss Ephemeris + local KP tables, no web APIs;
+    └── kp/                 # KP (Krishnamurti Paddhati) MCP server (49 tools): Swiss Ephemeris + local KP tables, no web APIs;
                             # progress.md in this folder has the design, research notes and known gaps
 ```
 
@@ -82,11 +82,12 @@ Then, in a second terminal from the project root with the venv active:
 | Dasha offline tests | `python mcp/dasha/test/test_dasha_offline.py` |
 | KP MCP server (separate terminal, HTTP, port 8002) | `python mcp/kp/main.py --http [--host H] [--port P]` (env `KP_MCP_HOST` / `KP_MCP_PORT`) |
 | KP MCP server (stdio) | `python mcp/kp/main.py` |
-| KP tests (522 checks, real Swiss Ephemeris) | `python mcp/kp/test/test_kp.py` |
+| KP tests (544 checks, real Swiss Ephemeris) | `python mcp/kp/test/test_kp.py` |
 | KP server through a real MCP client (stdio) | `python mcp/kp/test/try_client.py` |
 | Agent <-> separate server test (no LLM) | `DASHA_MCP_URL=http://127.0.0.1:8765/mcp python -m agents.tests.test_dasha_http` (server started on that port first) |
 | Orchestrator tests (no LLM calls) | `python -m agents.tests.test_orchestrator` |
 | `main.py` flow test (temp DB, no LLM) | `python -m agents.tests.test_main_flow` |
+| KP agent <-> KP server over HTTP (starts the server itself, no LLM) | `python -m agents.tests.test_kp_http` |
 
 `main.py` asks for a user id, then starts a new conversation or resumes the latest one. The conversation id is the
 orchestrator thread. On resume, earlier turns are loaded so the router has context; an agent's own memory (for example
@@ -104,7 +105,7 @@ Tools by group (all facts and classical KP rules, never predictions; `lookup_pla
 - **Reference:** `get_kp_sub_table`, `lookup_longitude`, `get_ayanamsa`, `list_event_types`, `get_house_themes`, `get_timezone_info`, `lookup_place`.
 - **Natal chart:** `get_kp_chart` (`detail` basic / standard / full), `get_kp_summary`, `get_kp_report` (markdown), `get_significators`, `get_planet_significations`, `get_cuspal_sublord_analysis`, `get_cuspal_interlinks`, `judge_event`, `get_fortuna`, `compare_births`, `get_longevity_facts`, `get_kp_annual_chart`, `get_health_facts`, `get_career_facts`, `get_child_sex_indicators` (rules side by side, no verdict).
 - **Dasha / timing:** `get_kp_dasha`, `get_current_kp_dasha`, `get_dasha_significations`, `find_event_periods`, `analyze_joint_period`, `get_fruitful_significators`, `verify_event_day`, `find_double_transit`, `find_stations`, `find_transit_triggers`, `kp_judgment_workflow`.
-- **Moment / horary:** `get_ruling_planets`, `get_ruling_planets_timeline`, `cast_horary_chart`, `judge_horary`, `get_transit_snapshot`, `find_boundary_changes`, `get_lagna_changes`, `rectify_birth_time`, `check_birth_time_rules` (Dutta RP Moon linkage + Rule of Origin), `rectify_birth_time_bosmia` (Bosmia RP method), `find_muhurta_windows`.
+- **Moment / horary:** `get_ruling_planets`, `get_ruling_planets_timeline`, `cast_horary_chart`, `judge_horary`, `get_transit_snapshot`, `find_boundary_changes`, `get_lagna_changes`, `rectify_birth_time`, `check_birth_time_rules` (Dutta RP Moon linkage + Rule of Origin), `rectify_birth_time_bosmia` (Bosmia RP method), `find_birth_date_candidates` (Bosmia day selection), `get_kp_matching` (Murthy's matching rule), `find_muhurta_windows`.
 - **Options (`state.options`):** `ayanamsa` (KP_NEW default, KP_OLD, LAHIRI, RAMAN, LAHIRI_1940 = alias KP_UTOH, matches published example charts), `node_type` (mean default | true), `significator_method` (kp4level | four_step | six_fold), `include_type_e`, `retrograde_rule` (report_only | ksk_horary_cusp | strict), `cusp_orb_deg` + `cusp_proximity_apply`, `csl_extension` (off | own_bhava | sub_chain | both), `include_outer`, `significator_levels`.
 - Schools disagree: every school-dependent rule is an option, the default is pure KP, and each output names the rule used. Details: `mcp/kp/progress.md`.
 
@@ -113,6 +114,12 @@ Tools by group (all facts and classical KP rules, never predictions; `lookup_pla
 windows, rectification and rule backtesting. It states rules and facts, never predictions, and parts of its astronomy are
 not yet verified. Start it with `python mcp/DBA/main.py --http` (env `DBA_MCP_HOST` / `DBA_MCP_PORT`). It is not yet
 connected to the orchestrator. Options, limits and what it does not claim: `mcp/DBA/Readme.md`.
+
+## Chakra server: chakra science knowledge base
+`mcp/chakra/` is a local MCP server (22 tools, port 8040) on chakra science: the classical Ṣaṭ-cakra-nirūpaṇa system, parallels in other traditions,
+the modern Western layer (kept separate and labelled), nāḍīs/prāṇa/kuṇḍalinī, practices, history, myth checks and a graded evidence map. Its bibliography
+DOIs are checked against Crossref. It gives no medical advice and does not "read" a user's chakras. Start it with `python mcp/chakra/main.py --http`
+(env `CHAKRA_MCP_HOST` / `CHAKRA_MCP_PORT`); tests: `python mcp/chakra/test/run_all.py [--online]`. It is not connected to the orchestrator. Details: `mcp/chakra/Readme.md`.
 
 ## Adding a new agent
 

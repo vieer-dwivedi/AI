@@ -1044,6 +1044,10 @@ _cs2 = call("get_cuspal_sublord_analysis", {"state": S, "cusp": 7}) if "get_cusp
 _row7 = [l for l in _md.splitlines() if l.startswith("| 7 | ")][0]
 check("report: CSL-signifies column equals the signified houses of the sub lord",
       _row7.split("|")[8].strip() == ",".join(str(x) for x in (_cs2 or {}).get("sub_lord_signifies", [6, 7, 10, 12])))
+_cfr = call("get_career_facts", {"state": S})
+check("report: career section carries the CSL, its houses, the service / business reading and the cross-check count",
+      "## Career (facts of the KP rules; no prediction)" in _md and f"10th cusp sub lord {_cfr['csl']['planet']} signifies" in _md
+      and _cfr["service_or_business"]["reading_by_rule"] in _md and f"Cross-checks passed: {_cfr['cross_checks']['passed']} of 3" in _md)
 check("report: running ladder and balance present", "Balance at birth: Sun" in _md and "Rahu/Sun/Saturn" in _md)
 check("report: has no verdict words", all(w not in _md.lower() for w in ("strongly_promised", "not_promised", "will happen")))
 
@@ -1357,6 +1361,7 @@ check("rectify caution now points to check_birth_time_rules",
 
 
 # ---------------------------------------------------------------------------------- career facts (research round 5)
+import kp_career as ck  # noqa: E402
 cf = call("get_career_facts", {"state": S})
 with core.calc(KPState(**S)) as _cx:
     _cn = srv._natal(_cx, KPState(**S))[0]
@@ -1384,7 +1389,9 @@ check("career: each cross-check recomputed (sub lord, hits, passed)", all(
 check("career: event verdicts equal judge_event", all(cf["event_verdicts"][k] == ch.judge_event(_cn, event=k)["verdict"] for k in cf["event_verdicts"])
       and {"service", "business", "promotion"} <= set(cf["event_verdicts"]))
 check("career: sub-sub lord block and field pointer name the star lord", cf["sub_sub_lord"]["planet"] == _c10["sub_sub_lord"]
-      and cf["field_pointer"]["star_lord_of_10th_csl"] == _cn.planets[_sub10]["star_lord"] and "no planet-to-occupation table" in cf["field_pointer"]["note"])
+      and cf["field_pointer"]["star_lord_of_10th_csl"] == _cn.planets[_sub10]["star_lord"] and cf["field_pointer"]["traditional_fields"]["star_lord"]["fields"] == ck.TRADITIONAL_FIELDS[_cn.planets[_sub10]["star_lord"]]
+      and cf["field_pointer"]["traditional_fields"]["csl_planet"]["planet"] == _sub10 and "not a KP-specific table" in cf["field_pointer"]["traditional_fields"]["note"]
+      and set(ck.TRADITIONAL_FIELDS) == set(kt.PLANETS) and all(len(v) == 4 for v in ck.TRADITIONAL_FIELDS.values()))
 check("career: facts-only note, no verdict words about success", "no prediction" in cf["note"].lower() and cf["birth"]["ayanamsa"] == "KP_NEW")
 cf2 = call("get_career_facts", {"state": S, "levels": "AB"})
 check("career: `levels` option narrows the CSL signification", set(cf2["csl"]["signifies"]) <= set(cf["csl"]["signifies"]))
@@ -1466,5 +1473,88 @@ check("child sex: second child reads the 7th cusp, third the 9th", call("get_chi
 check("child sex: odd signs male (Aries 0), even signs female (Taurus 1)", gd.sign_gender(0).startswith("male") and gd.sign_gender(1).startswith("female") and gd.sign_gender(11).startswith("female"))
 check("child sex: planet classes", [gd.planet_gender(p) for p in ("Sun", "Moon", "Mercury", "Rahu")] == ["male", "female", "neutral", "neutral"])
 tool_error("get_child_sex_indicators", {"state": S, "child_number": 4}, "child_number must be")
+
+
+# ---------------------------------------------------------------------------------- KP matching (Murthy), Bosmia day selection, Nemani linkage basis
+import kp_matching as mtc  # noqa: E402
+
+_MA = dict(date_of_birth="1985-03-16", time_of_birth="13:04:30", place_name="Kurnool", latitude=15.8333, longitude=78.05, timezone="Asia/Kolkata")
+_MB = dict(date_of_birth="1989-05-30", time_of_birth="22:13:00", place_name="Bethamcherla", latitude=15.4667, longitude=78.15, timezone="Asia/Kolkata")
+mm = call("get_kp_matching", {"a": _MA, "b": _MB})
+# Murthy's worked pair (KP Ezine April 2015): boy's 7th cusp Sagittarius Jupiter / Venus / Mars; girl's 7th Moon / Saturn / Saturn
+check("matching: boy 7th cusp lords Jupiter / Venus / Mars and girl 7th cusp Moon / Saturn / Saturn as printed",
+      mm["a"]["seventh_cusp"] == {"sign_lord": "Jupiter", "star_lord": "Venus", "sub_lord": "Mars"}
+      and mm["b"]["seventh_cusp"] == {"sign_lord": "Moon", "star_lord": "Saturn", "sub_lord": "Saturn"})
+_grp = {(e["role"], e["planet"]) for e in mm["b"]["ruling_planets"]}
+check("matching: girl's ruling planets as printed (Sun Lagna star, Saturn Lagna sign, Jupiter Moon sign, Mercury Moon star, Mars day lord)",
+      {("Lagna star lord", "Sun"), ("Lagna sign lord", "Saturn"), ("Moon sign lord", "Jupiter"), ("Moon star lord", "Mercury"), ("Day lord", "Mars")} <= _grp)
+_ab = {r["cusp_lord"]: r for r in mm["a_seventh_cusp_in_b_ruling_planets"]["rows"]}
+check("matching: boy's 7th sign lord Jupiter = girl's Moon sign lord; boy's 7th sub lord Mars = girl's day lord (as the article says)",
+      "Moon sign lord" in _ab["sign_lord"]["appears_in_other_rp_as"] and "Day lord" in _ab["sub_lord"]["appears_in_other_rp_as"])
+_ba = {r["cusp_lord"]: r for r in mm["b_seventh_cusp_in_a_ruling_planets"]["rows"]}
+check("matching: girl's 7th star / sub lord Saturn = boy's Moon sign lord and day lord", {"Moon sign lord", "Day lord"} <= set(_ba["sub_lord"]["appears_in_other_rp_as"]))
+check("matching: summary counts and no verdict", mm["summary"]["a_cusp_lords_found_in_b_rp"] == 2 and mm["summary"]["b_cusp_lords_found_in_a_rp"] == 2
+      and mm["summary"]["both_directions_have_a_match"] and "not a verdict" in mm["summary"]["note"] and "Murthy" in mm["rule"])
+mm2 = call("get_kp_matching", {"a": _MB, "b": _MA})
+check("matching: swapping the two people swaps the directions", mm2["a_seventh_cusp_in_b_ruling_planets"]["rows"] == mm["b_seventh_cusp_in_a_ruling_planets"]["rows"]
+      and mm2["b_seventh_cusp_in_a_ruling_planets"]["rows"] == mm["a_seventh_cusp_in_b_ruling_planets"]["rows"])
+_x = mtc.match({"seventh": {"sign_lord": "Sun", "star_lord": "Moon", "sub_lord": "Mars"}, "rp": [{"role": "Day lord", "planet": "Venus"}]},
+               {"seventh": {"sign_lord": "Venus", "star_lord": "Venus", "sub_lord": "Venus"}, "rp": [{"role": "Day lord", "planet": "Sun"}]})
+check("matching (synthetic): match counts per direction and sub-lord flags", _x["summary"]["a_cusp_lords_found_in_b_rp"] == 1 and _x["summary"]["b_cusp_lords_found_in_a_rp"] == 3
+      and _x["summary"]["both_directions_have_a_match"] and not _x["summary"]["both_sub_lords_matched"])
+
+_DJ = dict(date="2014-09-30", time="12:56:44", place_name="Alwaye", latitude=10.1, longitude=76.35, timezone="Asia/Kolkata")
+bd = call("find_birth_date_candidates", {"state": _BB, "start_date": "1976-01-01", "end_date": "1976-01-31", "judgment": _DJ, "clock_time": "18:00"})
+_rl = bd["judgment"]["rp_lagna"]["lords"]
+check("birth date: RP Lagna of the judgment moment is Sagittarius with sign / star / sub lords Jupiter / Venus / Mars", bd["judgment"]["rp_lagna"]["sign"] == "Sagittarius"
+      and (_rl["sign"], _rl["star"], _rl["sub"]) == ("Jupiter", "Venus", "Mars"))
+_al = set(_rl.values())
+check("birth date: 31 days checked; every candidate has day lord AND Moon star lord among the RP Lagna lords; the others do not have both",
+      bd["days_checked"] == 31 and len(bd["all_days"]) == 31 and bd["days_passing"] == len(bd["candidates"])
+      and all(r["both"] == (r["day_lord"] in _al and r["moon_star_lord"] in _al) for r in bd["all_days"]) and all(r["both"] for r in bd["candidates"]))
+with core.calc(KPState(**_BB)) as _cx:
+    _okd = True
+    for r in bd["all_days"][:12]:
+        dt = datetime.fromisoformat(r["date"] + "T18:00:00")
+        _okd &= kt.kp_lords(_cx.lon("Moon", _cx.jd_from_local(dt)))["star_lord"] == r["moon_star_lord"] and _cx.day_lord(dt)["day_lord"] == r["day_lord"]
+check("birth date: Moon star lord and day lord of 12 sample days recomputed", _okd)
+check("birth date: Hindu weekday (sunrise to sunrise) used: clock time 03:00 can give the previous day's lord",
+      call("find_birth_date_candidates", {"state": _BB, "start_date": "1976-01-01", "end_date": "1976-01-02", "judgment": _DJ, "clock_time": "03:00"})["all_days"][0]["weekday"] == "Thursday")
+tool_error("find_birth_date_candidates", {"state": _BB, "start_date": "1976-02-01", "end_date": "1976-01-01", "judgment": _DJ}, "must not be before")
+tool_error("find_birth_date_candidates", {"state": _BB, "start_date": "1970-01-01", "end_date": "1976-01-01", "judgment": _DJ}, "Too many days")
+tool_error("find_birth_date_candidates", {"state": _BB, "start_date": "nonsense", "end_date": "1976-01-01", "judgment": _DJ}, "Bad date")
+
+_NB = dict(date_of_birth="1974-10-19", time_of_birth="21:15", place_name="Kolkata", latitude=22.5726, longitude=88.3639, timezone="Asia/Kolkata")
+_NJ = dict(date="2005-11-05", time="11:56:04", place_name="Hyderabad", latitude=17.385, longitude=78.4867, timezone="Asia/Kolkata")
+nm = call("check_birth_time_rules", {"state": _NB, "judgment": _NJ, "linkage_chart": "judgment"})
+nd = call("check_birth_time_rules", {"state": _NB, "judgment": _NJ})
+check("Nemani variant: linkage_chart echoed; default stays natal (Dutta)", nm["linkage_chart"] == "judgment" and nd["linkage_chart"] == "natal")
+with core.calc(KPState(date_of_birth="2005-11-05", time_of_birth="11:56:04", place_name="Hyderabad", latitude=17.385, longitude=78.4867, timezone="Asia/Kolkata")) as _cx:
+    _jc = ch.chart_at(_cx, _cx.jd_from_local(datetime(2005, 11, 5, 11, 56, 4)), 17.385, 78.4867, datetime(2005, 11, 5, 11, 56, 4))
+with core.calc(KPState(**_NB)) as _cx:
+    _bc = ch.chart_at(_cx, _cx.jd_from_local(datetime(1974, 10, 19, 21, 15)), 22.5726, 88.3639, datetime(1974, 10, 19, 21, 15))
+_zl = {"sign": "Mars", "star": "Mercury", "sub": "Saturn"}
+_exp = rc.dutta_levels(SimpleNamespace(asc=_bc.asc, planets=_jc.planets), _zl)
+check("Nemani variant: levels equal dutta_levels computed with the judgment chart's planets",
+      {k: v["linked"] for k, v in nm["given_birth_time"]["three_level_linkage"]["levels"].items()} == {k: v["linked"] for k, v in _exp["levels"].items()})
+tool_error("check_birth_time_rules", {"state": _NB, "judgment": _NJ, "linkage_chart": "other"}, "linkage_chart must be")
+
+
+# ---------------------------------------------------------------------------------- Bosmia node agents
+check("node agents (synthetic): a Rahu Lagna sub lord also matches the planet it represents on the Moon side",
+      rc.bosmia_match({"sub": "Rahu"}, {"sub": "Venus"}, ["sub"], ["sub"])["passed"] is False
+      and rc.bosmia_match({"sub": "Rahu"}, {"sub": "Venus"}, ["sub"], ["sub"], {"Rahu": {"Venus", "Sun"}}, None)["passed"]
+      and rc.bosmia_match({"sub": "Venus"}, {"sub": "Ketu"}, ["sub"], ["sub"], None, {"Ketu": {"Venus"}})["passed"]
+      and rc.bosmia_match({"sub": "Mars"}, {"sub": "Venus"}, ["sub"], ["sub"], {"Rahu": {"Mars"}}, {"Ketu": {"Mars"}})["passed"] is False)
+with core.calc(KPState(**_BB)) as _cx:
+    _bch = ch.chart_at(_cx, _cx.jd_from_local(datetime(1976, 1, 2, 19, 0)), 28.4833, 74.5333, datetime(1976, 1, 2, 19, 0))
+check("node agents: node_agents() equals the chart's own agent planets", rc.node_agents(_bch) == {n: {a["planet"] for a in _bch.agents[n]} for n in ("Rahu", "Ketu")})
+bn0 = call("rectify_birth_time_bosmia", {"state": _BB, "judgment": _BJ, "minutes": 60, "step_seconds": 20, "limit": 500})
+bn1 = call("rectify_birth_time_bosmia", {"state": _BB, "judgment": _BJ, "minutes": 60, "step_seconds": 20, "limit": 500, "node_agents": True})
+check("node agents: off by default (rule.node_agents false); on lists both sides' agents", bn0["rule"]["node_agents"] is False
+      and set(bn1["rule"]["node_agents"]) == {"lagna_side", "rp_moon_side"} and set(bn1["rule"]["node_agents"]["lagna_side"]) == {"Rahu", "Ketu"})
+_s0 = {h["start"] for h in bn0["matching"]}
+check("node agents: turning them on never loses a matching stretch (it only adds)", _s0 <= {h["start"] for h in bn1["matching"]}
+      and bn1["scan"]["matching_stretches"] >= bn0["scan"]["matching_stretches"])
 
 print(f"\nAll {passed} checks passed")

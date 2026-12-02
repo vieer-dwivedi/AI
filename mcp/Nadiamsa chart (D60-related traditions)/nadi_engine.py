@@ -69,6 +69,9 @@ def ephemeris_label() -> str:
 def _meta(state: BirthState, chart: H.Chart) -> dict[str, Any]:
     m: dict[str, Any] = {"source": chart.source, "ayanamsa": chart.ayanamsa, "notes": list(chart.notes)}
     if chart.source == "ephemeris":
+        cw = H.clock_warning(state)
+        if cw:
+            m["notes"].append(cw)
         m.update({"utc": chart.utc, "ayanamsa_value_deg": round(chart.ayanamsa_value or 0.0, 6), "node_type": state.node_type,
                   "ephemeris": ephemeris_label(), "warning": ADVICE})
     return m
@@ -124,10 +127,13 @@ def nadiamsa_of_longitude(longitude: Optional[float] = None, sign: Optional[str]
 # ---------------------------------------------------------------------------------------------------------------------
 # a birth chart
 # ---------------------------------------------------------------------------------------------------------------------
-def _sign_chart(rows: dict[str, dict], lagna_sign: Optional[int], method: str, division: str) -> dict[str, Any]:
+def _sign_chart(rows: dict[str, dict], method: str, division: str) -> dict[str, Any]:
+    """D150 chart by one rule; houses are counted from the D150 Lagna (the divisional Lagna), as in any varga chart."""
     by_sign: dict[int, list[str]] = {i: [] for i in range(12)}
-    for b, r in rows.items():
-        by_sign[C.chart_sign(r["_s"], r["_d"], method, 150, division)].append(b)
+    placed = {b: C.chart_sign(r["_s"], r["_d"], method, 150, division) for b, r in rows.items()}
+    for b, sg in placed.items():
+        by_sign[sg].append(b)
+    lagna_sign = placed.get("Lagna")
     houses = []
     for s in range(12):
         h = ((s - lagna_sign) % 12 + 1) if lagna_sign is not None else None
@@ -159,8 +165,7 @@ def nadiamsa_chart(state: BirthState, methods: Optional[list[str]] = None, divis
     rows = _rows(chart, dvs, ms, fixed_reading)
     out: dict[str, Any] = {"meta": _meta(state, chart), "bodies": {b: _clean(dict(r)) for b, r in rows.items()}}
     if include_sign_charts:
-        lag = rows["Lagna"]["_s"] if "Lagna" in rows else None
-        out["d150_sign_charts"] = {m: {dv: _sign_chart(rows, lag, m, dv) for dv in dvs} for m in ms}
+        out["d150_sign_charts"] = {m: {dv: _sign_chart(rows, m, dv) for dv in dvs} for m in ms}
     out["methods_used"] = {m: C.METHODS[m]["title"] + f" [{C.METHODS[m]['status']}]" for m in ms}
     return out
 
@@ -362,3 +367,34 @@ def traditions_report() -> dict[str, Any]:
             "divisions": {"equal": "150 parts of 0'12 (0.2 deg), about 48 s of Lagna time", "unequal":
                           "150 non-uniform parts from superimposing the sixteen Parashari vargas (1'40\" to 30')"},
             "ardha_fixed_readings": list(C.FIXED_READINGS), "default_methods": C.DEFAULT_METHODS, "all_methods": MAX_METHODS}
+
+
+def rectification_slots(state: BirthState, minutes_before: float = 5.0, minutes_after: float = 5.0, division: str = "unequal",
+                        methods: Optional[list[str]] = None) -> dict[str, Any]:
+    """The candidate birth-time slots around the recorded time: every consecutive Lagna nadiamsa (with its clock times, nadi number/name, D60 part and
+    name, ardha ruler and D150 sign by rule). Rectification then means choosing the slot whose Lagna-nadi/D60/D150 fits the known life events."""
+    dv = _divisions([division])[0]
+    ms = _methods(methods)
+    if dv == "equal":
+        classify = lambda l: (lambda sd: (sd[0], C.equal_index(sd[1])))(C.split_longitude(l))
+    else:
+        classify = lambda l: (lambda sd: (sd[0], C.unequal_index(sd[1])))(C.split_longitude(l))
+    chart = H.build_chart(state)
+    slots = H.lagna_slots(state, minutes_before * 60.0, minutes_after * 60.0, classify)
+    rows = []
+    for i, sl in enumerate(slots):
+        s, d = C.split_longitude(sl["lagna_at_start"] + 1e-6)
+        loc = C.locate(s, d, dv)
+        d60 = C.d60_entry(s, d)
+        rows.append({
+            "slot": i + 1, "from_local": H.local_clock(state, sl["from_s"]), "to_local": H.local_clock(state, sl["to_s"]),
+            "from_seconds_vs_recorded": sl["from_s"], "to_seconds_vs_recorded": sl["to_s"], "duration_seconds": round(sl["to_s"] - sl["from_s"], 3),
+            "contains_recorded_time": sl["from_s"] <= 0 < sl["to_s"],
+            "lagna_rasi": D.SIGNS[s], "nadi_number": loc["nadi_number"], "nadi_name": loc["nadi_name"], "nadi_bounds": f"{loc['from']} - {loc['to']}",
+            "d60": {"part": d60["part_in_sign"], "name": d60["name"], "nature": d60["nature"]},
+            "ardha_ruler": C.ardha_locate(s, d)["ruler"],
+            "d150_lagna_sign": {m: D.SIGNS[C.chart_sign(s, d, m, 150, dv)] for m in ms},
+        })
+    return {"meta": _meta(state, chart), "division": dv, "window_minutes": [-minutes_before, minutes_after], "slot_count": len(rows), "slots": rows,
+            "use": ("Each slot is a stretch of clock time with one Lagna nadiamsa. Other bodies change slowly across the window (Moon: one 12' nadi per ~22 min), "
+                    "so the choice between slots is a choice of Lagna nadi / D60 part / D150 Lagna sign; test each against dated life events.")}

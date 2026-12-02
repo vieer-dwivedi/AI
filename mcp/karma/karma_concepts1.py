@@ -19,7 +19,7 @@ CONCEPTS_1: list[dict] = [
         "misconceptions": ["Karma is not 'fate' — the word first of all means doing.", "Karma is not synonymous with 'bad luck'; the traces can be good or bad."],
         "practical": "When using the triad, first ask whether the speaker means the act, the trace, or the result.",
         "see_also": ["karma-phala", "adrishta-apurva", "karmashaya", "samskara-vasana"],
-        "sources": ["brihadaranyaka-up", "brahma-sutra", "wikipedia-karma-hinduism"], "texts": ["brihad-4-4-5", "brihad-4-4-6"], "confidence": "high",
+        "sources": ["brihadaranyaka-up", "brahma-sutra", "wikipedia-karma-hinduism"], "texts": ["brihad-4-4-5", "brihad-4-4-5b"], "confidence": "high",
     },
     {
         "id": "sanchita", "term": "sañcita", "devanagari": "सञ्चित", "english": "accumulated / stored karma",
@@ -75,7 +75,7 @@ CONCEPTS_1: list[dict] = [
         "practical": "Meet it with acceptance of what cannot be altered (the arrow) and effort where agency remains; Vidyāraṇya's counsel is to live it out undisturbed (Pañcadaśī 7.174).",
         "see_also": ["sanchita", "kriyamana", "ichha-anichha-parechha", "prarabdha-intensity", "dridha-adridha", "jivanmukti", "purushartha-daiva"],
         "sources": ["tattvabodha", "brahma-sutra", "shankara-bsb", "shankara-chandogya-bhashya", "yoga-sutra", "panchadashi", "ramana-talks", "sivananda"],
-        "texts": ["tattvabodha-prarabdha", "bs-4-1-15", "bs-4-1-19", "ys-2-13", "chandogya-6-14-2", "panchadashi-7-174", "sivananda-prarabdha", "ramana-two-registers"], "confidence": "high",
+        "texts": ["tattvabodha-prarabdha", "bs-4-1-15", "bs-4-1-19", "ys-2-13", "chandogya-6-14-2", "panchadashi-7-174", "sivananda-prarabdha", "ramana-two-registers", "ramana-annamalai-1939"], "confidence": "high",
     },
     {
         "id": "kriyamana", "term": "kriyamāṇa", "devanagari": "क्रियमाण", "english": "karma being done now (present, in the making)",
@@ -102,7 +102,7 @@ CONCEPTS_1: list[dict] = [
         "practical": "Daily review of intention; offer actions (BG 9.27); replace harmful thought by its opposite (YS 2.33); act without grasping at fruit (BG 2.47).",
         "see_also": ["agami", "vartamana", "sanchita", "purushartha-daiva", "nishkama-karma", "ishvara-arpana", "samskara-vasana"],
         "sources": ["bhagavad-gita", "tattvabodha", "sivananda", "wikipedia-karma-hinduism", "brihadaranyaka-up"],
-        "texts": ["bg-3-27", "bg-6-5", "bg-2-47", "bg-9-27", "ys-2-33", "brihad-4-4-6", "tattvabodha-transfer"], "confidence": "high",
+        "texts": ["bg-3-27", "bg-6-5", "bg-2-47", "bg-9-27", "ys-2-33", "brihad-4-4-5b", "tattvabodha-transfer"], "confidence": "high",
     },
     {
         "id": "agami", "term": "āgāmi", "devanagari": "आगामि", "english": "coming karma; karma that will come to fruition later",
@@ -174,7 +174,7 @@ CONCEPTS_1: list[dict] = [
         "misconceptions": [],
         "practical": "Remember the triad does not decide this mechanism question; it only sorts the traces.",
         "see_also": ["ishvara-karmaphaladata", "karmashaya", "karma-phala"],
-        "sources": ["brahma-sutra", "shankara-bsb", "yoga-sutra", "wikipedia-karma-hinduism"], "texts": ["bs-3-2-38"], "confidence": "medium-high",
+        "sources": ["brahma-sutra", "shankara-bsb", "yoga-sutra", "wikipedia-karma-hinduism"], "texts": ["bs-3-2-38", "bs-3-2-40", "bs-3-2-41"], "confidence": "high",
     },
     {
         "id": "karmashaya", "term": "karmāśaya", "devanagari": "कर्माशय", "english": "reservoir of karma (Yoga)",
