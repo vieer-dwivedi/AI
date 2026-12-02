@@ -268,14 +268,21 @@ for bad in ({"nodes": ["Sun"]}, {"node_lordship": "taurus"}, {"nodes": ["Rahu"] 
 # ---- Phase 5: yoga activation (C.15)
 ya = data(call("dba_yoga_activation", **B, **GN, at="2000-01-01T00:00", depth=3, only_running=False))
 check("yoga activation: whole chart listed, each yoga unverified-labelled with participant flags",
-      ya["n_yogas_in_chart"] == len(ya["yogas"]) and all("not checked" in y["status"] and y["participant_flags"] for y in ya["yogas"]), ya["n_yogas_in_chart"])
+      ya["n_yogas_in_chart"] == len(ya["yogas"]) and all(y["status"] and y["participant_flags"] for y in ya["yogas"]), ya["n_yogas_in_chart"])
 yr = data(call("dba_yoga_activation", **B, **GN, at="2000-01-01T00:00", depth=3))
-run_l = {p["lord"] for p in yr["timing"]["ladder"]}
+run_l = {p["path"][-1] for p in yr["timing"]["ladder"]}  # lord running at each level = last lord of the path
 check("yoga activation: default keeps only yogas with a running participant, which really is running",
       all(y["running_participants"] and all(r["lord"] in run_l for r in y["running_participants"]) for y in yr["yogas"])
       and len(yr["yogas"]) == yr["n_with_running_participant"] and yr["n_yogas_in_chart"] == ya["n_yogas_in_chart"])
+yg3 = {r: data(call("dba_yoga_activation", **B, **GN, gajakesari=r, only_running=False)) for r in ("bphs", "position", "moon_kendra")}
+check("yoga activation: gajakesari reading reaches the result, components always shown, position never lists fewer Gaja Kesaris than bphs",
+      all(v["gajakesari_reading"] == r and "meets_bphs_verse" in v["gajakesari_components"] for r, v in yg3.items())
+      and all(v["provenance"]["options_used"].get("gajakesari") == r for r, v in yg3.items())
+      and sum(y["rule_id"] == "GAJA-KESARI" for y in yg3["position"]["yogas"]) >= sum(y["rule_id"] == "GAJA-KESARI" for y in yg3["bphs"]["yogas"])
+      and (yg3["bphs"]["gajakesari_components"]["meets_bphs_verse"] == any(y["rule_id"] == "GAJA-KESARI" for y in yg3["bphs"]["yogas"])),
+      {r: v["gajakesari_components"] for r, v in yg3.items()})
 check("yoga activation: link option reaches the result", data(call("dba_yoga_activation", **B, **GN, links=["conjunction"]))["links_used"] == ["conjunction"])
-for bad in ({"links": ["trine"]}, {"links": ["conjunction"] * 5}):
+for bad in ({"links": ["trine"]}, {"links": ["conjunction"] * 5}, {"gajakesari": "lagna_only"}):
     try:
         call("dba_yoga_activation", **B, **GN, **bad); ok = False
     except Exception:

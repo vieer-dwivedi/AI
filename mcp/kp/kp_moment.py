@@ -14,7 +14,8 @@ from typing import Any, Callable, Optional
 from kp_chart import NODES, chart_at, house_of_lon, judge_event, signified
 from kp_core import Ctx, KPError, fmt_dt, parse_dt
 from kp_dasha import Dasha, DashaError, running_ladder
-from kp_rectify import (ANCHOR_EVENTS, ANCHOR_NOTE, MOON_LINK_MODES, ORIGIN_MODES, ORIGIN_RULE_TEXT, event_weight, lagna_moon_link,
+from kp_rectify import (ANCHOR_EVENTS, ANCHOR_NOTE, DUTTA_LEVEL_TEXT, DUTTA_LINK_TEXT, MOON_LINK_MODES, ORIGIN_MODES,
+                        ORIGIN_RULE_TEXT, BOSMIA_NOTE, BOSMIA_PRESETS, bosmia_match, dutta_levels, event_weight, lagna_moon_link,
                         rule_of_origin)
 from kp_tables import PLANETS, division_row, kp_lords
 
@@ -460,4 +461,199 @@ def rectify(ctx: Ctx, birth_dt: datetime, lat: float, lon: float, events: list[d
                        "the Lagna sub lord stays the same around the middle of each best range (+- 60 minutes scanned)."),
             "caution": ("Several ranges can tie, and event dates must be certain; rectification narrows the time, it does not prove it. "
                         "Add more events to separate candidates. The Rule of Origin is one author's rule (see `origin_rule.rule`); the "
-                        "Kanak Bosmia 2-minute method is not implemented (its rule is not verified).")}
+                        "Kanak Bosmia's ruling-planet method is a separate scan: `rectify_birth_time_bosmia`. For the Dutta three-level RP "
+                        "Moon linkage use `check_birth_time_rules`.")}
+
+
+# --------------------------------------------------------------------------------------
+# Dutta rectification checks: three-level RP Moon linkage + Rule of Origin (facts only)
+# --------------------------------------------------------------------------------------
+def _birth_rules_at(ctx: Ctx, dt: datetime, lat: float, lon: float, z_lords: dict[str, str],
+                    link_planets: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    ch = chart_at(ctx, ctx.jd_from_local(dt), lat, lon, dt)
+    # Dutta reads the linkage from the natal chart's planets; Nemani's variant reads it from the chart of the judgment moment
+    lv = dutta_levels(ch if link_planets is None else SimpleNamespace(asc=ch.asc, planets=link_planets), z_lords)
+    org = rule_of_origin(ch)
+    lag = kp_lords(ch.asc)
+    return {"time": fmt_dt(dt), "lagna": {"dms": lag["dms"], "sign": lag["sign"], "sign_lord": lag["sign_lord"],
+                                           "star_lord": lag["star_lord"], "sub_lord": lag["sub_lord"],
+                                           "sub_sub_lord": lag["sub_sub_lord"]},
+            "three_level_linkage": lv, "rule_of_origin": org,
+            "both_pass": bool(lv["all_levels_linked"] and org["passed"])}
+
+
+def check_birth_rules(ctx: Ctx, birth_dt: datetime, lat: float, lon: float, jctx: Ctx, judgment_dt: datetime, jlat: float,
+                      jlon: float, scan_minutes: float = 0.0, step_seconds: int = 60, limit: int = 30,
+                      linkage_chart: str = "natal") -> dict[str, Any]:
+    """Dr. Andrew Dutta's KP rectification tests at the given birth time: the Lagna's sign / star / sub lord linked with the
+    Moon's sign / star / sub lord at the moment of judgment (RP Moon), and the Rule of Origin (Lagna linked with the 9th cusp).
+    With `scan_minutes` > 0 the trial times within +- that many minutes are tested too and the stretches where both tests pass are
+    listed, nearest to the given time first. Facts only: the rules are one author's, shown with their wording."""
+    if scan_minutes < 0:
+        raise KPError("scan_minutes cannot be negative.")
+    if step_seconds < 5:
+        raise KPError("step_seconds must be at least 5.")
+    if limit < 1:
+        raise KPError("limit must be at least 1.")
+    if linkage_chart not in ("natal", "judgment"):
+        raise KPError("linkage_chart must be 'natal' (Dutta) or 'judgment' (Nemani's variant).")
+    n = int(scan_minutes * 60 // step_seconds)
+    if 2 * n + 1 > MAX_CANDIDATES:
+        raise KPError(f"Too many trial times ({2 * n + 1}); use a smaller `scan_minutes` or a larger `step_seconds` (max {MAX_CANDIDATES}).")
+    jch = chart_at(jctx, jctx.jd_from_local(judgment_dt), jlat, jlon, judgment_dt)
+    link_pl = jch.planets if linkage_chart == "judgment" else None
+    mn = jch.planets["Moon"]
+    z = {"sign": mn["sign_lord"], "star": mn["star_lord"], "sub": mn["sub_lord"]}
+    rp = ruling_planets(jctx, judgment_dt, jlat, jlon, True, chart=jch)
+    rp_names = sorted({e["planet"] for e in rp["entries"]})
+    given = _birth_rules_at(ctx, birth_dt, lat, lon, z, link_pl)
+    gl = given["lagna"]
+    given["lagna_lords_among_ruling_planets"] = {k: gl[k] in rp_names for k in ("sign_lord", "star_lord", "sub_lord")}
+    out: dict[str, Any] = {
+        "judgment": {"datetime_local": fmt_dt(judgment_dt), "rp_moon": {"dms": mn["dms"], "sign": mn["sign"], "nakshatra": mn["nakshatra"],
+                                                                        "sign_lord": z["sign"], "star_lord": z["star"], "sub_lord": z["sub"]},
+                     "ruling_planets": rp_names},
+        "linkage_chart": linkage_chart, "given_birth_time": given, "linkage_rule": DUTTA_LINK_TEXT, "levels_rule": DUTTA_LEVEL_TEXT, "origin_rule": ORIGIN_RULE_TEXT,
+        "note": ("Facts only. These are one author's tests (Dr. Andrew Dutta), not Krishnamurti's; the linkage is read from the natal "
+                 "chart's planet positions at each trial time. Passing does not prove the birth time; failing means the method "
+                 "asks for another time. Use real event dates (`rectify_birth_time`) to confirm any candidate.")}
+    if n == 0:
+        return out
+    samples: list[dict[str, Any]] = []
+    for i in range(-n, n + 1):
+        dt = birth_dt + timedelta(seconds=i * step_seconds)
+        r = _birth_rules_at(ctx, dt, lat, lon, z, link_pl)
+        lg, lv = r["lagna"], r["three_level_linkage"]
+        r["_sig"] = (lg["sign_lord"], lg["star_lord"], lg["sub_lord"], lv["all_levels_linked"], r["rule_of_origin"]["passed"])
+        samples.append(r)
+    stretches: list[dict[str, Any]] = []
+    for r in samples:
+        if stretches and stretches[-1]["_sig"] == r["_sig"]:
+            stretches[-1]["end"] = r["time"]
+            stretches[-1]["trial_times"] += 1
+        else:
+            stretches.append({"start": r["time"], "end": r["time"], "trial_times": 1, "_sig": r["_sig"], "lagna": r["lagna"],
+                              "levels_linked": r["three_level_linkage"]["levels_linked"],
+                              "all_levels_linked": r["three_level_linkage"]["all_levels_linked"],
+                              "rule_of_origin_passed": r["rule_of_origin"]["passed"], "both_pass": r["both_pass"]})
+    for st in stretches:
+        st.pop("_sig")
+    hits = [st for st in stretches if st["both_pass"]]
+    for st in hits:
+        a, b = datetime.fromisoformat(st["start"]), datetime.fromisoformat(st["end"])
+        st["offset_minutes_from_given"] = round(0.0 if a <= birth_dt <= b else min(abs((a - birth_dt).total_seconds()),
+                                                                                    abs((b - birth_dt).total_seconds())) / 60.0, 2)
+    hits.sort(key=lambda st: (st["offset_minutes_from_given"], st["start"]))
+    out["scan"] = {"minutes_each_side": scan_minutes, "step_seconds": step_seconds, "trial_times": len(samples),
+                   "stretches_where_both_pass": hits[:limit], "stretch_count": len(hits), "truncated": len(hits) > limit,
+                   "all_stretches": len(stretches),
+                   "note": ("Stretches group consecutive trial times with the same Lagna sign / star / sub lord and the same test "
+                            "outcome; their edges are accurate to the step only (confirm with get_lagna_changes).")}
+    return out
+
+
+# --------------------------------------------------------------------------------------
+# Bosmia RP rectification scan (facts only)
+# --------------------------------------------------------------------------------------
+def bosmia_rectify(ctx: Ctx, birth_dt: datetime, lat: float, lon: float, jctx: Ctx, judgment_dt: datetime, jlat: float, jlon: float,
+                   minutes: float = 20.0, step_seconds: int = 15, preset: str = "book_fine", asc_levels: Optional[list[str]] = None,
+                   moon_levels: Optional[list[str]] = None, limit: int = 20) -> dict[str, Any]:
+    """Scan trial birth times within +- `minutes`: which stretches have a Lagna whose lords match the RP Moon's lords by Bosmia's rule."""
+    if preset not in BOSMIA_PRESETS:
+        raise KPError(f"preset must be one of {sorted(BOSMIA_PRESETS)}")
+    if minutes <= 0:
+        raise KPError("minutes must be above 0.")
+    if step_seconds < 1:
+        raise KPError("step_seconds must be at least 1.")
+    if limit < 1:
+        raise KPError("limit must be at least 1.")
+    n = int(minutes * 60 // step_seconds)
+    if 2 * n + 1 > 5000:
+        raise KPError(f"Too many trial times ({2 * n + 1}); use a smaller `minutes` or a larger `step_seconds` (max 5000).")
+    pre = BOSMIA_PRESETS[preset]
+    al = list(asc_levels) if asc_levels else list(pre["asc"])
+    ml = list(moon_levels) if moon_levels else list(pre["moon"])
+    jjd = jctx.jd_from_local(judgment_dt)
+    moon_lon = jctx.lon("Moon", jjd)
+    mo = kp_lords(moon_lon)
+    moon = {"sign": mo["sign_lord"], "star": mo["star_lord"], "sub": mo["sub_lord"], "sub_sub": mo["sub_sub_lord"], "sookshma": mo["sookshma_lord"]}
+    bosmia_match(moon, moon, al, ml)  # validates the level names
+    from kp_rectify import LORD_LEVELS
+    depth = max(LORD_LEVELS.index(x) for x in al)  # group trial times by the Lagna lords down to the deepest level the rule uses
+    samples = []
+    for i in range(-n, n + 1):
+        dt = birth_dt + timedelta(seconds=i * step_seconds)
+        a = kp_lords(ctx.asc_only(ctx.jd_from_local(dt), lat, lon))
+        asc = {"sign": a["sign_lord"], "star": a["star_lord"], "sub": a["sub_lord"], "sub_sub": a["sub_sub_lord"], "sookshma": a["sookshma_lord"]}
+        samples.append((dt, asc, a["dms"], bosmia_match(asc, moon, al, ml)))
+    stretches: list[dict[str, Any]] = []
+    for dt, asc, dms_, m in samples:
+        key = tuple(asc[lv] for lv in LORD_LEVELS[:depth + 1])
+        if stretches and stretches[-1]["_key"] == key:
+            stretches[-1]["_end"] = dt
+            stretches[-1]["trial_times"] += 1
+        else:
+            stretches.append({"_key": key, "_start": dt, "_end": dt, "trial_times": 1, "lagna_lords": {lv: asc[lv] for lv in LORD_LEVELS[:depth + 1]}, "lagna_dms_at_start": dms_,
+                              "passed": m["passed"], "matches": m["levels"]})
+    hits = []
+    for st in stretches:
+        if not st["passed"]:
+            continue
+        a, b = st.pop("_start"), st.pop("_end")
+        st.pop("_key")
+        mid = a + (b - a) / 2
+        st.update({"start": fmt_dt(a), "end": fmt_dt(b), "suggested_time": fmt_dt(mid.replace(microsecond=0)),
+                   "offset_minutes_from_given": round(0.0 if a <= birth_dt <= b else min(abs((a - birth_dt).total_seconds()),
+                                                                                           abs((b - birth_dt).total_seconds())) / 60.0, 2),
+                   "length_seconds": round((b - a).total_seconds() + step_seconds, 1)})
+        hits.append(st)
+    hits.sort(key=lambda s: (s["offset_minutes_from_given"], s["start"]))
+    return {"given_birth_time": fmt_dt(birth_dt),
+            "judgment": {"datetime_local": fmt_dt(judgment_dt), "rp_moon": {"dms": mo["dms"], "sign": mo["sign"], "nakshatra": mo["nakshatra"], "lords": moon}},
+            "rule": {"preset": preset, "lagna_levels_to_match": al, "moon_levels_allowed": ml, "text": pre["text"], "note": BOSMIA_NOTE},
+            "scan": {"minutes_each_side": minutes, "step_seconds": step_seconds, "trial_times": len(samples), "stretches_total": len(stretches),
+                     "matching_stretches": len(hits), "truncated": len(hits) > limit,
+                     "edges_accurate_to_step": "confirm any edge with get_lagna_changes (level sub_sub)"},
+            "matching": hits[:limit]}
+
+
+# --------------------------------------------------------------------------------------
+# Bosmia: which DAY? (birth date unknown, a range of dates given)
+# --------------------------------------------------------------------------------------
+MAX_DAYS = 400
+
+
+def birth_date_candidates(ctx: Ctx, start: datetime, end: datetime, clock: datetime, lat: float, lon: float, jctx: Ctx, judgment_dt: datetime,
+                          jlat: float, jlon: float) -> dict[str, Any]:
+    """Bosmia's day selection (KP Ezine April 2015): with the RP Lagna of the moment of judgment, keep the days whose Moon star lord (at `clock`'s
+    time of day) AND whose day lord are among the RP Lagna's sign / star / sub / sub-sub lords. Facts only; the next step is the time of day."""
+    days = (start.date() - end.date()).days
+    n = (end.date() - start.date()).days + 1
+    if n < 1:
+        raise KPError("`end_date` must not be before `start_date`.")
+    if n > MAX_DAYS:
+        raise KPError(f"Too many days ({n}); the limit is {MAX_DAYS}.")
+    jch = chart_at(jctx, jctx.jd_from_local(judgment_dt), jlat, jlon, judgment_dt)
+    la = kp_lords(jch.asc)
+    rp_asc = {"sign": la["sign_lord"], "star": la["star_lord"], "sub": la["sub_lord"], "sub_sub": la["sub_sub_lord"]}
+    allowed = set(rp_asc.values())
+    rows, keep = [], []
+    for i in range(n):
+        d = start.date() + timedelta(days=i)
+        dt = datetime.combine(d, clock.time())
+        jd = ctx.jd_from_local(dt)
+        mn = kp_lords(ctx.lon("Moon", jd))
+        day = ctx.day_lord(dt)["day_lord"]
+        row = {"date": d.isoformat(), "weekday": d.strftime("%A"), "day_lord": day, "day_lord_in_rp_lagna": day in allowed,
+               "moon_star_lord": mn["star_lord"], "moon_star_lord_in_rp_lagna": mn["star_lord"] in allowed,
+               "moon_at_clock_time": {"dms": mn["dms"], "sign": mn["sign"], "nakshatra": mn["nakshatra"]}}
+        row["both"] = row["day_lord_in_rp_lagna"] and row["moon_star_lord_in_rp_lagna"]
+        rows.append(row)
+        if row["both"]:
+            keep.append(row)
+    return {"judgment": {"datetime_local": fmt_dt(judgment_dt), "rp_lagna": {"dms": la["dms"], "sign": la["sign"], "lords": rp_asc}},
+            "clock_time_used_for_the_Moon": clock.strftime("%H:%M:%S"), "days_checked": n, "days_passing": len(keep), "candidates": keep, "all_days": rows,
+            "rule": ("Bosmia (KP Ezine April 2015): the Moon's star lord on the birth day and the day lord should be among the ruling planets of the "
+                     "Lagna at the time of rectification; then rectify the time of day. The Moon moves about 13 degrees a day, so the clock time "
+                     "you give matters: it is the time of day at which the Moon is read."),
+            "note": "Facts of the rule only; several days can pass and none proves the date. Rahu / Ketu are matched as themselves."}

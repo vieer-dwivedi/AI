@@ -18,14 +18,17 @@ from typing import Any, Callable, Optional
 from mcp.server.fastmcp import FastMCP
 
 import kp_annual as an
+import kp_career as car
 import kp_chart as ch
 import kp_cil as cil
 import kp_core as core
 import kp_dasha as da
+import kp_gender as gen
 import kp_double as dbl
 import kp_fruitful as ff
 import kp_horary as hy
 import kp_longevity as lg
+import kp_matching as mt
 import kp_medical as med
 import kp_methods as km
 import kp_moment as mo
@@ -149,7 +152,7 @@ def lookup_longitude(longitude: Optional[float] = None, sign: Optional[str] = No
 
 @tool
 def get_ayanamsa(on_date: Optional[str] = None) -> dict[str, Any]:
-    """Ayanamsa value of the supported modes (KP_NEW default, KP_OLD, LAHIRI, RAMAN) at a date (default today), with
+    """Ayanamsa value of the supported modes (KP_NEW default, KP_OLD, LAHIRI, RAMAN, LAHIRI_1940) at a date (default today), with
     differences from Lahiri. Do not mix ayanamsas between charts."""
     d = core.parse_dt(on_date, datetime.now().replace(microsecond=0))
     jd = core.julday_utc(d.year, d.month, d.day, d.hour + d.minute / 60.0 + d.second / 3600.0)
@@ -702,6 +705,35 @@ def get_health_facts(state: KPState, start: Optional[str] = None, end: Optional[
 
 
 @tool
+def get_career_facts(state: KPState, levels: Optional[str] = None) -> dict[str, Any]:
+    """KP career listing, facts only (no prediction of a job, income or success). The 10th cusp sub lord with the houses it signifies
+    (and through its star lord), the service-or-business reading by the KP rule (6 connected = service, 7 with 2 = business), the own-effort
+    income test (2, 6, 10), the three cross-checks quoted in KP career notes (11th, 6th and 10th CSL through their star lords), the star
+    lord that points to the field of work (no planet-to-occupation table: no vetted source), the 10th sub-sub lord (Khullar), and the
+    cuspal verdicts for service, government job, business, promotion, change of job, gain of money and status. For timing use
+    find_event_periods."""
+    with core.calc(state) as ctx:
+        chart, _ = _natal(ctx, state)
+        out = car.career_facts(chart, levels)
+        out["birth"] = state.summary()
+        return out
+
+
+@tool
+def get_child_sex_indicators(state: KPState, child_number: int = 1) -> dict[str, Any]:
+    """What the published KP rules for a child's sex read from the chart, listed side by side with NO combined verdict: the CSL planet's sign
+    (5th cusp for the first child, 7th second, 9th third), the sub lord of that CSL planet and its star lord in male (odd) or female (even) signs, and a
+    male / female planet tally of the cusp's sign / star / sub lords with their star and sub lords. KP has no agreed rule (Reader 4 is quoted as saying a
+    general rule was not found, the rules contradict each other, and the simple CSL-sign rule is reported failing on over a thousand charts), so this is a
+    list of what each rule says, not a prediction and not medical information."""
+    with core.calc(state) as ctx:
+        chart, _ = _natal(ctx, state)
+        out = gen.child_sex_indicators(chart, child_number)
+        out["birth"] = state.summary()
+        return out
+
+
+@tool
 def compare_births(a: KPState, b: KPState) -> dict[str, Any]:
     """KP twin / close-birth comparison. Lists, for two birth records (same options are applied to both: those of `a`), which cusps
     and planets differ at the sign / star / sub / sub-sub level, how far the Lagna and each cusp moved, the dasha balance of each,
@@ -815,6 +847,81 @@ def rectify_birth_time(state: KPState, events: list[dict[str, Any]], minutes: fl
                          origin_rule)
         out["birth"] = state.summary()
         return out
+
+
+@tool
+def check_birth_time_rules(state: KPState, judgment: MomentState, scan_minutes: float = 0.0, step_seconds: int = 60,
+                           limit: int = 30, linkage_chart: str = "natal") -> dict[str, Any]:
+    """Dr. Andrew Dutta's KP birth-time tests (one author's method, not Krishnamurti's). `state` = the birth details to test;
+    `judgment` = the moment and place at which you sit down to judge (its Moon is the 'RP Moon'). Test 1, three-level one-to-one
+    linkage: the Lagna's sign / star / sub lord must each link with the RP Moon's sign / star / sub lord (same planet, in each
+    other's sub / star / sign, or both leaning on a third planet). Test 2, Rule of Origin: the Lagna star / sub lord must link with the
+    9th cusp's star / sub lord. Returns the verdict per level with the exact links, the Lagna lords among the ruling planets of the
+    judgment moment, and the wording of every rule. With `scan_minutes` > 0 it also tests trial times within +- that many minutes
+    and lists the stretches where both tests pass, nearest to the given time first. `linkage_chart`: 'natal' (Dutta, default: planet
+    placements of the birth chart) or 'judgment' (Nemani's variant: placements of the chart of the judgment moment). Facts only; confirm any
+    candidate with real events (rectify_birth_time)."""
+    jm = judgment.model_copy(update={"options": state.options})
+    with core.calc(state) as ctx, core.calc(jm) as jctx:
+        out = mo.check_birth_rules(ctx, state.local_datetime, state.latitude, state.longitude, jctx, jm.local_datetime, jm.latitude,
+                                   jm.longitude, scan_minutes, step_seconds, limit, linkage_chart)
+    out["birth"] = state.summary()
+    return out
+
+
+@tool
+def rectify_birth_time_bosmia(state: KPState, judgment: MomentState, minutes: float = 20.0, step_seconds: int = 15, preset: str = "book_fine",
+                              asc_levels: Optional[list[str]] = None, moon_levels: Optional[list[str]] = None, limit: int = 20) -> dict[str, Any]:
+    """Kanak Bosmia's ruling-planet birth-time method (KP Ezine / 'Easy Way to Learn KP Birth Time Rectification'). `judgment` = the moment and
+    place at which you rectify; its Moon is the RP Moon (sign / star / sub / sub-sub / sub-sub-sub lords). The scan tries birth times within
+    +- `minutes` of the given time and lists the stretches whose Lagna lords match the RP Moon's by the chosen rule, nearest first, each with the
+    middle of the stretch as `suggested_time` (his worked example uses the middle of the Lagna sub-sub-sub stretch). Presets: `book_fine` (Lagna sub and
+    sub-sub lord vs RP Moon sign / star / sub / sub-sub), `ezine_fine` (Lagna sub and sub-sub vs RP Moon sub-sub / sub-sub-sub), `book_coarse` (Lagna star
+    and sub vs RP Moon sign / star / sub, for 15-20 minute corrections); or give `asc_levels` and `moon_levels` (sign, star, sub, sub_sub, sookshma).
+    The source text is fragmentary, so presets are a best reading (see `rule.note`). Facts only; confirm with events (rectify_birth_time)."""
+    jm = judgment.model_copy(update={"options": state.options})
+    with core.calc(state) as ctx, core.calc(jm) as jctx:
+        out = mo.bosmia_rectify(ctx, state.local_datetime, state.latitude, state.longitude, jctx, jm.local_datetime, jm.latitude, jm.longitude,
+                                minutes, step_seconds, preset, asc_levels, moon_levels, limit)
+    out["birth"] = state.summary()
+    return out
+
+
+@tool
+def find_birth_date_candidates(state: KPState, start_date: str, end_date: str, judgment: MomentState, clock_time: str = "12:00") -> dict[str, Any]:
+    """Bosmia's day selection when the birth DATE is unknown (KP Ezine April 2015): `state` supplies the birth place and options (its date / time are
+    ignored), `start_date`..`end_date` is the range the birth is said to fall in (max 400 days), `judgment` the moment and place at which you rectify (its Lagna is the
+    RP Lagna) and `clock_time` the time of day at which the Moon is read (the Moon moves about 13 degrees a day, so give the middle of the time window). Keeps the
+    days whose Moon star lord and whose day lord are both among the RP Lagna's sign / star / sub / sub-sub lords. Facts of the rule; several days can pass and
+    none proves the date. Next step: the time of day (rectify_birth_time_bosmia)."""
+    jm = judgment.model_copy(update={"options": state.options})
+    s = core.parse_dt(start_date, None)
+    e = core.parse_dt(end_date, None)
+    c = core.parse_dt(f"2000-01-01T{clock_time}", None)
+    with core.calc(state) as ctx, core.calc(jm) as jctx:
+        out = mo.birth_date_candidates(ctx, s, e, c, state.latitude, state.longitude, jctx, jm.local_datetime, jm.latitude, jm.longitude)
+    out["place"] = {"place_name": state.place_name, "latitude": state.latitude, "longitude": state.longitude, "timezone": state.timezone, "ayanamsa": state.options.ayanamsa}
+    return out
+
+
+@tool
+def get_kp_matching(a: KPState, b: KPState) -> dict[str, Any]:
+    """KP matching of two charts by V.S.N. Murthy's rule (KP Ezine April 2015; one author's rule, not Krishnamurti's): the ruling planets of each person at birth
+    (day lord, Moon and Lagna sign / star / sub lords) against the sign / star / sub lord of the OTHER person's 7th cusp, both directions, with the roles in which
+    each cusp lord appears. Options of `a` apply to both. Counts of matches only; no verdict on a pair."""
+    b2 = b.model_copy(update={"options": a.options})
+    people = []
+    for st in (a, b2):
+        with core.calc(st) as ctx:
+            chart, _ = _natal(ctx, st)
+            rp = mo.ruling_planets(ctx, st.local_datetime, st.latitude, st.longitude, True, chart=chart)
+            c7 = kp_lords(chart.cusps[6])
+            people.append({"rp": rp["entries"], "seventh": {"sign_lord": c7["sign_lord"], "star_lord": c7["star_lord"], "sub_lord": c7["sub_lord"]},
+                           "seventh_dms": c7["dms"]})
+    out = mt.match(people[0], people[1])
+    out["a"] = {"birth": a.summary(), "ruling_planets": people[0]["rp"], "seventh_cusp": people[0]["seventh"], "seventh_cusp_dms": people[0]["seventh_dms"]}
+    out["b"] = {"birth": b2.summary(), "ruling_planets": people[1]["rp"], "seventh_cusp": people[1]["seventh"], "seventh_cusp_dms": people[1]["seventh_dms"]}
+    return out
 
 
 @tool

@@ -18,7 +18,7 @@ from typing import Any, Iterator, Optional
 from kp_tables import PLANETS, DAY_LORD_BY_WEEKDAY
 from state import KPOptions, _Place
 
-AYANAMSA_MODE = {"KP_NEW": 45, "KP_OLD": 5, "LAHIRI": 1, "RAMAN": 3}
+AYANAMSA_MODE = {"KP_NEW": 45, "KP_OLD": 5, "LAHIRI": 1, "RAMAN": 3, "LAHIRI_1940": 43}
 SWE_ID = {"Sun": 0, "Moon": 1, "Mercury": 2, "Venus": 3, "Mars": 4, "Jupiter": 5, "Saturn": 6,
           "Uranus": 7, "Neptune": 8, "Pluto": 9}
 OUTER = ["Uranus", "Neptune", "Pluto"]

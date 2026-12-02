@@ -2,44 +2,82 @@
 
 Facts only. A yoga here is a STRUCTURAL pattern of the natal chart that can be tested exactly. The module lists which of
 these patterns the chart contains and which of their participants are running dasha lords, because the usual principle
-(progress.md R7) is that a yoga's results are expected in the periods of its participants. It says nothing about whether
-that happens: no source gives evidence, and a chart with many yogas will have a participant running at almost any time.
-EVERY definition below is written from memory of the common modern formulation and is NOT checked against a classical
-text; schools differ in details (options below name the ones that matter). The output repeats this status per yoga.
+(progress.md R7) is that a yoga's results are expected in the periods of its participants. The one classical statement of
+that principle found so far is BPHS (Sanskrit numbering) 41.16: the lords of the 2nd and 9th and the planets joined with
+them give wealth in their own periods. This module says nothing about whether results follow: no source gives evidence,
+and a chart with many yogas will have a participant running at almost any time.
+
 Whole-sign logic only: conjunction = same sign (no orb), kendra = houses 1/4/7/10, trikona = 1/5/9.
 
-Yogas built (rule_id: pattern):
-  GAJA-KESARI      Jupiter in a kendra (1/4/7/10) counted from the Moon (the Moon's own sign counts).
-  BUDHA-ADITYA     Sun and Mercury in the same sign.
-  CHANDRA-MANGALA  Moon and Mars in the same sign.
-  MAHAPURUSHA      Mars (Ruchaka), Mercury (Bhadra), Jupiter (Hamsa), Venus (Malavya) or Saturn (Shasha) in a sign it
-                   owns or is exalted in (tested by SIGN, so a moolatrikona degree band inside an own sign counts)
-                   AND in a kendra from the lagna. The dignity state is reported next to it.
-  PARIVARTANA      Two planets in each other's signs (sign exchange); the houses of the two signs are reported, the
-                   Maha / Khala / Dainya classification is NOT built (no checked source).
-  KENDRA-TRIKONA   A lord of a kendra (1/4/7/10) and a lord of a trikona (1/5/9), two different planets, linked by one of
-                   `links`: conjunction, exchange, mutual_aspect (default) and optionally aspect (one planet aspects the
-                   other's sign). The lagna lord counts as both. A single planet owning both is reported as
-                   YOGAKARAKA-SINGLE (one planet owning a kendra 4/7/10 and a trikona 5/9; the same test as the dossier tag).
-Not built: Dhana, Viparita Raja, Neecha Bhanga, Kemadruma, Sunapha / Anapha / Durudhara, Kalasarpa, Nabhasa yogas and the rest
-of the long classical lists; no strength scoring (participant facts are given as flags, no number).
+SOURCE STATUS PER YOGA (see STATUS). Four rules were read in the Devanagari of BPHS on 2026-12-01 (text and verse numbers
+from enjoylearningsanskrit.com; its English glosses are machine-style and sometimes wrong, so the rule wording below is
+my own reading of the Sanskrit). The rest are written from memory of the common modern formulation.
+  GAJA-KESARI  BPHS 36.3: `kendre devagurau lagnAc candrAd vA shubha-dRg-yute / nIcAsta-ari-gRhair hIne yogo 'yaM gajakesarI`
+               = Jupiter in a kendra from the lagna OR the Moon, joined or aspected by benefics, and not debilitated,
+               combust or in an enemy's sign. Three readings are offered (option `gajakesari`):
+                 bphs         (default) the full verse
+                 position     Jupiter in a kendra from lagna or Moon; the verse's other conditions are REPORTED, not enforced
+                 moon_kendra  the popular short form: Jupiter in a kendra from the Moon, nothing else (earlier default)
+               My conventions inside the verse: benefics = Venus, Mercury and the Moon when waxing (Moon 0-180 deg ahead
+               of the Sun); Jupiter itself is the subject, so it is not its own benefic; enemy sign = the dignity state of
+               dba_context (compound or natural relation per `compound_relations`); combust = the dossier's orb table;
+               debilitated = Jupiter in Capricorn. A Mercury that is joined by a malefic is flagged, not excluded.
+  MAHAPURUSHA  BPHS 75.1-2: Mars, Mercury, Jupiter, Venus, Saturn (in that order Ruchaka, Bhadra, Hamsa, Malavya, Shasha)
+               in own or exaltation sign, in a kendra, AND STRONG (balibhiH). The verse names no moolatrikona and no
+               reference point other than the kendras; the lagna is used. STRENGTH IS NOT TESTED (no Shadbala yet);
+               the entry says so in `untested_conditions`. A planet in an own sign is tested by SIGN, so a moolatrikona
+               degree band inside an own sign counts (the dignity state is reported next to it).
+  KENDRA-TRIKONA  BPHS 41.28: kendras are Vishnu's places and trikonas Lakshmi's; from the connection (sambandha) of their
+               lords a Raja Yoga is declared. The verse does not list the kinds of connection; the `links` option
+               (conjunction, exchange, mutual_aspect default, aspect optional) is a convention. The lagna lord counts as
+               both a kendra and a trikona lord.
+  KHADGA       BPHS 36.25: the 9th lord in the 2nd house, the 2nd lord in the 9th house, and the lagna lord in a kendra or
+               trikona. Fully structural (whole-sign houses).
+Written from memory, NOT checked against a text: BUDHA-ADITYA, CHANDRA-MANGALA, PARIVARTANA (the Maha / Khala / Dainya
+classes are not built), YOGAKARAKA-SINGLE (one planet owning a kendra 4/7/10 and a trikona 5/9; same test as the dossier tag).
+Not built: Dhana (BPHS 41.2-15 are fully structural and could be added), Viparita Raja, Neecha Bhanga, Kemadruma,
+Sunapha / Anapha / Durudhara, Kalasarpa, Nabhasa yogas, the other BPHS 36 yogas (several need a strength test or a
+division chart); no strength scoring (participant facts are given as flags, no number).
 """
 import dba_context as ctx
 
-STATUS = "written from memory of the common formulation; not checked against a classical text; schools differ"
+STATUS_MEMORY = "written from memory of the common formulation; not checked against a classical text; schools differ"
+STATUS_GAJA_BPHS = ("checked against the Devanagari of BPHS 36.3 (Sanskrit numbering, read 2026-12-01); the benefic and "
+                    "waxing-Moon conventions are mine; schools also use the shorter Moon-only form")
+STATUS_GAJA_SHORT = ("the popular Moon-only short form, NOT the verse (BPHS 36.3 also allows the lagna as reference and "
+                     "adds benefic contact and three exclusions); not an independent source")
+STATUS = {
+    "GAJA-KESARI": STATUS_GAJA_BPHS,
+    "BUDHA-ADITYA": STATUS_MEMORY,
+    "CHANDRA-MANGALA": STATUS_MEMORY,
+    "MAHAPURUSHA": ("checked against the Devanagari of BPHS 75.1-2 (read 2026-12-01) for planets, signs and kendra; the verse "
+                    "also requires the planet to be strong, which is not tested here"),
+    "PARIVARTANA": STATUS_MEMORY,
+    "KENDRA-TRIKONA": ("the principle is BPHS 41.28 (read 2026-12-01); the kinds of connection counted are a convention "
+                       "(the verse does not list them)"),
+    "YOGAKARAKA-SINGLE": STATUS_MEMORY,
+    "KHADGA": "checked against the Devanagari of BPHS 36.25 (read 2026-12-01); structural reading, whole-sign houses",
+}
 KENDRA = (1, 4, 7, 10)
 TRIKONA = (1, 5, 9)
 LINKS = ("conjunction", "exchange", "mutual_aspect", "aspect")
 DEFAULT_LINKS = ("conjunction", "exchange", "mutual_aspect")
+GAJAKESARI_READINGS = ("bphs", "position", "moon_kendra")
+DEFAULT_GAJAKESARI = "bphs"
 MAHAPURUSHA = {"Mars": "Ruchaka", "Mercury": "Bhadra", "Jupiter": "Hamsa", "Venus": "Malavya", "Saturn": "Shasha"}
+UNTESTED_MAHAPURUSHA = ["the planet is strong (balibhiH, BPHS 75.1): needs Shadbala, not built"]
 DEFINITIONS = {
-    "GAJA-KESARI": "Jupiter in a kendra (1/4/7/10) from the Moon",
+    "GAJA-KESARI": "Jupiter in a kendra from the lagna or the Moon, joined or aspected by a benefic, and not debilitated, "
+                   "combust or in an enemy's sign (BPHS 36.3)",
+    "GAJA-KESARI/position": "Jupiter in a kendra from the lagna or the Moon (the verse's other conditions are reported, not enforced)",
+    "GAJA-KESARI/moon_kendra": "Jupiter in a kendra (1/4/7/10) from the Moon, no other condition",
     "BUDHA-ADITYA": "Sun and Mercury in the same sign",
     "CHANDRA-MANGALA": "Moon and Mars in the same sign",
     "MAHAPURUSHA": "Mars / Mercury / Jupiter / Venus / Saturn in a sign it owns or is exalted in, and in a kendra from the lagna",
     "PARIVARTANA": "two planets in each other's signs",
     "KENDRA-TRIKONA": "a kendra lord and a trikona lord (different planets) linked by the chosen link types",
     "YOGAKARAKA-SINGLE": "one planet owns both a kendra (4/7/10) and a trikona (5/9)",
+    "KHADGA": "9th lord in the 2nd house, 2nd lord in the 9th house, lagna lord in a kendra or trikona (BPHS 36.25)",
 }
 
 
@@ -52,9 +90,13 @@ def _flags(cx, planets):
     return out
 
 
-def _yoga(cx, rule_id, name, participants, detail):
-    return {"rule_id": rule_id, "name": name, "participants": list(participants), "detail": detail,
-            "participant_flags": _flags(cx, participants), "definition": DEFINITIONS[rule_id], "status": STATUS}
+def _yoga(cx, rule_id, name, participants, detail, definition=None, status=None, untested=None):
+    out = {"rule_id": rule_id, "name": name, "participants": list(participants), "detail": detail,
+           "participant_flags": _flags(cx, participants), "definition": definition or DEFINITIONS[rule_id],
+           "status": status or STATUS[rule_id]}
+    if untested:
+        out["untested_conditions"] = list(untested)
+    return out
 
 
 def _links(cx, a, b, wanted):
@@ -72,18 +114,65 @@ def _links(cx, a, b, wanted):
     return [x for x in have if x in wanted], have
 
 
-def find_yogas(cx, links=DEFAULT_LINKS):
+def moon_is_waxing(cx):
+    """Convention: the Moon is waxing when it is 0-180 deg ahead of the Sun (Shukla paksha)."""
+    return 0 < (cx.pos["Moon"]["lon"] - cx.pos["Sun"]["lon"]) % 360 < 180
+
+
+def gajakesari_check(cx):
+    """Every component of BPHS 36.3 for Jupiter, as facts. `meets_bphs_verse` is true only if the verse holds in full."""
+    j = "Jupiter"
+    sj = cx.sign[j]
+    from_lagna, from_moon = ctx.count_from(cx.lagna, sj), ctx.count_from(cx.moon_sign, sj)
+    waxing = moon_is_waxing(cx)
+
+    def is_benefic(q):
+        return q in ("Venus", "Mercury") or (q == "Moon" and waxing)
+    contact = [{"planet": q, "via": "conjunction"} for q in ctx.SEVEN + ctx.NODES if q != j and cx.sign[q] == sj and is_benefic(q)]
+    contact += [{"planet": q, "via": "aspect"} for q in cx.aspects_on_sign(sj) if is_benefic(q)]
+    dig = cx.dignity(j)
+    comb = cx.facts(j)["combust"]
+    rel = dig.get("relation_to_sign_lord")
+    malefics = ("Sun", "Mars", "Saturn", "Rahu", "Ketu")
+    flags = []
+    if any(c["planet"] == "Mercury" and any(cx.sign[m] == cx.sign["Mercury"] for m in malefics) for c in contact):
+        flags.append("Mercury counted as a benefic is joined by a malefic in its sign")
+    out = {
+        "jupiter_from_lagna": from_lagna, "jupiter_from_moon": from_moon,
+        "kendra_from_lagna": from_lagna in KENDRA, "kendra_from_moon": from_moon in KENDRA,
+        "benefic_contact": contact, "moon_waxing": waxing,
+        "not_debilitated": dig.get("state") != "debilitated",
+        "not_combust": not comb["is_combust"], "jupiter_combust_separation_deg": comb["separation_from_sun_deg"],
+        "not_in_enemy_sign": rel not in ("enemy", "great enemy"), "jupiter_dignity": dig.get("state"),
+        "flags": flags,
+    }
+    out["conditions_met"] = bool(contact) and out["not_debilitated"] and out["not_combust"] and out["not_in_enemy_sign"]
+    out["meets_bphs_verse"] = (out["kendra_from_lagna"] or out["kendra_from_moon"]) and out["conditions_met"]
+    return out
+
+
+def find_yogas(cx, links=DEFAULT_LINKS, gajakesari=DEFAULT_GAJAKESARI):
     """All yogas of the chart in a fixed order (rule order above, then planet order)."""
     links = tuple(links)
     bad = set(links) - set(LINKS)
     if bad or not links:
         raise ValueError("links must be a non-empty subset of %s" % (LINKS,))
+    if gajakesari not in GAJAKESARI_READINGS:
+        raise ValueError("gajakesari must be one of %s" % (GAJAKESARI_READINGS,))
     out = []
-    moon_sign = cx.sign["Moon"]
     # Gaja Kesari
-    h = ctx.count_from(moon_sign, cx.sign["Jupiter"])
-    if h in KENDRA:
-        out.append(_yoga(cx, "GAJA-KESARI", "Gaja Kesari", ("Jupiter", "Moon"), {"jupiter_from_moon": h}))
+    gk = gajakesari_check(cx)
+    if gajakesari == "moon_kendra":
+        formed, definition, status = gk["kendra_from_moon"], DEFINITIONS["GAJA-KESARI/moon_kendra"], STATUS_GAJA_SHORT
+    elif gajakesari == "position":
+        formed = gk["kendra_from_lagna"] or gk["kendra_from_moon"]
+        definition, status = DEFINITIONS["GAJA-KESARI/position"], STATUS_GAJA_BPHS
+    else:
+        formed, definition, status = gk["meets_bphs_verse"], DEFINITIONS["GAJA-KESARI"], STATUS_GAJA_BPHS
+    if formed:
+        parts = ("Jupiter", "Moon") if (gk["kendra_from_moon"] or gajakesari == "moon_kendra") else ("Jupiter",)
+        out.append(_yoga(cx, "GAJA-KESARI", "Gaja Kesari", parts, {"reading": gajakesari, **gk},
+                         definition=definition, status=status))
     # Budha-Aditya, Chandra-Mangala
     if cx.sign["Sun"] == cx.sign["Mercury"]:
         out.append(_yoga(cx, "BUDHA-ADITYA", "Budha-Aditya", ("Sun", "Mercury"), {"sign": ctx.SIGNS[cx.sign["Sun"]]}))
@@ -98,7 +187,7 @@ def find_yogas(cx, links=DEFAULT_LINKS):
         if house in KENDRA and (own or exalted):
             out.append(_yoga(cx, "MAHAPURUSHA", name, (p,), {
                 "planet": p, "house_from_lagna": house, "sign_basis": "exaltation sign" if exalted else "own sign",
-                "dignity": cx.dignity(p)["state"]}))
+                "dignity": cx.dignity(p)["state"]}, untested=UNTESTED_MAHAPURUSHA))
     # Parivartana (each pair once)
     seen = set()
     for a in ctx.SEVEN:
@@ -130,6 +219,13 @@ def find_yogas(cx, links=DEFAULT_LINKS):
                 out.append(_yoga(cx, "KENDRA-TRIKONA", "Kendra-trikona lord link", (a, b), {
                     "houses_owned": {a: owned[a], b: owned[b]}, "links": chosen, "all_links_present": have,
                     "kendra_lord": [x for x in (a, b) if x in k_lords], "trikona_lord": [x for x in (a, b) if x in t_lords]}))
+    # Khadga (BPHS 36.25)
+    l9, l2, l1 = cx.house_lord(9), cx.house_lord(2), cx.house_lord(1)
+    h1 = ctx.count_from(cx.lagna, cx.sign[l1])
+    if cx.sign[l9] == (cx.lagna + 1) % 12 and cx.sign[l2] == (cx.lagna + 8) % 12 and h1 in KENDRA + (5, 9):
+        parts = tuple(dict.fromkeys((l9, l2, l1)))
+        out.append(_yoga(cx, "KHADGA", "Khadga", parts, {
+            "ninth_lord": l9, "second_lord": l2, "lagna_lord": l1, "lagna_lord_house": h1}))
     return out
 
 

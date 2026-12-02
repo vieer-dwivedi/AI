@@ -1,0 +1,62 @@
+{
+  "_note": "Traditional attributes follow the Sat-cakra-nirupana as translated by Woodroffe (The Serpent Power, 1919), part of which was read online while building. Other Sanskrit texts differ in number, place and attributes of the centres. The 'modern_associations' fields come from twentieth-century Western writing and are NOT in the old texts.",
+  "source_ids": ["avalon1919", "wallis2022"],
+  "chakras": [
+    {
+      "id": "muladhara", "name": "Muladhara", "english": "root-support", "order": 1,
+      "location": "Base of the spine / perineal region, at the lower end of the central channel",
+      "petals": 4, "petal_letters": ["va", "sha", "sha (retroflex)", "sa"],
+      "element": "earth (prithvi)", "seed_syllable": "lam", "presiding_deity": "Brahma", "shakti": "Dakini",
+      "traditional_notes": "Kundalini is described coiled here around the svayambhu linga. The first of the three granthis (knots), the Brahma granthi, is placed near the base. Crimson lotus in this text.",
+      "modern_associations": {"colour": "red", "themes": "survival, grounding, safety", "body_system": "adrenals, spine base (Western correspondences)"}
+    },
+    {
+      "id": "svadhisthana", "name": "Svadhisthana", "english": "one's own abode", "order": 2,
+      "location": "Near the root of the genitals, in the central channel",
+      "petals": 6, "petal_letters": ["ba", "bha", "ma", "ya", "ra", "la"],
+      "element": "water (apas)", "seed_syllable": "vam", "presiding_deity": "Vishnu", "shakti": "Rakini",
+      "traditional_notes": "Vermilion lotus in this text; a crescent-shaped region of water.",
+      "modern_associations": {"colour": "orange", "themes": "emotion, pleasure, creativity", "body_system": "reproductive organs (Western correspondences)"}
+    },
+    {
+      "id": "manipura", "name": "Manipura", "english": "city of jewels", "order": 3,
+      "location": "Navel region",
+      "petals": 10, "petal_letters": ["da", "dha", "na", "ta", "tha", "da (dental)", "dha (dental)", "na (dental)", "pa", "pha"],
+      "element": "fire (agni)", "seed_syllable": "ram", "presiding_deity": "Rudra", "shakti": "Lakini",
+      "traditional_notes": "Lotus the colour of a rain cloud; a triangular region of fire. Meditation here is said to give power over creation and destruction.",
+      "modern_associations": {"colour": "yellow", "themes": "will, power, digestion", "body_system": "digestive organs, pancreas (Western correspondences)"}
+    },
+    {
+      "id": "anahata", "name": "Anahata", "english": "unstruck", "order": 4,
+      "location": "Heart region",
+      "petals": 12, "petal_letters": ["ka", "kha", "ga", "gha", "nga", "ca", "cha", "ja", "jha", "nya", "ta (retroflex)", "tha (retroflex)"],
+      "element": "air (vayu)", "seed_syllable": "yam", "presiding_deity": "Isha (Rudra)", "shakti": "Kakini",
+      "traditional_notes": "Home of the bana linga; the desire-fulfilling tree (kalpataru) is imagined here. Several early sources place the original kundalini in the heart.",
+      "modern_associations": {"colour": "green", "themes": "love, compassion, connection", "body_system": "heart, thymus (Western correspondences)"}
+    },
+    {
+      "id": "vishuddha", "name": "Vishuddha", "english": "especially pure", "order": 5,
+      "location": "Throat",
+      "petals": 16, "petal_letters": ["the sixteen Sanskrit vowels"],
+      "element": "ether (akasha)", "seed_syllable": "ham", "presiding_deity": "Sadashiva (Ardhanarishvara)", "shakti": "Shakini",
+      "traditional_notes": "Associated with purity, speech and the nectar said to drip from above.",
+      "modern_associations": {"colour": "blue", "themes": "expression, truth", "body_system": "thyroid, throat (Western correspondences)"}
+    },
+    {
+      "id": "ajna", "name": "Ajna", "english": "command", "order": 6,
+      "location": "Between the eyebrows",
+      "petals": 2, "petal_letters": ["ha", "ksha"],
+      "element": "mind (manas); no gross element", "seed_syllable": "om", "presiding_deity": "Shambhu (Paramashiva)", "shakti": "Hakini",
+      "traditional_notes": "Home of the itara linga. The three channels (ida, pingala, sushumna) are said to meet here. The Rudra granthi is placed near it. Many texts treat entering this centre as the culmination of the six-centre sequence.",
+      "modern_associations": {"colour": "indigo", "themes": "intuition, insight", "body_system": "pineal or pituitary gland (Western correspondences)"}
+    },
+    {
+      "id": "sahasrara", "name": "Sahasrara", "english": "thousand-petalled", "order": 7,
+      "location": "Crown of the head, above the six centres",
+      "petals": 1000, "petal_letters": ["the fifty Sanskrit letters repeated"],
+      "element": "none", "seed_syllable": "none assigned in this scheme", "presiding_deity": "Paramashiva", "shakti": "union with Kundalini",
+      "traditional_notes": "Often described as the abode of Shiva where kundalini is united with him. In the Sat-cakra-nirupana it is a separate region beyond the six chakras.",
+      "modern_associations": {"colour": "violet or white", "themes": "transcendence, unity", "body_system": "cerebral cortex, pineal gland (Western correspondences)"}
+    }
+  ]
+}

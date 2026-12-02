@@ -568,10 +568,11 @@ def dba_node_agents(birth: str, timezone: Optional[str] = None, longitude: Optio
 def dba_yoga_activation(birth: str, timezone: Optional[str] = None, longitude: Optional[float] = None,
                         latitude: Optional[float] = None, geo_longitude: Optional[float] = None,
                         at: Optional[str] = None, depth: int = 3, links: Optional[list[str]] = None,
+                        gajakesari: str = "bphs",
                         only_running: bool = True, ayanamsa: str = "LAHIRI", year_days: str = "julian",
                         node: str = "mean", node_aspects: str = "none", compound_relations: bool = True,
                         ambiguous: str = "earlier", nonexistent: str = "shift_forward") -> dict[str, Any]:
-    """Which of a small set of structural yogas (Gaja Kesari, Budha-Aditya, Chandra-Mangala, the five Mahapurusha yogas, Parivartana, kendra-trikona lord links, single-planet Yogakaraka) the chart contains, and which of their participants are running dasha lords at local date/time `at` (default: birth), Maha down to `depth`. The usual principle is that a yoga's results are expected in its participants' periods; this tool only reports the overlap, with each participant's sign, house, dignity, combustion and retrograde as flags (no strength number). `links` for the kendra-trikona rule: conjunction, exchange, mutual_aspect (default) and optionally aspect (one-way). only_running=false lists every yoga of the chart. EVERY definition is written from memory of the common formulation and not checked against a classical text; schools differ, and the output says so per yoga. A chart with several yogas has a participant running at almost any time, and no source gives evidence that results follow. Not built: Dhana, Viparita Raja, Neecha Bhanga, Kemadruma, Nabhasa and the rest of the classical lists, and any yoga that involves Rahu or Ketu. Needs latitude and geo_longitude (east positive)."""
+    """Which of a small set of structural yogas (Gaja Kesari, Budha-Aditya, Chandra-Mangala, the five Mahapurusha yogas, Parivartana, kendra-trikona lord links, single-planet Yogakaraka, Khadga) the chart contains, and which of their participants are running dasha lords at local date/time `at` (default: birth), Maha down to `depth`. The usual principle is that a yoga's results are expected in its participants' periods (BPHS 41.16 states it for the wealth-giving lords); this tool only reports the overlap, with each participant's sign, house, dignity, combustion and retrograde as flags (no strength number). `links` for the kendra-trikona rule: conjunction, exchange, mutual_aspect (default) and optionally aspect (one-way); the kinds of connection are a convention. `gajakesari`: `bphs` (default, the full verse BPHS 36.3: Jupiter in a kendra from lagna or Moon, joined or aspected by a benefic, not debilitated / combust / in an enemy sign), `position` (kendra from lagna or Moon only; conditions reported, not enforced) or `moon_kendra` (the popular Moon-only short form). only_running=false lists every yoga of the chart. SOURCE STATUS is stated per yoga: Gaja Kesari, Mahapurusha, kendra-trikona (principle) and Khadga were read in the Devanagari of BPHS on 2026-12-01 (the Mahapurusha verse also requires the planet to be strong, which is NOT tested: no Shadbala yet); Budha-Aditya, Chandra-Mangala, Parivartana and the single-planet Yogakaraka are from memory and not checked. Schools differ and no source gives evidence that results follow; a chart with several yogas has a participant running at almost any time. Not built: Dhana, Viparita Raja, Neecha Bhanga, Kemadruma, Nabhasa and the rest of the classical lists, and any yoga that involves Rahu or Ketu. Needs latitude and geo_longitude (east positive)."""
     la, lo_ = _geo(latitude, geo_longitude, longitude)
     c = _chart(birth, timezone, longitude, ayanamsa, year_days, ambiguous, nonexistent)
     t = c.t_of(at) if at else Fraction(0)
@@ -580,19 +581,21 @@ def dba_yoga_activation(birth: str, timezone: Optional[str] = None, longitude: O
     cx = ctx.Context(pos, lag, compound_relations=compound_relations, node_aspects=node_aspects)
     lad = vim.ladder_at(c.moon_deg, t, c.yd, depth)
     chosen = tuple(links) if links else yogas_.DEFAULT_LINKS
-    found = yogas_.find_yogas(cx, chosen)
+    found = yogas_.find_yogas(cx, chosen, gajakesari)
     run = [(vim.LEVEL_NAMES[p.level - 1], p.lord) for p in lad]
     act = yogas_.activation(found, run, only_running)
     out = {"lagna": {"longitude_deg": round(lag, 6), "sign": ctx.SIGNS[cx.lagna]},
            "timing": {"at": c.when(t), "ladder": [c.period(p) for p in lad]},
            "n_yogas_in_chart": act["n_in_chart"], "n_with_running_participant": act["n_with_running_participant"],
-           "yogas": act["yogas"], "links_used": list(chosen),
+           "yogas": act["yogas"], "links_used": list(chosen), "gajakesari_reading": gajakesari,
+           "gajakesari_components": yogas_.gajakesari_check(cx),
            "not_built": ["Dhana", "Viparita Raja", "Neecha Bhanga", "Kemadruma", "Nabhasa yogas", "yogas involving Rahu / Ketu"]}
     if any(lord in ctx.NODES for _, lord in run):
         out["note"] = "a running lord is Rahu or Ketu: no built yoga involves a node, so none is listed for it"
-    out["provenance"] = c.provenance(rule_id="YOGA-ACTIVATION", school="common modern formulations; schools differ",
-                                     source="definitions written from memory, not checked against a classical text",
-                                     context_options={**cx.opts, "node": node})
+    out["provenance"] = c.provenance(rule_id="YOGA-ACTIVATION", school="BPHS where stated per yoga, otherwise common modern formulations; schools differ",
+                                     source="Gaja Kesari BPHS 36.3, Mahapurusha BPHS 75.1-2, kendra-trikona BPHS 41.28, Khadga BPHS 36.25 "
+                                            "(Devanagari read 2026-12-01); other definitions from memory, not checked",
+                                     context_options={**cx.opts, "node": node, "gajakesari": gajakesari})
     return out
 
 

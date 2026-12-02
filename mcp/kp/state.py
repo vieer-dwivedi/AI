@@ -19,10 +19,11 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-AYANAMSAS = ("KP_NEW", "KP_OLD", "LAHIRI", "RAMAN")
+AYANAMSAS = ("KP_NEW", "KP_OLD", "LAHIRI", "RAMAN", "LAHIRI_1940")
 _AYANAMSA_ALIASES = {
     "KP": "KP_NEW", "KPNA": "KP_NEW", "KP_NEWCOMB": "KP_NEW", "KP-NEW": "KP_NEW", "KP_NEW": "KP_NEW", "KRISHNAMURTI": "KP_OLD",
     "KP_OLD": "KP_OLD", "KP-OLD": "KP_OLD", "KPOLD": "KP_OLD", "LAHIRI": "LAHIRI", "CHITRAPAKSHA": "LAHIRI", "RAMAN": "RAMAN",
+    "LAHIRI_1940": "LAHIRI_1940", "LAHIRI1940": "LAHIRI_1940", "KP_UTOH": "LAHIRI_1940", "UTOH": "LAHIRI_1940",
 }
 
 
@@ -34,7 +35,7 @@ class KPOptions(BaseModel):
     ayanamsa: str = Field(
         "KP_NEW",
         description=("Sidereal ayanamsa. KP_NEW (default; Swiss Ephemeris Krishnamurti VP291, matches the published 'KP New'), "
-                     "KP_OLD (Swiss Ephemeris Krishnamurti, about Lahiri minus 5m49s), LAHIRI, RAMAN. "
+                     "KP_OLD (Swiss Ephemeris Krishnamurti, about Lahiri minus 5m49s), LAHIRI, RAMAN, LAHIRI_1940 (Swiss Ephemeris Lahiri 1940, about Lahiri minus 53 arc-seconds; reproduces the printed longitudes of published KP example charts to about 40 arc-seconds, alias KP_UTOH). "
                      "Do not mix ayanamsas between charts."),
     )
     node_type: str = Field("mean", description="Rahu/Ketu: 'mean' (default, endorsed by KP forums) or 'true'. A node's sub lord can differ.")

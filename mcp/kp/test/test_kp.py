@@ -414,7 +414,7 @@ with core.calc(st) as ctx:
                   and _s["minutes_back_to_change"] >= 0 and _s["minutes_forward_to_change"] >= 0
                   and abs(_s["minutes_back_to_change"] + _s["minutes_forward_to_change"] - _s["stretch_minutes"]) < 0.02)
     check("each best range reports a Lagna sub-lord sensitivity that matches the Ascendant at its middle", _okse and _r1["best_ranges"])
-    check("anchor events and the unverified-rules caution are reported", "marriage" in _r1["anchor_events"]["events"] and "not implemented" in _r1["caution"])
+    check("anchor events and the pointer to the Bosmia and Dutta tools are reported", "marriage" in _r1["anchor_events"]["events"] and "rectify_birth_time_bosmia" in _r1["caution"])
 
 # ---------------------------------------------------------------------------------- cusp proximity (backlog item 5)
 import kp_cusp as kc  # noqa: E402
@@ -829,7 +829,7 @@ check("tool: sub table row 1", r["rows"][0]["sub_lord"] == "Ketu" and r["rows"][
 check("tool: whole table has 249 rows", call("get_kp_sub_table", {})["count"] == 249)
 check("tool: Taurus rows", call("get_kp_sub_table", {"sign": "Taurus"})["count"] == 19)
 check("tool: lookup by sign+degree", call("lookup_longitude", {"sign": "Aries", "degree_in_sign": 1.5})["star_lord"] == "Ketu")
-check("tool: ayanamsa has 4 modes", len(call("get_ayanamsa", {"on_date": "2026-11-20"})["values"]) == 4)
+check("tool: ayanamsa has 5 modes", len(call("get_ayanamsa", {"on_date": "2026-11-20"})["values"]) == 5)
 check("tool: events listed", call("list_event_types", {})["count"] == len(kt.EVENTS))
 c = call("get_kp_chart", {"state": S})
 check("tool: chart has 12 cusps, 9 planets, significators", len(c["cusps"]) == 12 and len(c["planets"]) == 9 and "house_significators" in c)
@@ -1186,5 +1186,285 @@ tool_error("get_kp_dasha", {"state": S, "level": 9}, "level")
 tool_error("get_kp_chart", {"state": {**S, "timezone": "Nowhere/City"}}, "timezone")
 tool_error("get_kp_chart", {"state": S, "detail": "huge"}, "detail")
 tool_error("find_boundary_changes", {"moment": M, "planet": "Pluto", "start": "2026-01-01", "end": "2026-02-01"}, "Unknown planet")
+
+
+# ---------------------------------------------------------------------------------- golden charts (published example charts) + Dutta rules
+# Source: astrogle.com, Dr. Andrew Dutta, "Birth Time Rectification through K.P Astrology": two complete example charts printed with
+# sign / star / sub / sub-sub lords (KP New ayanamsa, Placidus). Longitudes are sidereal, degrees-minutes-seconds within the sign.
+from types import SimpleNamespace  # noqa: E402
+
+import kp_rectify as rc  # noqa: E402
+
+_SG = ["Ari", "Tau", "Gem", "Can", "Leo", "Vir", "Lib", "Sco", "Sag", "Cap", "Aqu", "Pis"]
+_AB = {"Mer": "Mercury", "Rah": "Rahu", "Jup": "Jupiter", "Sat": "Saturn", "Moo": "Moon", "Ven": "Venus", "Sun": "Sun", "Mar": "Mars", "Ket": "Ketu"}
+
+
+def _L(sg, d, m, s):
+    return _SG.index(sg) * 30 + d + m / 60 + s / 3600
+
+
+GOLD_A = {  # chart 1: 19 Oct 1974 21:15 Calcutta
+    "cusps": [("Gem", 9, 1, 48, "Mer Rah Jup Sat"), ("Can", 2, 56, 49, "Moo Jup Rah Ven"), ("Can", 28, 31, 42, "Moo Mer Sat Ket"),
+              ("Leo", 28, 12, 40, "Sun Sun Moo Ven"), ("Lib", 2, 8, 55, "Ven Mar Ket Moo"), ("Sco", 6, 55, 32, "Mar Sat Mer Jup"),
+              ("Sag", 9, 1, 48, "Jup Ket Jup Mar"), ("Cap", 2, 56, 49, "Sat Sun Jup Rah"), ("Cap", 28, 31, 42, "Sat Mar Sat Ket"),
+              ("Aqu", 28, 12, 40, "Sat Jup Ven Sat"), ("Ari", 2, 8, 55, "Mar Ket Ven Jup"), ("Tau", 6, 55, 32, "Ven Sun Mer Sat")],
+    "planets": {"Sun": ("Lib", 2, 22, 55, "Ven Mar Ket Jup"), "Moon": ("Sco", 24, 0, 15, "Mar Mer Mar Ven"),
+                "Mars": ("Lib", 0, 43, 30, "Ven Mar Mer Sun"), "Mercury": ("Lib", 14, 49, 52, "Ven Rah Ket Rah"),
+                "Jupiter": ("Aqu", 14, 51, 57, "Sat Rah Ket Rah"), "Venus": ("Vir", 27, 49, 18, "Mer Mar Jup Rah"),
+                "Saturn": ("Gem", 25, 16, 31, "Mer Jup Mer Jup"), "Rahu": ("Sco", 18, 58, 53, "Mar Mer Ket Rah"),
+                "Ketu": ("Tau", 18, 58, 53, "Ven Moo Mer Rah")}}
+GOLD_B = {  # chart 2 rectified: 19 Feb 1953 20:02:07 Nagpur
+    "cusps": [("Vir", 3, 41, 59, "Mer Sun Sat Ket"), ("Lib", 2, 45, 12, "Ven Mar Ven Ven"), ("Sco", 3, 11, 13, "Mar Jup Rah Moo"),
+              ("Sag", 3, 45, 8, "Jup Ket Moo Moo"), ("Cap", 4, 12, 40, "Sat Sun Sat Sun"), ("Aqu", 4, 30, 35, "Sat Mar Ven Mer"),
+              ("Pis", 3, 41, 59, "Jup Sat Sat Mer"), ("Ari", 2, 45, 12, "Mar Ket Ven Mer"), ("Tau", 3, 11, 13, "Ven Sun Sat Sat"),
+              ("Gem", 3, 45, 8, "Mer Mar Ven Rah"), ("Can", 4, 12, 40, "Moo Sat Sat Ven"), ("Leo", 4, 30, 35, "Sun Ket Moo Ket")],
+    "planets": {"Sun": ("Aqu", 7, 28, 32, "Sat Rah Rah Sat"), "Moon": ("Ari", 23, 26, 30, "Mar Ven Sat Rah"),
+                "Mars": ("Pis", 15, 33, 1, "Jup Sat Jup Mer"), "Mercury": ("Aqu", 20, 38, 32, "Sat Jup Jup Mer"),
+                "Jupiter": ("Ari", 21, 5, 25, "Mar Ven Jup Ven"), "Venus": ("Pis", 22, 49, 41, "Jup Mer Moo Sat"),
+                "Saturn": ("Lib", 3, 54, 56, "Ven Mar Ven Jup"), "Rahu": ("Cap", 18, 15, 26, "Sat Moo Mer Ven"),
+                "Ketu": ("Can", 18, 15, 26, "Moo Mer Mer Sat")}}
+GOLD_C = {  # chart 2 as first cast (unrectified): 19 Feb 1953 20:30 Nagpur
+    "cusps": [("Vir", 10, 13, 24, "Mer Moo Moo Rah"), ("Lib", 9, 25, 6, "Ven Rah Jup Mer"), ("Sco", 9, 42, 37, "Mar Sat Ven Sat"),
+              ("Sag", 10, 9, 58, "Jup Ket Sat Ven"), ("Cap", 10, 44, 17, "Sat Moo Moo Mer"), ("Aqu", 11, 10, 41, "Sat Rah Sat Ket"),
+              ("Pis", 10, 13, 24, "Jup Sat Ven Ket"), ("Ari", 9, 25, 6, "Mar Ket Sat Sat"), ("Tau", 9, 42, 37, "Ven Sun Ven Mer"),
+              ("Gem", 10, 9, 58, "Mer Rah Jup Mar"), ("Can", 10, 44, 17, "Moo Sat Sun Sat"), ("Leo", 11, 10, 41, "Sun Ket Sat Jup")],
+    "planets": {"Sun": ("Aqu", 7, 29, 39, "Sat Rah Rah Sat"), "Moon": ("Ari", 23, 41, 46, "Mar Ven Sat Rah"),
+                "Mars": ("Pis", 15, 33, 51, "Jup Sat Jup Mer"), "Mercury": ("Aqu", 20, 40, 31, "Sat Jup Jup Mer"),
+                "Jupiter": ("Ari", 21, 5, 35, "Mar Ven Jup Ven"), "Venus": ("Pis", 22, 50, 36, "Jup Mer Moo Sat"),
+                "Saturn": ("Lib", 3, 54, 54, "Ven Mar Ven Jup"), "Rahu": ("Cap", 18, 15, 23, "Sat Moo Mer Ven"),
+                "Ketu": ("Can", 18, 15, 23, "Moo Mer Mer Sat")}}
+
+
+def _gold_rows(g):
+    return [(f"cusp {i + 1}", c) for i, c in enumerate(g["cusps"])] + list(g["planets"].items())
+
+
+for gname, g in (("chart 1 (1974)", GOLD_A), ("chart 2 rectified (1953)", GOLD_B), ("chart 2 unrectified (1953)", GOLD_C)):
+    bad, edge = [], []
+    for nm, (sg, d, m, sc, lords) in _gold_rows(g):
+        exp = [_AB[x] for x in lords.split()]
+        got = [[(k := kt.kp_lords(_L(sg, d, m, sc) + off / 3600))[x] for x in ("sign_lord", "star_lord", "sub_lord", "sub_sub_lord")]
+               for off in (0, 3, -3)]
+        if got[0] != exp:
+            (edge if exp in got else bad).append(nm)  # a printed second can sit on a sub-sub boundary (rounding in the source software)
+    check(f"golden {gname}: all 21 published sign / star / sub / sub-sub lords agree with kp_tables"
+          f"{' (' + str(len(edge)) + ' within 3 arc-seconds of a sub-sub boundary)' if edge else ''}", not bad and len(edge) <= 1)
+
+
+def _gold_chart(g):
+    pls = {}
+    for nm, (sg, d, m, sc, _l) in g["planets"].items():
+        k = kt.kp_lords(_L(sg, d, m, sc))
+        pls[nm] = {"sign_lord": k["sign_lord"], "star_lord": k["star_lord"], "sub_lord": k["sub_lord"], "sign_index": k["sign_index"]}
+    cusps = [_L(*c[:4]) for c in g["cusps"]]
+    return SimpleNamespace(asc=cusps[0], cusps=cusps, planets=pls)
+
+
+# engine against the published chart 1: same signs / stars / subs (the ephemeris and ayanamsa differ by a few arc-minutes)
+_g1 = KPState(date_of_birth="1974-10-19", time_of_birth="21:15", place_name="Kolkata", latitude=22.5726, longitude=88.3639, timezone="Asia/Kolkata")
+with core.calc(_g1) as _cx:
+    _gc = ch.chart_at(_cx, _cx.jd_from_local(_g1.local_datetime), _g1.latitude, _g1.longitude, _g1.local_datetime)
+_bad, _maxd = [], 0.0
+for _i, (_sg, _d, _m, _sc, _lords) in enumerate(GOLD_A["cusps"]):
+    _k = kt.kp_lords(_gc.cusps[_i])
+    _maxd = max(_maxd, abs(_gc.cusps[_i] - _L(_sg, _d, _m, _sc)) * 60)
+    if [_k["sign_lord"], _k["star_lord"], _k["sub_lord"]] != [_AB[x] for x in _lords.split()[:3]]:
+        _bad.append(_i + 1)
+for _nm, (_sg, _d, _m, _sc, _lords) in GOLD_A["planets"].items():
+    _p = _gc.planets[_nm]
+    _maxd = max(_maxd, abs(_p["longitude"] - _L(_sg, _d, _m, _sc)) * 60)
+    if [_p["sign_lord"], _p["star_lord"], _p["sub_lord"]] != [_AB[x] for x in _lords.split()[:3]]:
+        _bad.append(_nm)
+check("golden chart 1: engine gives the published sign / star / sub lords for all 12 cusps and 9 planets", not _bad)
+check("golden chart 1: engine longitudes within 5 arc-minutes of the printed ones (ayanamsa / ephemeris gap documented)", _maxd < 5.0)
+for _jd, _jt, _exp in (("2005-11-05", "11:56:04", ("Mars", "Mercury", "Saturn")), ("2006-04-01", "14:01:00", ("Mars", "Sun", "Sun"))):
+    _jm = KPState(date_of_birth=_jd, time_of_birth=_jt, place_name="Hyderabad", latitude=17.385, longitude=78.4867, timezone="Asia/Kolkata")
+    with core.calc(_jm) as _cx:
+        _jc = ch.chart_at(_cx, _cx.jd_from_local(_jm.local_datetime), 17.385, 78.4867, _jm.local_datetime)
+    _mn = _jc.planets["Moon"]
+    check(f"golden: RP Moon at {_jd} {_jt} Hyderabad = {_exp}", (_mn["sign_lord"], _mn["star_lord"], _mn["sub_lord"]) == _exp)
+
+# Dutta linkage kinds (synthetic planets)
+_syn = SimpleNamespace(planets={
+    "Sun": {"sign_lord": "Venus", "star_lord": "Mars", "sub_lord": "Ketu"}, "Moon": {"sign_lord": "Mars", "star_lord": "Mercury", "sub_lord": "Mars"},
+    "Mars": {"sign_lord": "Venus", "star_lord": "Mars", "sub_lord": "Mercury"}, "Mercury": {"sign_lord": "Venus", "star_lord": "Rahu", "sub_lord": "Ketu"},
+    "Jupiter": {"sign_lord": "Saturn", "star_lord": "Rahu", "sub_lord": "Ketu"}, "Venus": {"sign_lord": "Mercury", "star_lord": "Mars", "sub_lord": "Jupiter"},
+    "Saturn": {"sign_lord": "Mercury", "star_lord": "Jupiter", "sub_lord": "Mercury"}, "Rahu": {"sign_lord": "Mars", "star_lord": "Mercury", "sub_lord": "Ketu"},
+    "Ketu": {"sign_lord": "Venus", "star_lord": "Moon", "sub_lord": "Mercury"}})
+_kinds = lambda a, b: sorted({k["kind"] for k in rc.dutta_link(_syn, a, b)})  # noqa: E731
+check("Dutta link kind 1: same planet", _kinds("Sun", "Sun") == [1])
+check("Dutta link kind 2/3: Mars in the sub of Mercury (kind 2); Rahu in the star of Mercury (kind 3)", 2 in _kinds("Mercury", "Mars") and 3 in _kinds("Rahu", "Mercury"))
+check("Dutta link kind 3 both directions", 3 in _kinds("Saturn", "Jupiter") and 3 in _kinds("Jupiter", "Saturn"))
+check("Dutta link kind 4: Sun in a sign owned by Venus", 4 in _kinds("Sun", "Venus") and 4 in _kinds("Venus", "Sun"))
+check("Dutta link kind 5: Sun and Mercury both lean on Ketu (third planet named)",
+      any(k["kind"] == 5 and k["third_planet"] == "Ketu" for k in rc.dutta_link(_syn, "Sun", "Mercury")))
+check("Dutta link: no linkage -> empty list (Moon and Jupiter)", rc.dutta_link(_syn, "Moon", "Jupiter") == [])
+check("Dutta link is symmetric (same kinds whichever planet is X)", all(_kinds(a, b) == _kinds(b, a) for a in _syn.planets for b in _syn.planets))
+
+# the article's worked examples
+_ca, _cb, _cc = _gold_chart(GOLD_A), _gold_chart(GOLD_B), _gold_chart(GOLD_C)
+_la = rc.dutta_levels(_ca, {"sign": "Mars", "star": "Mercury", "sub": "Saturn"})
+check("article chart 1: all three levels link with the RP Moon (Mars / Mercury / Saturn)", _la["all_levels_linked"] and _la["levels_linked"] == 3)
+check("article chart 1: sign level = Mars in the sub of Mercury; star level = Rahu in the star of Mercury; sub level = Saturn in the star of Jupiter",
+      any(k["kind"] == 2 and "Mars is in the sub of Mercury" in k["text"] for k in _la["levels"]["sign"]["links"])
+      and any(k["kind"] == 3 and "Rahu is in the star of Mercury" in k["text"] for k in _la["levels"]["star"]["links"])
+      and any(k["kind"] == 3 and "Saturn is in the star of Jupiter" in k["text"] for k in _la["levels"]["sub"]["links"]))
+_oa = rc.rule_of_origin(_ca)
+check("article chart 1: Rule of Origin passes through the direct Jupiter - Saturn link (checks 1 and 2 fail, check 4 passes)",
+      _oa["passed"] and [c["passed"] for c in _oa["checks"]][:2] == [False, False] and _oa["checks"][3]["passed"])
+_lc = rc.dutta_levels(_cc, {"sign": "Mars", "star": "Sun", "sub": "Sun"})
+check("article chart 2 (first cast): sign level links through a third planet (Jupiter), star level (Moon vs Sun) has no link -> star level needs the correction",
+      _lc["levels"]["sign"]["linked"] and any(k["kind"] == 5 and k.get("third_planet") == "Jupiter" for k in _lc["levels"]["sign"]["links"])
+      and not _lc["levels"]["star"]["linked"] and _lc["first_level_without_link"] == "star" and not _lc["all_levels_linked"])
+_lb = rc.dutta_levels(_cb, {"sign": "Mars", "star": "Sun", "sub": "Sun"})
+check("article chart 2 (rectified): Lagna star lord Sun = RP Moon star lord Sun (same planet)",
+      _lb["levels"]["star"]["linked"] and any(k["kind"] == 1 for k in _lb["levels"]["star"]["links"]))
+_ob = rc.rule_of_origin(_cb)
+check("article chart 2 (rectified): Lagna sub lord Saturn is also the 9th sub lord -> Rule of Origin check 2 passes", _ob["passed"] and _ob["checks"][1]["passed"])
+_oc = rc.rule_of_origin(_cc)
+check("rule_of_origin result shape (4 checks, lords named)", len(_oc["checks"]) == 4 and _oc["lagna_sub_lord"] == "Moon" and _oc["ninth_sub_lord"] == "Venus")
+
+# the tool
+_J = dict(date="2005-11-05", time="11:56:04", place_name="Hyderabad", latitude=17.385, longitude=78.4867, timezone="Asia/Kolkata")
+_BG = dict(date_of_birth="1974-10-19", time_of_birth="21:15", place_name="Kolkata", latitude=22.5726, longitude=88.3639, timezone="Asia/Kolkata")
+tr0 = call("check_birth_time_rules", {"state": _BG, "judgment": _J})
+check("tool check_birth_time_rules: RP Moon at judgment = Scorpio, Mars / Mercury / Saturn",
+      (tr0["judgment"]["rp_moon"]["sign"], tr0["judgment"]["rp_moon"]["sign_lord"], tr0["judgment"]["rp_moon"]["star_lord"],
+       tr0["judgment"]["rp_moon"]["sub_lord"]) == ("Scorpio", "Mars", "Mercury", "Saturn"))
+check("tool check_birth_time_rules: the given time passes all three levels and the Rule of Origin (as in the article)",
+      tr0["given_birth_time"]["three_level_linkage"]["all_levels_linked"] and tr0["given_birth_time"]["rule_of_origin"]["passed"]
+      and tr0["given_birth_time"]["both_pass"])
+check("tool check_birth_time_rules: rules quoted, no scan block without scan_minutes",
+      "scan" not in tr0 and "Dutta" in tr0["linkage_rule"] and "Rule of Origin" in tr0["origin_rule"] and tr0["birth"]["ayanamsa"] == "KP_NEW")
+check("tool check_birth_time_rules: ruling planets of the judgment moment listed and lords flagged",
+      "Mars" in tr0["judgment"]["ruling_planets"] and set(tr0["given_birth_time"]["lagna_lords_among_ruling_planets"]) == {"sign_lord", "star_lord", "sub_lord"})
+tr1 = call("check_birth_time_rules", {"state": _BG, "judgment": _J, "scan_minutes": 10, "step_seconds": 30, "limit": 3})
+_hits = tr1["scan"]["stretches_where_both_pass"]
+check("tool scan: trial count, limit, and the stretch holding the given time comes first with offset 0",
+      tr1["scan"]["trial_times"] == 41 and len(_hits) <= 3 and _hits[0]["offset_minutes_from_given"] == 0.0 and _hits[0]["both_pass"])
+check("tool scan: stretches sorted by distance from the given time",
+      [h["offset_minutes_from_given"] for h in _hits] == sorted(h["offset_minutes_from_given"] for h in _hits))
+with core.calc(KPState(**_BG)) as _cx:
+    _all_pass = all(mo._birth_rules_at(_cx, datetime.fromisoformat(h["start"]), 22.5726, 88.3639,
+                                       {"sign": "Mars", "star": "Mercury", "sub": "Saturn"})["both_pass"] for h in _hits)
+check("tool scan: every listed stretch really passes (recompute the start of each)", _all_pass)
+tool_error("check_birth_time_rules", {"state": _BG, "judgment": _J, "scan_minutes": -1}, "cannot be negative")
+tool_error("check_birth_time_rules", {"state": _BG, "judgment": _J, "step_seconds": 1}, "step_seconds")
+tool_error("check_birth_time_rules", {"state": _BG, "judgment": _J, "scan_minutes": 600, "step_seconds": 5}, "Too many trial times")
+tool_error("check_birth_time_rules", {"state": _BG, "judgment": _J, "limit": 0}, "limit must")
+check("rectify caution now points to check_birth_time_rules",
+      "check_birth_time_rules" in call("rectify_birth_time", {"state": S, "events": [{"date": "2018-02-10", "event": "marriage"}], "minutes": 2})["caution"])
+
+
+# ---------------------------------------------------------------------------------- career facts (research round 5)
+cf = call("get_career_facts", {"state": S})
+with core.calc(KPState(**S)) as _cx:
+    _cn = srv._natal(_cx, KPState(**S))[0]
+_c10 = kt.kp_lords(_cn.cusps[9])
+_sub10 = _c10["sub_lord"]
+check("career: 10th cusp lords equal the chart's", (cf["tenth_cusp"]["sign_lord"], cf["tenth_cusp"]["star_lord"], cf["tenth_cusp"]["sub_lord"],
+                                                    cf["tenth_cusp"]["sub_sub_lord"]) == (_c10["sign_lord"], _c10["star_lord"], _sub10, _c10["sub_sub_lord"]))
+check("career: 10th CSL signifies = chart signification", cf["csl"]["planet"] == _sub10 and cf["csl"]["signifies"] == sorted(set(ch.signified(_cn, _sub10))))
+_via = set(_cn.sig[_sub10]["A"]) | set(_cn.sig[_sub10]["C"])
+check("career: via_star_lord = houses of the star lord (levels A and C)", set(cf["csl"]["via_star_lord"]) >= _via and set(cf["csl"]["via_star_lord"]) - _via <= set(_cn.agent_houses.get(_cn.planets[_sub10]["star_lord"], [])))
+_s6, _b7 = 6 in cf["csl"]["signifies"] or 6 in cf["csl"]["via_star_lord"], 7 in cf["csl"]["signifies"] or 7 in cf["csl"]["via_star_lord"]
+_expect = "both" if (_s6 and _b7) else "service" if _s6 else "business" if _b7 else "neither"
+check("career: service / business reading follows the flags", cf["service_or_business"]["reading_by_rule"].startswith(_expect)
+      and cf["service_or_business"]["service_house_6"]["signified"] == (6 in cf["csl"]["signifies"])
+      and cf["service_or_business"]["business_house_7"]["signified"] == (7 in cf["csl"]["signifies"]))
+check("career: own-effort income hits = 2, 6, 10 within the CSL's houses", cf["own_effort_income"]["hits"] == sorted({2, 6, 10} & set(cf["csl"]["signifies"]))
+      and cf["own_effort_income"]["all_three"] == ({2, 6, 10} <= set(cf["csl"]["signifies"])))
+_xc = {c["cusp"]: c for c in cf["cross_checks"]["items"]}
+check("career: three cross-checks present with the quoted house sets", sorted(_xc) == [6, 10, 11] and _xc[11]["required_any_of"] == [2, 6, 10, 11]
+      and _xc[6]["required_any_of"] == [2, 10, 11] and _xc[10]["required_any_of"] == [2, 6, 11])
+check("career: each cross-check recomputed (sub lord, hits, passed)", all(
+    c["sub_lord"] == kt.kp_lords(_cn.cusps[c["cusp"] - 1])["sub_lord"] and c["passed"] == bool(c["hits"])
+    and set(c["hits"]) == set(c["via_star_lord"]) & set(c["required_any_of"]) for c in cf["cross_checks"]["items"])
+      and cf["cross_checks"]["passed"] == sum(1 for c in cf["cross_checks"]["items"] if c["passed"]))
+check("career: event verdicts equal judge_event", all(cf["event_verdicts"][k] == ch.judge_event(_cn, event=k)["verdict"] for k in cf["event_verdicts"])
+      and {"service", "business", "promotion"} <= set(cf["event_verdicts"]))
+check("career: sub-sub lord block and field pointer name the star lord", cf["sub_sub_lord"]["planet"] == _c10["sub_sub_lord"]
+      and cf["field_pointer"]["star_lord_of_10th_csl"] == _cn.planets[_sub10]["star_lord"] and "no planet-to-occupation table" in cf["field_pointer"]["note"])
+check("career: facts-only note, no verdict words about success", "no prediction" in cf["note"].lower() and cf["birth"]["ayanamsa"] == "KP_NEW")
+cf2 = call("get_career_facts", {"state": S, "levels": "AB"})
+check("career: `levels` option narrows the CSL signification", set(cf2["csl"]["signifies"]) <= set(cf["csl"]["signifies"]))
+
+
+# ---------------------------------------------------------------------------------- ayanamsa evidence from the published charts
+_g43 = KPState(**{**_BG, "options": {"ayanamsa": "KP_UTOH"}})
+check("ayanamsa alias KP_UTOH -> LAHIRI_1940", _g43.options.ayanamsa == "LAHIRI_1940")
+with core.calc(_g43) as _cx:
+    _c43 = ch.chart_at(_cx, _cx.jd_from_local(_g43.local_datetime), _g43.latitude, _g43.longitude, _g43.local_datetime)
+_d43 = max(abs(_c43.planets[n]["longitude"] - _L(*GOLD_A["planets"][n][:4])) * 3600 for n in GOLD_A["planets"] if n != "Mars")
+_dc43 = max(abs(_c43.cusps[i] - _L(*GOLD_A["cusps"][i][:4])) * 3600 for i in range(12))
+check("LAHIRI_1940 reproduces the printed planet longitudes of published chart 1 within 40 arc-seconds (KP_NEW is ~4 arc-minutes off)", _d43 < 40)
+check("LAHIRI_1940 cusps within 150 arc-seconds (printed cusps rest on a slightly different place / clock)", _dc43 < 150)
+_lords43 = all([_c43.planets[n]["sign_lord"], _c43.planets[n]["star_lord"], _c43.planets[n]["sub_lord"]] == [_AB[x] for x in GOLD_A["planets"][n][4].split()[:3]] for n in GOLD_A["planets"])
+check("LAHIRI_1940 gives the published sign / star / sub lords for all 9 planets", _lords43)
+
+
+# ---------------------------------------------------------------------------------- Bosmia RP rectification + child-sex indicators
+_BB = dict(date_of_birth="1976-01-02", time_of_birth="19:00:00", place_name="Sardarshahr", latitude=28.4833, longitude=74.5333, timezone="Asia/Kolkata")
+_BJ = dict(date="2014-09-30", time="12:56:44", place_name="Alwaye", latitude=10.1, longitude=76.35, timezone="Asia/Kolkata")
+bz = call("rectify_birth_time_bosmia", {"state": _BB, "judgment": _BJ, "minutes": 60, "step_seconds": 20, "limit": 50})
+with core.calc(KPState(date_of_birth="2014-09-30", time_of_birth="12:56:44", place_name="Alwaye", latitude=10.1, longitude=76.35, timezone="Asia/Kolkata")) as _cx:
+    _ml = kt.kp_lords(_cx.lon("Moon", _cx.jd_from_local(datetime(2014, 9, 30, 12, 56, 44))))
+check("Bosmia: RP Moon lords at the judgment moment (five levels) equal kp_lords of the Moon",
+      bz["judgment"]["rp_moon"]["lords"] == {"sign": _ml["sign_lord"], "star": _ml["star_lord"], "sub": _ml["sub_lord"], "sub_sub": _ml["sub_sub_lord"], "sookshma": _ml["sookshma_lord"]})
+check("Bosmia: default preset book_fine matches Lagna sub and sub-sub against RP Moon sign / star / sub / sub-sub",
+      bz["rule"]["preset"] == "book_fine" and bz["rule"]["lagna_levels_to_match"] == ["sub", "sub_sub"] and bz["rule"]["moon_levels_allowed"] == ["sign", "star", "sub", "sub_sub"])
+check("Bosmia: trial count and counts consistent", bz["scan"]["trial_times"] == 2 * (60 * 60 // 20) + 1 and bz["scan"]["matching_stretches"] >= len(bz["matching"]) > 0)
+_moon5 = bz["judgment"]["rp_moon"]["lords"]
+with core.calc(KPState(**_BB)) as _cx:
+    _okall, _mid_ok = True, True
+    for h in bz["matching"]:
+        for t in (h["start"], h["end"], h["suggested_time"]):
+            a = kt.kp_lords(_cx.asc_only(_cx.jd_from_local(datetime.fromisoformat(t)), 28.4833, 74.5333))
+            _okall &= a["sub_lord"] in (_moon5["sign"], _moon5["star"], _moon5["sub"], _moon5["sub_sub"]) and a["sub_sub_lord"] in (_moon5["sign"], _moon5["star"], _moon5["sub"], _moon5["sub_sub"])
+        _mid_ok &= h["start"] <= h["suggested_time"] <= h["end"]
+check("Bosmia: start, end and suggested time of every listed stretch recompute to a passing Lagna", _okall)
+check("Bosmia: suggested time lies inside its stretch; stretches sorted nearest first", _mid_ok
+      and [h["offset_minutes_from_given"] for h in bz["matching"]] == sorted(h["offset_minutes_from_given"] for h in bz["matching"]))
+check("Bosmia: lagna lords reported down to the deepest matched level only", all(set(h["lagna_lords"]) == {"sign", "star", "sub", "sub_sub"} for h in bz["matching"]))
+bz2 = call("rectify_birth_time_bosmia", {"state": _BB, "judgment": _BJ, "minutes": 30, "step_seconds": 20, "preset": "ezine_fine"})
+check("Bosmia: ezine_fine preset uses RP Moon sub-sub and sub-sub-sub", bz2["rule"]["moon_levels_allowed"] == ["sub_sub", "sookshma"])
+bz3 = call("rectify_birth_time_bosmia", {"state": _BB, "judgment": _BJ, "minutes": 30, "step_seconds": 20, "asc_levels": ["star"], "moon_levels": ["star"]})
+check("Bosmia: custom levels override the preset", bz3["rule"]["lagna_levels_to_match"] == ["star"] and all(h["lagna_lords"]["star"] == bz3["judgment"]["rp_moon"]["lords"]["star"] for h in bz3["matching"]))
+check("Bosmia: note admits the fragmentary source", "fragmentary" in bz["rule"]["note"])
+raises("Bosmia: bad level rejected", lambda: rc.bosmia_match({"sub": "Sun"}, {"sub": "Sun"}, ["nope"], ["sub"]), core.KPError, "Unknown level")
+raises("Bosmia: empty level list rejected", lambda: rc.bosmia_match({"sub": "Sun"}, {"sub": "Sun"}, [], ["sub"]), core.KPError, "at least one")
+check("Bosmia: bosmia_match counts a level only when a Moon level has the same planet",
+      rc.bosmia_match({"sub": "Sun", "sub_sub": "Moon"}, {"sub": "Sun", "sub_sub": "Venus"}, ["sub", "sub_sub"], ["sub"])["passed"] is False
+      and rc.bosmia_match({"sub": "Sun", "sub_sub": "Moon"}, {"sub": "Sun", "sub_sub": "Moon"}, ["sub", "sub_sub"], ["sub", "sub_sub"])["passed"])
+tool_error("rectify_birth_time_bosmia", {"state": _BB, "judgment": _BJ, "preset": "magic"}, "preset must be")
+tool_error("rectify_birth_time_bosmia", {"state": _BB, "judgment": _BJ, "minutes": 0}, "minutes must be")
+tool_error("rectify_birth_time_bosmia", {"state": _BB, "judgment": _BJ, "minutes": 600, "step_seconds": 1}, "Too many trial times")
+tool_error("rectify_birth_time_bosmia", {"state": _BB, "judgment": _BJ, "asc_levels": ["x"]}, "Unknown level")
+tool_error("rectify_birth_time_bosmia", {"state": _BB, "judgment": _BJ, "limit": 0}, "limit must")
+
+import kp_gender as gd  # noqa: E402
+
+cs = call("get_child_sex_indicators", {"state": S})
+with core.calc(KPState(**S)) as _cx:
+    _gn = srv._natal(_cx, KPState(**S))[0]
+_c5 = kt.kp_lords(_gn.cusps[4])
+_csl5 = _c5["sub_lord"]
+_sb = _gn.planets[_csl5]["sub_lord"]
+_st = _gn.planets[_sb]["star_lord"]
+check("child sex: first child reads the 5th cusp; cusp lords equal the chart's", cs["cusp"] == 5 and cs["cusp_lords"]["sub_lord"] == _csl5)
+_r = {x["rule"]: x for x in cs["rules"]}
+check("child sex: r1 / r2 / r3 recomputed (planet, sign, odd / even)", _r["r1"]["detail"]["planet"] == _csl5 and _r["r2"]["detail"]["planet"] == _sb and _r["r3"]["detail"]["planet"] == _st
+      and all(_r[k]["result"] == ("male (odd sign)" if _gn.planets[_r[k]["detail"]["planet"]]["sign_index"] % 2 == 0 else "female (even sign)") for k in ("r1", "r2", "r3")))
+check("child sex: r4 tally has nine members and counts add up", len(_r["r4"]["members"]) == 9 and sum(_r["r4"]["tally"].values()) == 9
+      and _r["r4"]["tally"]["male"] == sum(1 for m in _r["r4"]["members"] if m["planet"] in ("Sun", "Mars", "Jupiter")))
+check("child sex: sign tally of the three lords", sum(_r["r4"]["signs_of_the_three_lords"]["tally"].values()) == 3)
+check("child sex: no combined verdict key; disagreement shown as agreement.note only", not any(k in cs for k in ("verdict", "prediction", "sex", "gender"))
+      and "not a verdict" in cs["agreement"]["note"] and isinstance(cs["agreement"]["r1_r2_r3_all_same"], bool))
+check("child sex: disclaimer and the source warning (no agreed rule, 1000-chart failure) are present", "Not a prediction" in cs["disclaimer"] and "thousand" in cs["sources_note"] and "general rule was not found" in cs["sources_note"])
+check("child sex: second child reads the 7th cusp, third the 9th", call("get_child_sex_indicators", {"state": S, "child_number": 2})["cusp"] == 7
+      and call("get_child_sex_indicators", {"state": S, "child_number": 3})["cusp"] == 9)
+check("child sex: odd signs male (Aries 0), even signs female (Taurus 1)", gd.sign_gender(0).startswith("male") and gd.sign_gender(1).startswith("female") and gd.sign_gender(11).startswith("female"))
+check("child sex: planet classes", [gd.planet_gender(p) for p in ("Sun", "Moon", "Mercury", "Rahu")] == ["male", "female", "neutral", "neutral"])
+tool_error("get_child_sex_indicators", {"state": S, "child_number": 4}, "child_number must be")
 
 print(f"\nAll {passed} checks passed")

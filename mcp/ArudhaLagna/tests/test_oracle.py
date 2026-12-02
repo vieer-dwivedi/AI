@@ -1,0 +1,133 @@
+"""Cross-checks against PyJHora (an independent implementation, used only as a test oracle).
+
+Known, documented divergences (both are PyJHora quirks, see README):
+  * PyJHora counts the lagna as a "planet" when comparing how many planets conjoin Mars/Ketu or Saturn/Rahu
+  * PyJHora takes the Sun's position at birth (not at sunrise) for Bhava/Hora/Ghati lagna (<= ~1 degree)
+"""
+
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+from oracle_pyjhora import HAVE_JHORA, random_births  # noqa: E402
+
+if HAVE_JHORA:
+    from oracle_pyjhora import C, chart_from_jhora, drik, jarudhas, charts, utils, jhora_chart, mine_sky, setup_jhora  # noqa: E402
+    import arudha_engine as E  # noqa: E402
+    from arudha_state import BirthState  # noqa: E402
+    from arudha_astro import sky_at, utc_to_jd  # noqa: E402
+    from datetime import timedelta, timezone  # noqa: E402
+
+
+def ang(a, b):
+    return abs(((a - b + 180.0) % 360.0) - 180.0)
+
+
+@unittest.skipUnless(HAVE_JHORA, "PyJHora not installed")
+class OracleTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        setup_jhora()
+        cls.births = random_births(200, seed=7)
+
+    def test_positions_and_ascendant(self):
+        for dt, lat, lon, tz in self.births:
+            _, _, pp = jhora_chart(dt, lat, lon, tz)
+            utc = (dt - timedelta(hours=tz)).replace(tzinfo=timezone.utc)
+            sky = sky_at(utc_to_jd(utc), "LAHIRI", "TRUE", lat, lon)  # PyJHora default node is the true node
+            self.assertLess(ang(sky.asc, pp[0][1][0] * 30 + pp[0][1][1]), 1e-3)
+            for p in range(9):
+                self.assertLess(ang(sky.lon[p], pp[p + 1][1][0] * 30 + pp[p + 1][1][1]), 0.02, C.PLANETS[p])
+
+    def test_mean_node_is_mean(self):
+        dt, lat, lon, tz = self.births[0]
+        utc = (dt - timedelta(hours=tz)).replace(tzinfo=timezone.utc)
+        m = sky_at(utc_to_jd(utc), "LAHIRI", "MEAN")
+        t = sky_at(utc_to_jd(utc), "LAHIRI", "TRUE")
+        self.assertLess(ang(m.lon[C.RAHU], t.lon[C.RAHU]), 2.0)
+        self.assertLess(ang(m.lon[C.KETU], (m.lon[C.RAHU] + 180) % 360), 1e-9)
+
+    def test_bhava_padas_match(self):
+        mismatches_other = 0
+        mismatches_scaq = 0
+        total = 0
+        for dt, lat, lon, tz in random_births(300, seed=11):
+            _, _, pp = jhora_chart(dt, lat, lon, tz)
+            ch = chart_from_jhora(pp)
+            mine = C.bhava_padas(ch)
+            theirs = jarudhas.bhava_arudhas_from_planet_positions(pp)
+            for i, (m, t) in enumerate(zip(mine, theirs)):
+                total += 1
+                if m["_final"] != t:
+                    if (ch.lagna + i) % 12 in (7, 10):
+                        mismatches_scaq += 1
+                    else:
+                        mismatches_other += 1
+        self.assertEqual(mismatches_other, 0, "padas of houses outside Scorpio/Aquarius must agree exactly")
+        self.assertLess(mismatches_scaq / total, 0.01, "Scorpio/Aquarius co-lord differences should stay rare")
+
+    def test_classical_mode_matches_pyjhora_forced_lords(self):
+        old = (jarudhas.house.const.scorpio_owner_for_dhasa_calculations, jarudhas.house.const.aquarius_owner_for_dhasa_calculations)
+        jarudhas.house.const.scorpio_owner_for_dhasa_calculations = 2    # Mars
+        jarudhas.house.const.aquarius_owner_for_dhasa_calculations = 6   # Saturn
+        try:
+            for dt, lat, lon, tz in random_births(150, seed=13):
+                _, _, pp = jhora_chart(dt, lat, lon, tz)
+                ch = chart_from_jhora(pp)
+                mine = C.bhava_padas(ch, mode="classical")
+                theirs = jarudhas.bhava_arudhas_from_planet_positions(pp)
+                self.assertEqual([m["_final"] for m in mine], theirs)
+        finally:
+            jarudhas.house.const.scorpio_owner_for_dhasa_calculations, jarudhas.house.const.aquarius_owner_for_dhasa_calculations = old
+
+    def test_graha_arudhas_match(self):
+        mis = tot = 0
+        for dt, lat, lon, tz in random_births(300, seed=17):
+            _, _, pp = jhora_chart(dt, lat, lon, tz)
+            ch = chart_from_jhora(pp)
+            mine = C.graha_arudhas(ch)
+            theirs = jarudhas.graha_arudhas_from_planet_positions(pp)
+            for p in range(9):
+                tot += 1
+                mis += mine[p]["_final"] != theirs[p + 1][0]
+        self.assertLess(mis / tot, 0.01)
+
+    def test_divisional_charts_match(self):
+        for dt, lat, lon, tz in random_births(40, seed=5):
+            _, _, pp1 = jhora_chart(dt, lat, lon, tz)
+            for n in C.SUPPORTED_VARGAS:
+                kwargs = {"chart_method": 2} if n == 2 else {}  # PyJHora method 2 = Parashara Hora (Sun/Moon halves)
+                place = drik.Place("t", lat, lon, tz)
+                jd = utils.julian_day_number((dt.year, dt.month, dt.day), (dt.hour, dt.minute, dt.second))
+                ppn = charts.divisional_chart(jd, place, divisional_chart_factor=n, **kwargs)
+                for p in range(-1, 9):
+                    lon_d1 = pp1[p + 1][1][0] * 30 + pp1[p + 1][1][1]
+                    self.assertEqual(C.varga_sign(lon_d1, n), ppn[p + 1][1][0], (n, p, lon_d1))
+
+    def test_special_lagnas(self):
+        checked = 0
+        for dt, lat, lon, tz in random_births(80, seed=21):
+            place = drik.Place("t", lat, lon, tz)
+            jd = utils.julian_day_number((dt.year, dt.month, dt.day), (dt.hour, dt.minute, dt.second))
+            st = BirthState(date_of_birth=dt.date().isoformat(), time_of_birth=dt.time().isoformat(), latitude=lat, longitude=lon, timezone_offset_hours=tz)
+            if dt.hour + dt.minute / 60.0 < drik.sunrise(jd, place)[0] + 0.01:
+                continue  # pre-dawn births: the two programs pick different civil days
+            mine = E.special_lagna_longitudes(E.bundle(st))
+            full = lambda t: t[0] * 30 + t[1]  # noqa: E731
+            self.assertLess(ang(mine["Sri Lagna"], full(drik.sree_lagna(jd, place))), 0.02)
+            self.assertEqual(int(mine["Indu Lagna"] // 30), int(full(drik.indu_lagna(jd, place)) // 30))
+            for name, fn in (("Bhava Lagna", drik.bhava_lagna), ("Hora Lagna", drik.hora_lagna), ("Ghati Lagna", drik.ghati_lagna)):
+                self.assertLess(ang(mine[name], full(fn(jd, place))), 1.2, name)  # Sun at sunrise vs at birth (<= ~1 deg)
+            theirs_hora = full(drik.hora_lagna(jd, place))
+            if int(theirs_hora // 30) == int(mine["Hora Lagna"] // 30):
+                v = full(charts.varnada_lagna((dt.year, dt.month, dt.day), (dt.hour, dt.minute, dt.second), place, varnada_method=1))
+                self.assertLess(ang(mine["Varnada Lagna"], v), 0.1, "Varnada")
+                checked += 1
+        self.assertGreater(checked, 35)
+
+
+if __name__ == "__main__":
+    unittest.main()

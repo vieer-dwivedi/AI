@@ -125,7 +125,7 @@ REMEMBER_SCHEMA = {
                 "type": "object",
                 "description": "Optional calculation settings. Omit unless the user asks for something specific (defaults are pure KP).",
                 "properties": {
-                    "ayanamsa": {"type": "string", "description": "KP_NEW (default), KP_OLD, LAHIRI, RAMAN."},
+                    "ayanamsa": {"type": "string", "description": "KP_NEW (default), KP_OLD, LAHIRI, RAMAN, LAHIRI_1940 (alias KP_UTOH)."},
                     "node_type": {"type": "string", "description": "mean (default) | true."},
                     "significator_method": {"type": "string", "description": "kp4level (default) | four_step | six_fold."},
                     "retrograde_rule": {"type": "string", "description": "report_only (default) | ksk_horary_cusp | strict."},
@@ -455,10 +455,10 @@ TOOL_CHOICE = """TOOL CHOICE (all dates in and out are LOCAL clock time at the p
   fruitful lords: get_fruitful_significators
 - transit timing: find_transit_triggers, find_double_transit, verify_event_day(when), find_stations, find_boundary_changes
 - ruling planets: get_ruling_planets(moment), get_ruling_planets_timeline; horary: cast_horary_chart / judge_horary(number)
-- birth-time work: get_lagna_changes, rectify_birth_time(events), compare_births(a, b); choosing a time: find_muhurta_windows
-- annual chart: get_kp_annual_chart(year); longevity / maraka facts: get_longevity_facts; health facts: get_health_facts
+- birth-time work: get_lagna_changes, rectify_birth_time(events), check_birth_time_rules(judgment, scan_minutes) (Dutta RP Moon linkage + Rule of Origin; one author's tests), rectify_birth_time_bosmia(judgment) (Bosmia RP method), compare_births(a, b); choosing a time: find_muhurta_windows
+- annual chart: get_kp_annual_chart(year); longevity / maraka facts: get_longevity_facts; health facts: get_health_facts; career facts: get_career_facts (no job / income prediction); child-sex rules: get_child_sex_indicators (rules side by side, never say the sex of a child will be X)
 - reference: get_kp_sub_table, lookup_longitude, get_ayanamsa, list_event_types, get_house_themes; place: lookup_place, get_timezone_info
-- Tools that take `moment` need date / time and place: if the place is not given the birth place is used."""
+- Tools that take `moment` or `judgment` need date / time and place: if the place is not given the birth place is used."""
 
 
 def _plan_block(plan: Optional[dict]) -> str:
@@ -546,7 +546,7 @@ class KPAgent:
         for tool in mcp_tools:
             raw = tool.args_schema if isinstance(tool.args_schema, dict) else tool.args_schema.model_json_schema()
             self.has_birth_arg[tool.name] = "birth" in raw.get("properties", {})
-            self.has_moment[tool.name] = "moment" in raw.get("properties", {})
+            self.has_moment[tool.name] = any(k in raw.get("properties", {}) for k in ("moment", "judgment"))
             schema, needs = _llm_schema(tool)
             if self.has_birth_arg[tool.name]:  # code injects the saved birth into `birth`
                 schema["parameters"].get("properties", {}).pop("birth", None)
@@ -857,10 +857,12 @@ class KPAgent:
             args["state"] = birth
         if birth and self.has_birth_arg.get(name):
             args["birth"] = birth
-        if birth and self.has_moment.get(name) and isinstance(args.get("moment"), dict):
-            for k in ("place_name", "latitude", "longitude", "timezone"):  # default the place of a moment to the birth place
-                if args["moment"].get(k) in (None, "") and birth.get(k) not in (None, ""):
-                    args["moment"][k] = birth[k]
+        if birth and self.has_moment.get(name):
+            for mkey in ("moment", "judgment"):
+                if isinstance(args.get(mkey), dict):
+                    for k in ("place_name", "latitude", "longitude", "timezone"):  # default the place of a moment to the birth place
+                        if args[mkey].get(k) in (None, "") and birth.get(k) not in (None, ""):
+                            args[mkey][k] = birth[k]
         text, is_error = await self._invoke(name, args)
         return text, is_error, None
 

@@ -3,9 +3,11 @@
 Local server for period-based timing in Jyotish. It states facts and the rule applied. Design, research notes and the
 session log are in `progress.md`; how to run the tests is in `test/README.md`.
 
-> **Status (2026-11-30, afternoon):** all 14 test files and the three PyJHora comparisons (Vimshottari only) pass with
-> real Swiss Ephemeris, and the HTTP server answered a real MCP client. **Still unverified:** the new nakshatra dashas
-> against PyJHora, the lord dossier against a trusted chart, rectification on real charts, and the accuracy of any rule.
+> **Status (2026-12-02):** all 17 test files pass with real Swiss Ephemeris. PyJHora comparisons pass for Vimshottari,
+> the seven native nakshatra dashas (`diff_systems.py`, fixed and Sun-arc years) and the structural yogas
+> (`diff_yogas.py`). Agreement with PyJHora shows two implementations read a rule the same way, not that the rule is
+> right. **Still unverified:** the lord dossier against a trusted chart and its tables against the Sanskrit,
+> rectification on real charts, and the accuracy of any rule. (HTTP check 2026-12-02: a real MCP client listed 27 tools and called `dba_yoga_activation`.)
 
 **Install note:** use `mcp<2` (2.x removed `FastMCP`). For the PyJHora comparisons use `PyJHora==5.0.0` with
 `--no-deps`; 5.0.6 needs an `h3` build that failed on Python 3.14. 5.0.0 also needs `timezonefinder`, `numpy`,
@@ -36,13 +38,13 @@ Restart a running server after code changes. The server has no authentication: k
 when `timezone` is absent). Chart tools also need `latitude` and `geo_longitude` (east positive).
 Old time-zone records (pre-1906 India, war time) should be checked against a source.
 
-## Tools (24)
+## Tools (27)
 | Group | Tools |
 |---|---|
 | Reference (no birth data) | `dba_year_convention_table`, `dba_list_systems`, `dba_list_event_rules`, `dba_explain_rule` |
 | Vimshottari periods | `dba_get_ladder`, `dba_get_boundaries`, `dba_find_periods`, `dba_intersect_windows`, `dba_window_bands` |
 | Uncertainty and input checks | `dba_resolution_report`, `dba_stability_report`, `dba_ayanamsa_shift_table`, `dba_rahu_ketu` |
-| Chart context | `dba_lord_dossier`, `dba_sandhi_windows`, `dba_node_agents` |
+| Chart context | `dba_lord_dossier`, `dba_sandhi_windows`, `dba_node_agents`, `dba_yoga_activation` |
 | Other systems | `dba_nakshatra_dasha`, `dba_applicability_audit`, `dba_multi_system_matrix` |
 | Event windows and rectification | `dba_find_event_windows`, `dba_rectify_dasha`, `dba_blind_recovery_test` |
 | Measurement | `dba_chance_baseline`, `dba_validation_register`, `dba_backtest`, `dba_stack_report` |
@@ -62,7 +64,8 @@ Defaults come first. Not every tool takes every option.
 | `nonexistent` | `shift_forward`, `reject` | A local time skipped by a clock change. |
 | `compound_relations` | `true`, `false` | Dignity uses five-fold or natural friendship. |
 | `node_aspects` | `none`, `jupiter_like` | Whether Rahu / Ketu cast aspects. |
-| `sub_start` | `own`, `next` | Non-Vimshottari systems: which lord opens the sub-periods. **Unverified.** |
+| `sub_start` | `own`, `next` | Non-Vimshottari systems: which lord opens the sub-periods. PyJHora uses `own` for all seven native systems (150-chart differential); not checked against a text. |
+| `gajakesari` | `bphs`, `position`, `moon_kendra` | Gaja Kesari reading: the full verse BPHS 36.3 (default), Jupiter in a kendra from lagna or Moon only, or the popular Moon-only short form. |
 | `mode` | `all`, `any`; also `last` for event windows | How lord conditions combine across levels. |
 | `combine` | `intersect`, `union` | How several rules' windows combine. |
 | `links` | `occupies`, `owns`, `aspects`, `with_house_lord`, `karaka` | How a lord connects to a house. Event windows default to occupies, owns, karaka; the matrix uses all. Rectification and the blind test use the event default. |
@@ -106,6 +109,6 @@ more than 600,000 periods are refused (`dba_find_periods`, `dba_intersect_window
 `dba_chance_baseline`). These are guards on size, not a promise about run time.
 
 ## Not built
-Transit overlay; yoga activation, Shadbala, Ashtakavarga and avasthas; Kalachakra,
+Transit overlay; Dhana and most other yogas, Shadbala, Ashtakavarga and avasthas; Kalachakra,
 rasi and annual dashas; Ashtottari and Shashtihayani timelines; dasha pairing; longevity module; more event rules;
 orchestrator agent plugin.
