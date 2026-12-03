@@ -67,6 +67,11 @@ def transit_overview(state: ChartState, when: Optional[str] = None) -> dict[str,
         row = {"planet": b, "longitude": round(lon, 4), "degree_in_sign": A.dms(A.deg_in_sign(lon)),
                "retrograde": pos[b]["retrograde"], **sign_row(ctx, b, si)}
         if b in D.PLANETS:
+            tbl = D.contrib_tables(ctx.opts.moon_table)[b]
+            row["classical_gochara"] = {
+                "favourable_from_moon": row["house_from_moon"] in tbl["Moon"], "favourable_houses_from_moon": tbl["Moon"],
+                "favourable_from_lagna": row["house_from_lagna"] in tbl["Lagna"], "favourable_houses_from_lagna": tbl["Lagna"],
+                "agrees_with_bindus": (row["house_from_moon"] in tbl["Moon"]) == (row["bindus"] >= 4)}
             row["kakshya"] = kakshya_info(ctx, b, lon)
             if row["bindus"] >= 4:
                 good += 1
@@ -80,6 +85,9 @@ def transit_overview(state: ChartState, when: Optional[str] = None) -> dict[str,
             "summary": {"planets_with_4_or_more_bindus": good, "planets_with_2_or_fewer_bindus": weak,
                         "jupiter": f"{jup['sign']} (house {jup['house_from_lagna']}): {jup['bindus']} bindus, SAV {jup['sav']}",
                         "saturn": f"{sat['sign']} (house {sat['house_from_lagna']}): {sat['bindus']} bindus, SAV {sat['sav']}"},
+            "gochara_note": ("classical_gochara: the houses from the natal Moon (and Lagna) in which each planet's transit is classically favourable are exactly "
+                             "the houses that the Moon (resp. Lagna) contributes to that planet's Ashtakavarga. Ashtakavarga refines that single-reference rule "
+                             "by adding the other six contributors."),
             "reading_guide": ("5+ bindus in the transiting planet's own BAV = results of that house/sign tend to come easily; 4 = middling; "
                               "3 or fewer = effort/delay. The sign's SAV is the background (BPHS: >30 favourable, <25 adverse). Within the sign, "
                               "the kakshya lord's bindu refines the timing. Always read with the running dasha.")}

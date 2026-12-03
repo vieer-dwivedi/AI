@@ -35,7 +35,7 @@ async def exercise(session, label):
     await session.initialize()
     tools = await session.list_tools()
     names = {t.name for t in tools.tools}
-    check(f"{label}: 22 tools over the wire", len(names) == 22, len(names))
+    check(f"{label}: 25 tools over the wire", len(names) == 25, len(names))
     r = await session.call_tool("chakra_get", {"chakra": "anahata", "sections": ["petals", "bija"]})
     data = json.loads(r.content[0].text)
     check(f"{label}: chakra_get over the wire", data["traditional"]["petals"] == 12 and data["traditional"]["bija"] == "yaṃ")

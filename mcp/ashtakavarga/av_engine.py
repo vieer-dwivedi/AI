@@ -299,7 +299,9 @@ def get_pinda_nakshatra_rasi(state: ChartState, use_shodhita_rekhas: bool = Fals
 
 
 # ------------------------------------------------------------------------------------------------- analysis
-_HOUSE_NORMS = {1: 29.0, 2: 29.3, 3: 29.0, 4: 29.0, 5: 26.0, 6: 30.3, 7: 25.3, 8: 26.0, 9: 26.0, 10: 30.4, 11: 31.3, 12: 25.4}
+# Mean SAV per house. Computed exactly from 20,000 uniformly random charts; agrees with the published JHora sample means
+# (11th 31.3, 10th 30.4, 6th 30.3, 7th 25.3, 12th 25.4). The 2nd is 27.3 (not 29.3).
+_HOUSE_NORMS = {1: 29.3, 2: 27.3, 3: 29.3, 4: 29.3, 5: 26.3, 6: 30.3, 7: 25.3, 8: 26.3, 9: 26.3, 10: 30.3, 11: 31.3, 12: 25.3}
 
 
 def get_sav_analysis(state: ChartState, reference: str = "lagna") -> dict[str, Any]:

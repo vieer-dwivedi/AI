@@ -31,6 +31,10 @@ CALC_RULES = {
          "(Scorpio). (BPHS 6.27-28)"),
     40: "Forty 0°45' parts. Odd signs count from Aries, even signs from Libra. (BPHS 6.29-30)",
     45: "Forty-five 0°40' parts. Movable signs count from Aries, fixed from Leo, dual from Sagittarius. (BPHS 6.31-32)",
+    81: "Nava-Navamsa: apply the Navamsa rule twice (the Navamsa position of the Navamsa position). Mathematically equals the absolute 81st harmonic. Jagannatha Hora.",
+    108: "Ashtottaramsa: the Dwadasamsa rule applied to the Navamsa position (D12 of D9), Jagannatha Hora's traditional-Parasara method.",
+    144: "Dwadas-Dwadasamsa: the Dwadasamsa rule applied twice (D12 of D12). Jagannatha Hora.",
+    150: "Nadiamsa (uniform): 150 parts of 12 arc-minutes counted forward from the sign itself (Jagannatha Hora / PVR). The classical unequal Chandra-Kala-Nadi table is not implemented.",
     60: ("Sixty 0°30' parts. Ignore the sign; take the degrees, multiply by 2, and count that many signs from the natal sign itself (so the first "
          "part is the natal sign). Each part has a name; names run forward in odd signs and reverse in even signs. (BPHS 6.33-41)"),
 }
@@ -55,6 +59,10 @@ READING_TIPS = {
     30: "Read the Trimshamsa lord and its nature for evils. Mars/Saturn Trimsamsas indicate harsher results (accidents, sufferings), Jupiter/Venus/Mercury milder. Sun reads like Mars, Moon like Venus.",
     40: "Read for overall auspicious/inauspicious effects, traditionally maternal-line legacy.",
     45: "Read for character, conduct and paternal-line legacy.",
+    81: "Research chart: compare each graha's D81 sign with its D9 sign to judge how firmly the Navamsa promise is held.",
+    108: "Research chart used for spiritual inclination; needs a birth time accurate to a few seconds.",
+    144: "Research chart; needs a birth time accurate to a few seconds.",
+    150: "Research chart; extremely sensitive to birth time (parts are 12 arc-minutes).",
     60: "Read the Shashtiamsa name and nature of every planet and house lord; a benefic Shashtiamsa supports good results, a malefic one spoils them even for strong planets.",
 }
 

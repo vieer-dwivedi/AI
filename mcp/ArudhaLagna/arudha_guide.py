@@ -45,7 +45,13 @@ GUIDE = {
     "timing_support": "get_arudha_transits relates transiting grahas to AL/UL/A7/A10 (conjunction, rashi drishti, Jupiter+Saturn together); "
                       "analyze_dasha_vs_arudha relates any dasha sign or lord (from the Dasha MCP) to AL/UL/A7.",
     "birth_time_check": "get_birth_time_sensitivity scans minutes around the birth time and reports when lagna, AL, A7, UL or any pada would change.",
-    "not_included": "Dasha calculation itself (use the separate Dasha MCP: Chara, Narayana, Vimshottari ...). Predictions are not generated: outputs are chart facts and attributed classical conditions.",
+    "dashas": "Narayana Dasa (Rath/PVR: seed = stronger of lagna and 7th; movable sign by sign, fixed every 6th, dual in trines; direction by the 9th from the seed; "
+              "Saturn/Ketu exceptions; length = count to lord minus 1, exalted +1, debilitated -1; second cycle = 12 minus first; antardasa seed = stronger of dasa sign and its 7th) "
+              "and K.N. Rao's Chara Dasa, each read against Lagna/AL/UL/A7. Other dashas (Vimshottari, Sthira, Mandooka ...) belong to the separate Dasha MCP; feed their signs/lords to analyze_dasha_vs_arudha.",
+    "yogas": "get_arudha_yogas lists classical AL conditions (JS 1.3: 11th from AL and means of income, Moon/Jupiter/Venus in the 2nd and 5th from AL, benefics in the 9th, AL-A7 raja yoga, Kemadruma from lagna/AL, argala on AL/lagna/7th, equal-planet pairs) with holds true/false.",
+    "ashtakavarga": "Standard BPHS Bhinna/Sarva tables; bindus in lagna, each pada and the houses from AL.",
+    "upapada_conditions": "get_upapada also reports BPHS ch. 30 combinations in the 2nd from UL (Saturn+Rahu, Venus+Ketu, Mercury+Rahu, Jupiter+Rahu, Mercury+Mars), Rahu/Ketu in the 2nd from the lord of the 7th from UL, and Ketu linked to UL or its lord (Rath's observation).",
+    "not_included": "Predictions are not generated: outputs are chart facts and attributed classical conditions. Not covered: Karakamsa yoga catalogue, Jaimini rashi-bala tables, Sthira/Mandooka/Vimshottari dashas, shodhana of ashtakavarga.",
     "tools": {
         "calculate_arudhas_from_signs": "No birth time needed: give lagna and planet signs.",
         "get_chart": "Sidereal positions, nakshatras, dignities, karakas, houses.",
@@ -62,6 +68,10 @@ GUIDE = {
         "get_arudha_transits": "Transits against AL/UL/A7/A10/lagna.",
         "analyze_dasha_vs_arudha": "Dasha signs/lords against AL/UL/A7.",
         "get_birth_time_sensitivity": "Birth-time stability of the padas.",
+        "get_arudha_yogas": "Classical AL conditions and a benefic/malefic influence screen of the padas.",
+        "get_narayana_dasha": "Narayana Dasa with dates, paka rasi, bhoga arudha and links to AL/UL/A7.",
+        "get_chara_dasha": "K.N. Rao Chara Dasa with dates and links to AL/UL/A7.",
+        "get_arudha_ashtakavarga": "Bhinna/Sarva bindus at lagna, padas and houses from AL.",
         "get_arudha_report": "Everything above in one call.",
     },
     "sources": [

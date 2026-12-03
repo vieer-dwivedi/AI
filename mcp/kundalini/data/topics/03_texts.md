@@ -74,19 +74,19 @@ An early hatha text attributed to Goraksha (versions differ; the earliest is usu
 title: Shiva Samhita
 evidence: textual
 tags: hatha, nadis, chakras
-sources: mallinson-singleton2017
+sources: mallinson-singleton2017, wiki-shiva-samhita
 related: hatha-yoga-pradipika, nadis
 
-A hatha compendium of roughly the 14th-15th century describing subtle anatomy, chakras, mudras, breath practice and the awakening of kundalini within a nondual outlook.
+A Sanskrit hatha compendium in five chapters. Its date is disputed: some scholars place it in the seventeenth century, while James Mallinson dates it before 1500, probably between 1300 and 1500. It presents yoga as the highest path to liberation and recommends it even for householders. Chapter 2 describes the body as a microcosm with its channels (nadis); chapter 3 covers the stages of practice and asana (it names 84 but teaches four); chapter 4 says that yoga practice can awaken kundalini and bring siddhis, and presents mudras; chapter 5 describes the chakras with their mantras. It was read here through a reference summary, not the text itself.
 
 === hatha-yoga-pradipika
 title: Hatha Yoga Pradipika
 evidence: textual
 tags: svatmarama, mudra, bandha, pranayama, nada
-sources: hyp-sinh1914, hyp-outline, mallinson-singleton2017
+sources: hyp-sinh1914, hyp-outline, mallinson-singleton2017, wiki-hyp
 related: mudras, bandhas, granthis, nada, svatmarama
 
-Svatmarama's 15th-century manual, compiled from earlier works. Its four chapters cover posture, purification and breath, mudra (where kundalini is central), and absorption including inner sound. The third chapter lists ten mudras, among them the great locks, khecari and shakti-chalana. The text stresses gradual practice under instruction.
+Svatmarama's 15th-century manual of four chapters and 389 verses, compiled from earlier works (Mallinson has identified eight early hatha texts behind it). Chapter 1 covers ethical duties and asana, chapter 2 breath control and purification, chapter 3 mudras and their results, and chapter 4 meditation, absorption (samadhi) and inner sound. Kundalini is pictured as a small serpent coiled at the base of the central channel; in the later model, mudras open that channel so kundalini rises to the crown and releases the nectar of immortality. This sits beside an older model based on bindu, and the text does not reconcile the two. The third chapter lists ten mudras, among them the great locks, khecari and shakti-chalana. The text stresses gradual practice under instruction.
 
 === sat-chakra-nirupana
 title: Sat-cakra-nirupana
@@ -168,3 +168,12 @@ sources: avalon1919
 related: john-woodroffe, sat-chakra-nirupana, colonial-era-translation
 
 Woodroffe's 1919 book: translations of two tantric works on laya yoga with a long introduction and commentary. Still widely used, though newer scholarship goes beyond it.
+
+=== kularnava-tantra
+title: Kularnava Tantra
+evidence: textual
+tags: kaula, shakta, tantra, kula
+sources: britannica-kularnava
+related: kaula-shakta, tantra-and-sexuality, early-tantric-origins
+
+A Shakta Tantra text of the Kaula current, whose title is glossed "Ocean of Tantrism". Reference summaries say it centres on goddess worship, mentions kundalini as the coiled power at the base of the spine that yogic practice can awaken, and describes unconventional ritual forms. The reference entry used here gives no composition date, so none is claimed. Its ritual material describes a tradition's practice and is not a recommendation.

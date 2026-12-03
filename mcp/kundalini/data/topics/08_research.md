@@ -3,7 +3,7 @@ title: Research landscape
 evidence: research
 tags: science, studies, evidence, overview
 sources: maxwell2022, corneille2021, woollacott2021, simon2021, greyson1993
-related: evidence-status, research-limitations, kundalini-yoga-research, tummo-research, awakening-surveys
+related: evidence-status, research-limitations, kundalini-yoga-research, tummo-research, awakening-surveys, voluntary-controls-research
 
 Four strands of work:
 
@@ -92,7 +92,7 @@ title: Physiology of a Kundalini Yoga master
 evidence: research
 tags: eeg, breathing, arambula, alpha, single case
 sources: arambula2001
-related: research-limitations
+related: research-limitations, swami-rama
 
 Arambula et al. (2001) recorded breathing, heart rate, EEG, skin conductance and pulse volume in one highly practised Kundalini Yoga meditator and reported more alpha activity during meditation, suggesting breathing pattern changes may contribute. One participant limits generalisation.
 
@@ -122,3 +122,12 @@ sources: jung1932
 related: models-of-kundalini, colonial-era-translation
 
 In 1932 Jung gave a seminar to the Psychological Club in Zurich, alongside the Indologist Wilhelm Hauer, reading the chakra sequence as a symbolic map of psychological development and of individuation. Jung treated it as a symbolic model for Western psychology and did not recommend Western people take up kundalini practice.
+
+=== voluntary-controls-research
+title: Voluntary-controls research with Swami Rama
+evidence: research
+tags: biofeedback, temperature, menninger, rama, green
+sources: green-beyond-biofeedback
+related: swami-rama, kundalini-meditator-physiology, research-limitations
+
+In March 1970 Elmer and Alyce Green recorded Swami Rama in their laboratory. In the published account he said he would warm one side of his hand relative to the other, and the thermistor records show the difference opening to about 7 F within minutes. The account was written by the involved researchers, covers one subject over a weekend, and describes no control group or replication. It is evidence that some trained people can alter peripheral skin temperature, which fits with biofeedback research. It is not evidence about kundalini.

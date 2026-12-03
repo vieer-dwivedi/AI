@@ -157,6 +157,13 @@ def get_arudha_yogas(state: BirthState) -> dict[str, Any]:
 
 
 @tool
+def get_arudha_ashtakavarga(state: BirthState) -> dict[str, Any]:
+    """Ashtakavarga (standard BPHS tables) read against the arudhas: Bhinna points of the seven planets, Sarva points per sign, and the bindus in the lagna and in each pada sign
+    (A1-A12), plus Sarva points of the houses counted from Lagna and from AL. Rath uses these with Narayana Dasa."""
+    return engine.get_arudha_ashtakavarga(state)
+
+
+@tool
 def get_narayana_dasha(state: BirthState, method: str = "pvr", on_date: Optional[str] = None, antardasha: str = "current", cycles: int = 2, year_type: str = "tropical") -> dict[str, Any]:
     """Narayana (Padakrama) Dasa, the Arudha school's sign dasa (Sanjay Rath / PVR): seed, order, lengths with dates, paka rasi and bhoga arudha of each dasa sign, and each period's
     house/links from Lagna, AL, UL and A7. method 'pvr' or 'rath' (antardasa rules); antardasha 'current', 'all' or 'none'; cycles 1 or 2; year_type tropical/sidereal/savana/gregorian.

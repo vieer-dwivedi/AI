@@ -37,7 +37,7 @@ mcp = FastMCP(
         "Past-life regression (PLR) knowledge and tools. Start with plr_topic_map, then search_knowledge or get_entry. "
         "The server reports what traditions, practitioners and researchers claim and what critics and experiments found; it does not "
         "assert that reincarnation is real or unreal, and it is not medical advice. Use screen_client before build_session_plan; "
-        "use check_era_plausibility and assess_claim to evaluate a regression story critically; use get_safety_guidance for ethics and risks. "
+        "use check_era_plausibility, assess_claim and review_transcript to evaluate a regression story critically; use get_safety_guidance for ethics and risks. "
         "If someone describes a crisis, give get_crisis_resources first."
     ),
 )
@@ -85,8 +85,8 @@ def plr_topic_map() -> dict:
             "find information": ["search_knowledge", "get_entry", "list_entries", "get_faq", "get_glossary"],
             "history and people": ["get_timeline", "get_person"],
             "traditions": ["get_tradition", "compare_traditions"],
-            "practice": ["get_technique", "list_techniques", "compare_approaches", "get_session_scripts", "get_question_bank", "analyze_question", "build_session_plan"],
-            "evidence": ["get_evidence", "get_hypotheses", "get_case", "list_cases", "assess_claim"],
+            "practice": ["get_technique", "list_techniques", "compare_approaches", "get_session_scripts", "get_question_bank", "analyze_question", "review_transcript", "build_session_plan"],
+            "evidence": ["get_evidence", "get_hypotheses", "get_case", "list_cases", "assess_claim", "build_verification_plan"],
             "plausibility": ["list_eras", "get_era", "check_era_plausibility", "population_history"],
             "safety": ["screen_client", "get_safety_guidance", "get_crisis_resources"],
             "themes": ["get_symptom_theme"],
@@ -208,6 +208,21 @@ def get_question_bank(phase: Optional[str] = None) -> dict:
 def analyze_question(question: str) -> dict:
     """Score a practitioner's question for leading wording (yes/no openers, naming eras/roles/trauma, tag questions, presuppositions) and suggest neutral alternatives."""
     return L.analyze_question(question)
+
+
+@tool
+def review_transcript(transcript: str, year: Optional[int] = None, era_id: Optional[str] = None, region: Optional[str] = None) -> dict:
+    """Review a regression transcript written as alternating lines ('Therapist: ...' / 'Client: ...'). Reports leading questions, practitioner-introduced details that the client later
+    echoes (contamination), pressure after 'I don't know', talk share, client-originated specifics, and (if year or era_id is given) anachronisms in the client's statements.
+    Returns a suggestion-risk grade (low / some / high) with recommendations."""
+    return L.review_transcript(transcript, year, era_id, region)
+
+
+@tool
+def build_verification_plan(story: str, year: Optional[int] = None, region: Optional[str] = None) -> dict:
+    """Turn a regression story into a verification protocol: a freeze list of specific vs vague details, base-rate warnings for common names, where to search (people, places, dates, roles,
+    death events, objects, language; India/Europe/Americas-specific archives), a 7-step blind protocol and common pitfalls. Does not search anything itself."""
+    return L.build_verification_plan(story, year, region)
 
 
 @tool
@@ -376,3 +391,52 @@ def kb_stats() -> dict:
     return {"entries": len(KB), "by_category": KB.categories(), "eras": len(pl_eras.ERAS), "anachronism_rules": len(pl_eras.ANACHRONISMS),
             "screening_items": len(pl_safety.SCREEN_ITEMS), "themes": len(pl_themes.THEMES), "hypotheses": len(pl_science.HYPOTHESES),
             "glossary_terms": len(pl_misc.GLOSSARY), "books": len(pl_misc.BOOKS)}
+
+
+# ------------------------------------------------------------------------------------------------- prompts and resources
+@mcp.prompt(name="evaluate_regression_story", description="Critically evaluate a past-life regression story using the server's tools.")
+def evaluate_regression_story(story: str, claimed_year: str = "", region: str = "") -> str:
+    return (
+        "Evaluate the following past-life regression story critically and fairly. Do not assert that reincarnation is real or unreal.\n\n"
+        f"STORY:\n{story}\n\nClaimed year: {claimed_year or 'unknown'}; region: {region or 'unknown'}.\n\n"
+        "Steps: (1) call check_era_plausibility for anachronisms (use the year if known); (2) call build_verification_plan to list specific vs vague details and where to check them; "
+        "(3) call get_hypotheses and say which explanations (cryptomnesia, imagination, suggestion, etc.) best fit what is described; (4) if the story came from a session transcript, "
+        "call review_transcript; (5) call assess_claim with honest values and show the factor breakdown; (6) end with next steps and a plain statement of what would count as strong evidence."
+    )
+
+
+@mcp.prompt(name="plan_ethical_session", description="Plan an ethically framed regression session: screening first, then a plan with consent and aftercare.")
+def plan_ethical_session(goal: str = "", approach: str = "standard") -> str:
+    return (
+        f"Help plan an ethically framed imagery/regression session. Goal: {goal or 'not stated'}; approach: {approach}.\n"
+        "Steps: (1) ask the person each screening item and call screen_client with all answers (stop and give get_crisis_resources if there is any risk of self-harm); "
+        "(2) only if the level is green, or amber with a licensed clinician, call build_session_plan with that level; (3) call get_symptom_theme for the stated goal and mention evidence-based care first; "
+        "(4) call get_safety_guidance('informed consent') and include honest consent wording; (5) remind them that the experience is imagery of uncertain origin."
+    )
+
+
+@mcp.prompt(name="explain_past_life_regression", description="Explain past-life regression to a beginner: what it is, the evidence, the risks.")
+def explain_past_life_regression(level: str = "beginner") -> str:
+    return (
+        f"Explain past-life regression at a {level} level in a balanced way. Use plr_topic_map, get_evidence('overview'), get_hypotheses, get_safety_guidance and get_faq. "
+        "Cover: what it is; where the idea comes from (compare_traditions); what children's-case research and critics say; what experiments on hypnosis and memory show; the risks; and how to decide. "
+        "Keep stance labels visible (claim, critique, tradition) and do not pick a side on whether reincarnation is real."
+    )
+
+
+@mcp.resource("plr://topic-map", mime_type="application/json", description="Map of topics and starting entries.")
+def resource_topic_map() -> str:
+    import json
+    return json.dumps(plr_topic_map(), indent=2)
+
+
+@mcp.resource("plr://safety/overview", mime_type="text/plain", description="The five safety rules and contraindications.")
+def resource_safety_overview() -> str:
+    a = KB.get("safety_overview")
+    b = KB.get("safety_contraindications")
+    return "\n".join([a.title, a.summary, *a.body, "", b.title, *b.body, "", L.DISCLAIMER])
+
+
+@mcp.resource("plr://glossary", mime_type="text/plain", description="Glossary of terms used in past-life regression and research.")
+def resource_glossary() -> str:
+    return "\n".join(f"{t}: {d}" for t, d in sorted(pl_misc.GLOSSARY.items()))

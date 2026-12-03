@@ -85,10 +85,13 @@ for e in EV.EVIDENCE:
     cited |= set(e["sources"])
 for t in T.OTHER_TRADITIONS:
     cited |= set(t["sources"])
+import chakra_topics as TPX
+for _t in TPX.TOPICS.values():
+    cited |= set(_t["sources"])
 cited |= set(T.NADIS["sources"]) | set(T.PRANA_VAYUS["sources"]) | set(T.KUNDALINI["sources"])
 check("every cited key exists in bibliography", cited <= keys, cited - keys)
 check("bibliography entries have required fields", all({"kind", "authors", "year", "title", "venue"} <= set(r) for r in R.REFERENCES.values()))
-check("kinds are known", {r["kind"] for r in R.REFERENCES.values()} <= {"primary_text", "scholarship", "modern_western", "clinical", "review", "safety", "tool"})
+check("kinds are known", {r["kind"] for r in R.REFERENCES.values()} <= {"primary_text", "scholarship", "modern_western", "clinical", "review", "safety", "tool", "web"})
 check("clinical refs all have DOIs", all(r.get("doi") for r in R.REFERENCES.values() if r["kind"] in ("clinical", "tool")))
 check("DOI format valid", all(re.fullmatch(r"10\.\d{4,9}/\S+", r["doi"]) for r in R.REFERENCES.values() if r.get("doi")))
 check("DOIs are unique", len([r["doi"] for r in R.REFERENCES.values() if r.get("doi")]) == len({r["doi"] for r in R.REFERENCES.values() if r.get("doi")}))
@@ -131,7 +134,7 @@ check("five minor vayus", len(T.PRANA_VAYUS["five_minor"]) == 5)
 check("HYP lists ten mudras", len(T.MUDRAS_HYP) == 10)
 check("HYP lists eight kumbhakas", len(T.HYP_KUMBHAKAS) == 8)
 check("five koshas", len(T.KOSHAS) == 5)
-check("traditions cover buddhist/shaiva/hatha/daoist/sufi/western", {t["id"] for t in T.OTHER_TRADITIONS} == {"buddhist_tantra", "kashmir_shaivism", "hatha_nath", "daoist_neidan", "sufi_lataif", "western_occult"})
+check("traditions cover buddhist/shaiva/hatha/upanishadic/early tantra/daoist/sufi/western", {t["id"] for t in T.OTHER_TRADITIONS} == {"buddhist_tantra", "kashmir_shaivism", "hatha_nath", "upanishadic_yoga", "early_tantra_variants", "daoist_neidan", "sufi_lataif", "western_occult"})
 check("nadi counts mentioned (72,000 and 350,000)", "72,000" in T.NADIS["overview"] and "350,000" in T.NADIS["overview"])
 
 # ---------- text quality ----------

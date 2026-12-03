@@ -23,7 +23,7 @@ title: Spontaneous movements across settings
 evidence: historical
 tags: shaking, trance, kia, charismatic, ecstatic dance
 sources: katz1982, maxwell2022
-related: motor-phenomena, kung-num
+related: motor-phenomena, kung-num, osho-kundalini-meditation
 
 Shaking and trance movements occur in many religious and healing settings, not only yoga. Context, expectation and group dynamics shape how they are interpreted, and the same movement may be welcomed in one setting and treated as illness in another.
 
@@ -179,3 +179,14 @@ sources: grof1989, lukoff1998, turner1995, mattson2025
 related: when-to-seek-help, psychosis-differential, clinician-guide
 
 Stanislav and Christina Grof used "spiritual emergence" for gradual unfolding and "spiritual emergency" for a crisis in which experiences overwhelm functioning. Lukoff, Lu and Turner proposed the DSM-IV category "Religious or Spiritual Problem" (V62.89, 1994). It survives as a Z code ("Religious or Spiritual Problem", Z65.8) in the DSM-5 and DSM-5-TR; later wording changes have not been verified here. These categories mean that distress about spiritual experience can be treated as a focus of care; they do not exclude mental illness, which has to be assessed separately.
+
+=== ecstatic-seizures-and-epilepsy
+title: Ecstatic seizures and temporal lobe epilepsy
+evidence: research
+tags: epilepsy, ecstatic aura, temporal lobe, differential
+sources: hansen2003, devinsky2008
+related: differential-overview, psychosis-differential, red-flags-urgent
+
+Some seizures, usually starting in the temporal lobe, begin with an aura of bliss, certainty, a sense of presence or a religious experience. In one case series of 11 patients with pleasurable or ecstatic auras, five had a religious or spiritual experience and eight had sensory hallucinations; diagnosis was often delayed. Reviews describe spiritual experience in epilepsy as one of several medical explanations clinicians must consider. This does not show that kundalini experiences are seizures, and it does not make them any less meaningful to the person. It is a reason to see a doctor when sudden, stereotyped episodes, lost time, tongue biting or confusion occur.
+
+risk: informational

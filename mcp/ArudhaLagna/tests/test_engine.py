@@ -210,6 +210,15 @@ class Invariants(unittest.TestCase):
         with self.assertRaises(C.ArudhaError):
             E.get_chara_dasha(st(), "2026-12-02", year_type="lunar")
 
+    def test_ashtaka_and_upapada_conditions(self):
+        a = E.get_arudha_ashtakavarga(st())
+        self.assertEqual(a["sav_total"], 337)
+        self.assertEqual(set(a["at_padas"]), {f"A{i}" for i in range(1, 13)})
+        self.assertEqual(sum(h["sav"] for h in a["houses_from_AL"]), 337)
+        u = E.get_upapada(st())
+        self.assertIn("bphs_ch30_and_rath_conditions", u)
+        self.assertIn("7th from UL", u["planets_7th_12th_from_UL"])
+
     def test_relationships_facts(self):
         r = E.get_arudha_relationships(st())
         self.assertIn("AL-A7", r["pairs"])

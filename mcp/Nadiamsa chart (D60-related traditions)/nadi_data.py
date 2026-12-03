@@ -65,3 +65,19 @@ AYANAMSAS = {
     "SURYASIDDHANTA": "SIDM_SURYASIDDHANTA", "ARYABHATA": "SIDM_ARYABHATA", "LAHIRI_ICRC": "SIDM_LAHIRI_ICRC",
 }
 AYANAMSA_ALIASES = {"CHITRAPAKSHA": "LAHIRI", "KRISHNAMURTI": "KP", "KP_NEW": "KP", "TRUE_CHITRA": "TRUE_CITRA", "B_V_RAMAN": "RAMAN"}
+
+
+# --- D60 recensions. The table above (shared with the sibling `shodasha` server) follows R. Santhanam's BPHS; other editions/commentators differ.
+# Alternative readings met in: Wikipedia 'Shashtiamsa' (Santhanam-based list), SoulandSigns D60 notes (BS Rao / GK Ojha), astroword.in D60 table.
+D60_ALT_NAMES: dict[int, list[str]] = {
+    5: ["Rakshogana"], 12: ["Yama"], 13: ["Varuna"], 14: ["Indra"], 16: ["Ahibhaga"], 17: ["Amritamshu"], 18: ["Chandra"], 19: ["Madhu"],
+    21: ["Padma"], 22: ["Vishnu"], 23: ["Vagesha", "Digambara"], 24: ["Dingchara"], 25: ["Dava"], 39: ["Purna Chandra"],
+}
+# number -> nature ('B'/'M') given by other sources where it conflicts with the table above (Wikipedia/Santhanam list: 16, 26; astroword: 26, 27)
+D60_ALT_NATURE: dict[int, str] = {16: "B", 26: "B", 27: "B"}
+# marked 'disputed' (no consensus) in astroword's table
+D60_DISPUTED = {36, 41}
+
+# --- Jaimini chara karakas (highest degree in sign first)
+KARAKAS_7 = ["Atmakaraka", "Amatyakaraka", "Bhratrikaraka", "Matrikaraka", "Putrakaraka", "Gnatikaraka", "Darakaraka"]
+KARAKAS_8 = ["Atmakaraka", "Amatyakaraka", "Bhratrikaraka", "Matrikaraka", "Pitrikaraka", "Putrakaraka", "Gnatikaraka", "Darakaraka"]

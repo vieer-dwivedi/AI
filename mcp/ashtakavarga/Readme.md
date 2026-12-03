@@ -2,7 +2,7 @@
 
 A complete, tested MCP server for **Ashtakavarga** (the Parashari eight-fold bindu system): the tables, the reductions,
 pindas, transits, kakshya, dasha overlay, muhurta, interpretation rules and a knowledge base of the whole subject.
-42 tools. Built on the Swiss Ephemeris (`pyswisseph`); it does **not** need PyJHora.
+44 tools. Built on the Swiss Ephemeris (`pyswisseph`); it does **not** need PyJHora.
 
 ## Run
 
@@ -31,20 +31,20 @@ Every chart tool takes one `state`, in **one** of two modes:
 `tradition` (`standard` | `pvr`), and the individual switches `moon_table`, `rasimana`, `lagna_occupies`, `nodes_occupy`, `node_type`.
 Times in tool arguments (`when`, `start`, `end`, `date`) are **local** to the chart's timezone: `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM`.
 
-## Tools (42)
+## Tools (44)
 | Group | Tools |
 |---|---|
 | knowledge (no chart) | `ashtakavarga_overview` `list_topics` `explain_topic` `get_glossary` `get_rules` `get_bav_contribution_rules` `get_reference_constants` `list_variants` `verify_tables` `get_worked_example` `interpret_bindus` `interpret_sav` `list_supported_vargas` `get_kakshya_table` |
 | tables | `get_chart_positions` `get_bhinnashtakavarga` `get_prastarashtakavarga` `get_sarvashtakavarga` `render_ashtakavarga_chart` `get_lagna_ashtakavarga` |
 | reductions & pindas | `get_trikona_shodhana` `get_ekadhipatya_shodhana` `get_shodhita_ashtakavarga` `get_sodhya_pinda` `get_pinda_nakshatra_rasi` |
-| natal analysis | `get_sav_analysis` `get_planet_analysis` `get_bhava_report` `get_karaka_readings` `get_full_report` |
-| transits & timing | `get_transit_ashtakavarga` `get_kakshya_for_position` `get_planet_transit_timeline` `get_strong_transit_windows` `get_slow_planet_outlook` `get_sade_sati_ashtakavarga` `get_dasha_ashtakavarga` |
+| natal analysis | `get_special_points_sav` `get_sav_analysis` `get_planet_analysis` `get_bhava_report` `get_karaka_readings` `get_full_report` |
+| transits & timing | `get_event_timing` `get_transit_ashtakavarga` `get_kakshya_for_position` `get_planet_transit_timeline` `get_strong_transit_windows` `get_slow_planet_outlook` `get_sade_sati_ashtakavarga` `get_dasha_ashtakavarga` |
 | muhurta | `get_muhurta_support` `get_muhurta_windows` `get_sun_month_ratings` `get_moon_day_ratings` |
 | validation | `compare_variants` `verify_tables` |
 
 Start with `ashtakavarga_overview`; `explain_topic` covers: overview, history_sources, terminology, eight_contributors, bhinnashtakavarga,
 prastara, sarvashtakavarga, trikona_shodhana, ekadhipatya_shodhana, shodhita_ashtakavarga, pinda, transit, kakshya, samudaya_rules,
-karaka_effects, longevity, dasha_integration, muhurta, varga_ashtakavarga, variants, limitations, workflow.
+karaka_effects, longevity, ashtakavarga_dasha_status, dasha_integration, gochara_connection, event_timing, special_points, compatibility, muhurta, varga_ashtakavarga, variants, limitations, workflow.
 
 ## Method and sources
 * **Tables**: BPHS contribution tables. Self-checking: planet totals 48/49/39/54/56/52/39 and SAV 337 are verified on every computation.
@@ -55,6 +55,10 @@ karaka_effects, longevity, dasha_integration, muhurta, varga_ashtakavarga, varia
 * **Pinda**: Rasi Pinda + Graha Pinda = Sodhya Pinda, standard Rasimana/Grahamana multipliers.
 * **Kakshya**: eight 3°45' parts per sign, lords Saturn, Jupiter, Mars, Sun, Venus, Mercury, Moon, Lagna.
 * **SAV bands** (BPHS Samudaya chapter): >30 favourable, 25-30 medium, <25 adverse, >40 exceptional.
+* **Event timing** (`get_event_timing`): transparent heuristic - Jupiter/Saturn over or aspecting the topic's natal significator signs with enough own bindus, plus Jupiter-Saturn double transit; every window lists its reasons. Health is deliberately not offered.
+* **Special points** (`get_special_points_sav`): SAV of Arudha Lagna, A2/A7/A10/A11, Upapada and Karakamsa (a Jaimini+Ashtakavarga convention, labelled as such).
+* **Classical gochara = Moon row of the tables**: the transit overview shows both views side by side (verified identity, see `gochara_connection`).
+* **Ashtakavarga Dasa is deliberately not computed** (named in BPHS but no reliable rule survives in accessible translations; see `ashtakavarga_dasha_status`). **Compatibility scoring** is also left out (no classical method).
 * **Longevity (Ayurdaya) is deliberately not computed**: the figures in the English BPHS are corrupted (units and values). The server explains the topic and exposes the ingredients.
 
 ### Documented variants (all selectable; `list_variants`, `compare_variants`)
@@ -68,8 +72,8 @@ karaka_effects, longevity, dasha_integration, muhurta, varga_ashtakavarga, varia
 
 ## Verification (all re-runnable)
 ```bash
-/workspaces/AI/claude/.venv/bin/python -m pytest mcp/ashtakavarga/test -q          # 59 unit tests, no PyJHora needed
-python mcp/ashtakavarga/test/try_client.py                                         # every tool through a real MCP stdio client (93 calls, incl. error cases)
+/workspaces/AI/claude/.venv/bin/python -m pytest mcp/ashtakavarga/test -q          # 65 unit tests, no PyJHora needed
+python mcp/ashtakavarga/test/try_client.py                                         # every tool through a real MCP stdio client (100 calls, incl. error cases)
 /workspaces/AI/.venv/bin/python mcp/ashtakavarga/test/crosscheck_pyjhora.py        # independent cross-check against PyJHora
 ```
 * 600 random-chart comparisons with PyJHora (BAV, SAV, Trikona, Ekadhipatya, Sodhya Pinda): **0 mismatches**.

@@ -2,7 +2,7 @@
 
 A researched, source-labelled MCP server on **chakra science**: the classical Indian system, its parallels in other traditions, the modern Western layer, the subtle-body framework around it, practices, history, and a graded review of what research does and does not show.
 
-Folder: `/workspaces/AI/mcp/chakra/` · Server name: `chakra` · 22 tools, 3 resources/templates, 3 prompts.
+Folder: `/workspaces/AI/mcp/chakra/` · Server name: `chakra` · 25 tools, 3 resources/templates, 3 prompts.
 
 ## Run
 
@@ -44,8 +44,11 @@ Run it as a script, not `python -m` (the folder name `mcp` would shadow the MCP 
 | `chakra_build_session` | timed session for a goal (segments sum exactly to the minutes) |
 | `chakra_chant_plan` | bīja chanting timer, pronunciation, breaths/min |
 | `chakra_reflect` | journaling questions (not an assessment) |
-| `chakra_correspondences` | popular planet and Hz/Solfeggio tables compared side by side with computed agreement (modern, no consensus, graded X) |
-| `chakra_references` | bibliography (53 entries, 21 with verified DOIs) |
+| `chakra_correspondences` | popular planet, Hz/Solfeggio, crystal, note and oil tables compared side by side with computed agreement (modern, graded X; crystals agree because they follow rainbow colours) |
+| `chakra_diagram` | schematic SVG lotus (petal count, Devanagari letters, bīja, simplified yantra) in SCN or modern colours |
+| `chakra_topics` | often-missed topics: Yoga Sūtra 3.29 navel wheel, Upaniṣads, how many chakras, classical uses (nyāsa, bhūta-śuddhi), Śrī Cakra, Āyurveda/marma, Reich, modern schools |
+| `chakra_primary_audit` | what was checked against the full Avalon 1919 translation of the Ṣaṭ-cakra-nirūpaṇa: confirmed, corrected, commentary-only, later additions |
+| `chakra_references` | bibliography (63 entries, 24 with verified DOIs) |
 | `chakra_safety` | breath, kundalini/meditation, voice, inversions, when to seek help |
 
 Resources: `chakra://overview`, `chakra://chakra/{id}`, `chakra://evidence`. Prompts: `explain_chakra`, `chakra_fact_check`, `study_plan`.
@@ -59,6 +62,8 @@ Resources: `chakra://overview`, `chakra://chakra/{id}`, `chakra://evidence`. Pro
 | `chakra_history.py` | timeline, glossary, myth-vs-fact |
 | `chakra_evidence.py` | graded evidence items and legend |
 | `chakra_practices.py` | practices, goals, safety, context note |
+| `chakra_audit.py` | verse-level audit against the full SCN translation |
+| `chakra_topics.py` | the often-missed topics |
 | `chakra_correspondences.py` | planet and frequency tables with their disagreements |
 | `chakra_refs.py` | bibliography (`verify_refs.py` checks DOIs) |
 | `chakra_engine.py` | pure query logic (resolution, search, session builder) |
@@ -72,9 +77,16 @@ python mcp/chakra/test/run_all.py            # offline: data integrity, tool beh
 python mcp/chakra/test/run_all.py --online   # also re-verifies every DOI against Crossref
 ```
 
+## Primary-text audit
+
+The full text of Avalon's 1919 translation of the Ṣaṭ-cakra-nirūpaṇa (archive.org scan) was downloaded and the translations of SCN 1-41 read against `chakra_data.py`. `chakra_primary_audit` lists every check: 
+confirmed, corrected (errors in earlier drafts, e.g. Maṇipūra's verse number, Rudra on a ram not a bull, the Ājñā deity and fruit, Gorakṣaśataka's date and which text holds the element map), commentary-only, and later additions not in the text.
+
 ## Known limits
 
-- Classical statements follow the SCN as translated by Avalon (1919) and secondary scholarship; verse numbers for some sections are approximate and flagged as such. Consult the translation before citing a verse.
-- Dates for the SCN (1526 vs 1577), the Kubjikāmata, and the Buddhist tantras are scholarly estimates.
-- Tibetan, Daoist and Sufi entries are structural summaries; lineages differ.
-- Evidence entries summarise the cited papers' abstracts/conclusions; they are not a substitute for reading them.
+- The audit is of an English translation of an OCR'd scan; verses 10, 11 and 28 are partly lost in the OCR, and the Sanskrit manuscripts were not consulted. Dates for the SCN (1526 vs 1577), the Kubjikāmata and the Buddhist tantras are scholarly estimates.
+- Netra Tantra, Abhinavagupta, Siddha-Siddhānta-Paddhati, Vijñāna Bhairava and Gorakṣa-paddhati details come from a secondary summary (Himalayan Institute) and were not checked in the Sanskrit; Gichtel (1701) comes from a Wikipedia timeline.
+- Nyāsa, bhūta-śuddhi, Śrī Cakra, Āyurveda/marma and Reich entries are background scholarship and flagged `medium`.
+- Tibetan, Daoist and Sufi entries are structural summaries; lineages differ. Planet and frequency tables are web samples, not authorities.
+- Evidence entries summarise abstracts and conclusions of the cited papers; they are not a substitute for reading them. Science coverage runs to 2025 (Mütze pranayama meta-analysis).
+- Search is keyword-based with light stemming; there is no semantic search or audio, the SVG diagrams are schematic, and the HTTP server has no authentication.

@@ -11,12 +11,14 @@ import re
 import unicodedata
 from typing import Any, Iterable, Optional
 
+import chakra_audit as AU
 import chakra_correspondences as C
 import chakra_data as D
 import chakra_evidence as EV
 import chakra_history as H
 import chakra_practices as P
 import chakra_refs as R
+import chakra_topics as TP
 import chakra_traditions as T
 
 ENGINE_VERSION = "1.0.0"
@@ -272,7 +274,12 @@ def _build_corpus() -> list[dict]:
         add("practice", cid, f"Practices for {cid}", flat(p))
     for k, r in R.REFERENCES.items():
         add("reference", k, r["title"], flat(r))
+    for tid, tp in TP.TOPICS.items():
+        add("topic", tid, tp["title"], flat(tp))
+    for i, a in enumerate(AU.AUDIT):
+        add("audit", f"a{i}", f"SCN {a['verse']} ({a['chakra']}): " + a["claim"][:50], flat(a))
     add("correspondence", "planets", "Planet correspondences (astrology)", flat(C.PLANET_SYSTEMS) + " " + C.AGREEMENT_NOTE)
+    add("correspondence", "crystals", "Crystal, gemstone, note and essential-oil correspondences", flat(C.CRYSTAL_SYSTEMS) + " " + flat(C.NOTE_SYSTEMS) + " " + flat(C.OIL_SYSTEMS) + " " + C.CRYSTAL_NOTE)
     add("correspondence", "frequencies", "Frequency (Hz) and Solfeggio correspondences", flat(C.FREQUENCY_TABLES) + " " + C.AGREEMENT_NOTE)
     return docs
 
@@ -543,6 +550,87 @@ def build_session(goal: str, minutes: int = 20, level: str = "beginner") -> dict
                 disclaimer=DISCLAIMER)
 
 
+
+# ------------------------------------------------------------------ SVG diagram
+_SCN_FILL = {"muladhara": "#B22222", "svadhisthana": "#E34234", "manipura": "#3B4C6B", "anahata": "#C62828", "vishuddha": "#7B5C8E", "ajna": "#F2F2F2", "sahasrara": "#FFFDF5"}
+_TEXT_ON = {"manipura": "#FFFFFF", "vishuddha": "#FFFFFF", "muladhara": "#FFFFFF", "anahata": "#FFFFFF", "svadhisthana": "#FFFFFF", "ajna": "#222222", "sahasrara": "#222222"}
+
+
+def _xml(s: str) -> str:
+    return (s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;"))
+
+
+def _yantra_svg(cid: str, cx: float, cy: float, r: float) -> str:
+    st = 'fill="none" stroke="#444" stroke-width="1.6"'
+    if cid == "muladhara":      # yellow square
+        return f'<rect x="{cx-r:.1f}" y="{cy-r:.1f}" width="{2*r:.1f}" height="{2*r:.1f}" fill="#F4D03F" stroke="#444" stroke-width="1.6"/>'
+    if cid == "svadhisthana":   # white crescent
+        return (f'<circle cx="{cx}" cy="{cy}" r="{r:.1f}" fill="#FFFFFF" stroke="#444" stroke-width="1.6"/>'
+                f'<circle cx="{cx+r*0.35:.1f}" cy="{cy}" r="{r*0.85:.1f}" fill="{_SCN_FILL[cid]}"/>')
+    if cid == "manipura":       # red downward triangle
+        pts = f"{cx-r:.1f},{cy-r*0.8:.1f} {cx+r:.1f},{cy-r*0.8:.1f} {cx:.1f},{cy+r:.1f}"
+        return f'<polygon points="{pts}" fill="#E74C3C" stroke="#444" stroke-width="1.6"/>'
+    if cid == "anahata":        # smoky hexagram
+        up = f"{cx:.1f},{cy-r:.1f} {cx+r*0.87:.1f},{cy+r*0.5:.1f} {cx-r*0.87:.1f},{cy+r*0.5:.1f}"
+        dn = f"{cx:.1f},{cy+r:.1f} {cx+r*0.87:.1f},{cy-r*0.5:.1f} {cx-r*0.87:.1f},{cy-r*0.5:.1f}"
+        return f'<polygon points="{up}" fill="#9AA0A6" fill-opacity="0.8" stroke="#444" stroke-width="1.6"/><polygon points="{dn}" fill="#9AA0A6" fill-opacity="0.8" stroke="#444" stroke-width="1.6"/>'
+    if cid == "vishuddha":      # white circle in downward triangle
+        return (f'<polygon points="{cx-r:.1f},{cy-r*0.8:.1f} {cx+r:.1f},{cy-r*0.8:.1f} {cx:.1f},{cy+r:.1f}" {st}/>'
+                f'<circle cx="{cx}" cy="{cy-r*0.1:.1f}" r="{r*0.55:.1f}" fill="#FFFFFF" stroke="#444" stroke-width="1.6"/>')
+    if cid == "ajna":           # downward triangle with a dot (liṅga)
+        return (f'<polygon points="{cx-r:.1f},{cy-r*0.8:.1f} {cx+r:.1f},{cy-r*0.8:.1f} {cx:.1f},{cy+r:.1f}" fill="#FFFFFF" stroke="#444" stroke-width="1.6"/>'
+                f'<circle cx="{cx}" cy="{cy-r*0.15:.1f}" r="{r*0.14:.1f}" fill="#444"/>')
+    return (f'<circle cx="{cx}" cy="{cy}" r="{r:.1f}" fill="#FFFFFF" stroke="#444" stroke-width="1.6"/>'  # sahasrara: full moon with triangle
+            f'<polygon points="{cx:.1f},{cy-r*0.7:.1f} {cx+r*0.6:.1f},{cy+r*0.45:.1f} {cx-r*0.6:.1f},{cy+r*0.45:.1f}" {st}/>')
+
+
+def diagram(chakra: str, style: str = "traditional", size: int = 480) -> dict:
+    """Schematic SVG of a chakra's lotus: petal count and letters from the SCN, simplified yantra, colours from the chosen layer."""
+    if style not in ("traditional", "modern"):
+        raise ChakraError("style must be 'traditional' or 'modern'")
+    if not 240 <= size <= 1200:
+        raise ChakraError("size must be between 240 and 1200")
+    c = resolve(chakra)
+    t = c["traditional"]
+    n_true = t["petals"]
+    n_draw = n_true if n_true <= 50 else 50           # the thousand petals are drawn as a single ring of 50 (the 50 letters)
+    letters = t["petal_letters_deva"] if n_true <= 50 else [x for x in t["petal_letters_deva"]] or []
+    if c["id"] == "sahasrara":
+        letters = ["अ", "आ", "इ", "ई", "उ", "ऊ", "ऋ", "ॠ", "ऌ", "ॡ", "ए", "ऐ", "ओ", "औ", "अं", "अः", "क", "ख", "ग", "घ", "ङ", "च", "छ", "ज", "झ", "ञ", "ट", "ठ",
+                   "ड", "ढ", "ण", "त", "थ", "द", "ध", "न", "प", "फ", "ब", "भ", "म", "य", "र", "ल", "व", "श", "ष", "स", "ह", "क्ष"]
+    fill = _SCN_FILL[c["id"]] if style == "traditional" else c["modern"]["hex"]
+    tcol = _TEXT_ON[c["id"]] if style == "traditional" else "#FFFFFF"
+    cx = cy = size / 2
+    R_out = size * 0.46
+    R_pet = R_out * 0.46            # petal centre radius
+    pet_len = R_out * 0.50
+    pet_w = max(6.0, min(R_out * 0.42, (2 * 3.14159 * R_pet / n_draw) * 0.55))
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}" width="{size}" height="{size}" role="img" aria-label="{_xml(c["name"])} lotus ({n_true} petals), schematic">',
+             f'<title>{_xml(c["name"])} ({_xml(c["devanagari"])}) - {n_true} petals - {style} colours - schematic</title>',
+             f'<rect width="{size}" height="{size}" fill="#FAFAF7"/>']
+    import math
+    for i in range(n_draw):
+        ang = 360.0 * i / n_draw
+        parts.append(f'<g transform="rotate({ang:.3f} {cx} {cy})"><ellipse class="petal" cx="{cx}" cy="{cy - R_pet - pet_len * 0.5:.2f}" rx="{pet_w / 2:.2f}" ry="{pet_len / 2:.2f}" fill="{fill}" fill-opacity="0.92" stroke="#333" stroke-width="1"/></g>')
+    if n_draw <= 50 and letters:
+        fs = max(7.0, min(18.0, pet_w * 0.75))
+        for i in range(n_draw):
+            ang = math.radians(360.0 * i / n_draw)
+            rr = R_pet + pet_len * 0.55
+            x, y = cx + rr * math.sin(ang), cy - rr * math.cos(ang)
+            parts.append(f'<text class="letter" x="{x:.1f}" y="{y:.1f}" font-size="{fs:.1f}" text-anchor="middle" dominant-baseline="central" fill="{tcol}" font-family="Noto Sans Devanagari, Mangal, serif">{_xml(letters[i % len(letters)])}</text>')
+    parts.append(f'<circle cx="{cx}" cy="{cy}" r="{R_pet:.1f}" fill="#FFFFFF" stroke="#333" stroke-width="1.2"/>')
+    parts.append(_yantra_svg(c["id"], cx, cy, R_pet * 0.62))
+    parts.append(f'<text class="bija" x="{cx}" y="{cy + R_pet * 0.05:.1f}" font-size="{R_pet * 0.42:.1f}" text-anchor="middle" dominant-baseline="central" fill="#111" font-family="Noto Sans Devanagari, Mangal, serif">{_xml(t["bija_deva"])}</text>')
+    caption = f'{c["name"]} - {n_true} petals' + (" (50 drawn: one ring of the 50 letters)" if n_true > 50 else "")
+    parts.append(f'<text x="{cx}" y="{size - 8}" font-size="13" text-anchor="middle" fill="#333" font-family="sans-serif">{_xml(caption)} - schematic, not to scale</text>')
+    parts.append("</svg>")
+    return dict(chakra=c["id"], style=style, petals_true=n_true, petals_drawn=n_draw, svg="".join(parts),
+                notes=["Schematic: petal count and letters follow the Ṣaṭ-cakra-nirūpaṇa; the yantra is simplified.",
+                       "traditional style uses the SCN lotus colours; modern style uses the rainbow palette (a 20th-century convention).",
+                       "The thousand petals of Sahasrāra are shown as one ring of fifty (the fifty letters, repeated twenty times in the text)." if n_true > 50 else "All petals shown."])
+
+
 # ------------------------------------------------------------------ correspondences
 def correspondences(topic: str) -> dict:
     t = norm_key(topic)
@@ -553,7 +641,39 @@ def correspondences(topic: str) -> dict:
         return dict(topic="frequencies", tables=C.FREQUENCY_TABLES, note=C.AGREEMENT_NOTE,
                     traditional_sound_link="The classical sound-link is the Sanskrit bīja syllable (laṃ, vaṃ, raṃ, yaṃ, haṃ, oṃ), not a pitch.",
                     provenance="modern, commercial/New-Age", evidence_grade="X (chakra-specific Hz effects are untested/unsupported)", disclaimer=DISCLAIMER)
-    raise ChakraError("topic must be 'planets' or 'frequencies'")
+    if t in ("crystals", "crystal", "stones", "gemstones"):
+        return dict(topic="crystals", systems=C.CRYSTAL_SYSTEMS, agreement=C.agreement(C.CRYSTAL_SYSTEMS), note=C.CRYSTAL_NOTE,
+                    provenance="modern; absent from the Ṣaṭ-cakra-nirūpaṇa", evidence_grade="X (no evidence that stones affect chakras or health)", disclaimer=DISCLAIMER)
+    if t in ("notes", "note", "music", "swara"):
+        return dict(topic="notes", systems=C.NOTE_SYSTEMS, note=C.NOTES_NOTE, provenance="modern", evidence_grade="X (no support for chakra-specific pitches)", disclaimer=DISCLAIMER)
+    if t in ("oils", "oil", "aromatherapy", "essential_oils", "essential oils"):
+        return dict(topic="oils", systems=C.OIL_SYSTEMS, note=C.OILS_NOTE, provenance="modern, single source", evidence_grade="X (no chakra-specific effect shown)", disclaimer=DISCLAIMER)
+    raise ChakraError("topic must be one of: planets, frequencies, crystals, notes, oils")
+
+
+# ------------------------------------------------------------------ topics / primary-text audit
+def topics(topic: Optional[str] = None) -> dict:
+    if not topic:
+        return dict(topics=[dict(id=k, title=v["title"], summary=v["summary"], confidence=v["confidence"]) for k, v in TP.TOPICS.items()])
+    k = norm_key(topic).replace(" ", "_")
+    if k not in TP.TOPICS:
+        close = difflib.get_close_matches(k, list(TP.TOPICS), n=3, cutoff=0.5)
+        raise ChakraError(f"unknown topic {topic!r}; options: {list(TP.TOPICS)}" + (f"; did you mean {close}?" if close else ""))
+    t = TP.TOPICS[k]
+    return dict(id=k, **{x: y for x, y in t.items() if x != "sources"}, sources=[R.format_ref(x) for x in t["sources"]], disclaimer=DISCLAIMER)
+
+
+def primary_audit(chakra: Optional[str] = None, status: Optional[str] = None) -> dict:
+    items = AU.AUDIT
+    if chakra:
+        cid = resolve(chakra)["id"]
+        items = [a for a in items if a["chakra"] in (cid, "all")]
+    if status:
+        st = status.strip().lower()
+        if st not in {"confirmed", "corrected", "commentary", "later"}:
+            raise ChakraError("status must be confirmed, corrected, commentary or later")
+        items = [a for a in items if a["status"] == st]
+    return dict(summary=AU.summary(), items=items, count=len(items))
 
 
 # ------------------------------------------------------------------ references / safety
@@ -588,7 +708,7 @@ def about() -> dict:
     return dict(
         name="chakra", version=ENGINE_VERSION,
         coverage=dict(chakras=len(D.CHAKRAS), traditions=len(T.OTHER_TRADITIONS), timeline_events=len(H.TIMELINE), glossary_terms=len(H.GLOSSARY),
-                      myths=len(H.MYTHS), planet_systems_compared=len(C.PLANET_SYSTEMS), evidence_items=len(EV.EVIDENCE), references=len(R.REFERENCES),
+                      myths=len(H.MYTHS), topics=len(TP.TOPICS), primary_text_checks=len(AU.AUDIT), planet_systems_compared=len(C.PLANET_SYSTEMS), evidence_items=len(EV.EVIDENCE), references=len(R.REFERENCES),
                       references_with_verified_doi=sum(1 for r in R.REFERENCES.values() if r.get("doi"))),
         method=("Classical statements come from the Ṣaṭ-cakra-nirūpaṇa (Avalon 1919 translation with Kālīcaraṇa's commentary), Haṭha texts and academic scholarship; "
                 "modern-layer claims are labelled. DOIs in the bibliography are machine-checked against Crossref by test/verify_refs.py."),

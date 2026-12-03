@@ -242,7 +242,7 @@ def dosha_analysis(text: str, own_dosha: Optional[str] = None) -> dict:
 TYPE_CUES = {
     "drishta": ("yesterday", "today", "saw", "seen", "same", "real life", "colleague", "office", "school", "friend", "neighbour", "neighbor", "news", "movie", "film", "video", "show", "reel", "scrolled", "watched"),
     "shruta": ("heard", "hear", "voice", "sound", "noise", "alarm", "music", "song", "said", "told", "call", "bell", "whisper", "shouted", "announcement"),
-    "anubhuta": ("felt", "cold", "hot", "thirst", "thirsty", "hungry", "toilet", "bladder", "touch", "smell", "taste", "pain", "pressure", "blanket"),
+    "anubhuta": ("cold", "hot", "thirst", "thirsty", "hungry", "toilet", "bladder", "touch", "smell", "taste", "pain", "pressure", "blanket"),
     "prarthita": ("wish", "wanted", "want", "longing", "hope", "desire", "crush", "dream of", "hoping", "wanting", "miss", "missing", "yearn"),
     "kalpita": ("imagine", "imagined", "fantasy", "fantasize", "story", "fiction", "fairy", "magic", "superhero", "castle", "dragon", "alien", "bizarre", "weird", "strange", "surreal"),
     "doshaja": ("fever", "ill", "sick", "indigestion", "acidity", "cough", "cold", "pain", "headache", "vomit", "nausea", "heartburn", "bloated", "congestion", "illness", "unwell"),
@@ -251,7 +251,8 @@ TYPE_CUES = {
 
 def classify_dream_type(text: str, day_residue: Optional[bool] = None, sound_while_asleep: Optional[bool] = None,
                         body_sensation: Optional[bool] = None, strong_wish: Optional[bool] = None,
-                        felt_unwell: Optional[bool] = None, symbolic_omen_like: Optional[bool] = None) -> dict:
+                        felt_unwell: Optional[bool] = None, symbolic_omen_like: Optional[bool] = None,
+                        omen_score: float = 0.0) -> dict:
     """Heuristic scoring of Charaka's seven dream types from the text and a few yes/no hints."""
     words = set(content_tokens(text)) | set(re.findall(r"[a-z]+(?: [a-z]+)?", normalize(text)))
     scores = {t: 0.0 for t in SEVEN_TYPES}
@@ -270,12 +271,18 @@ def classify_dream_type(text: str, day_residue: Optional[bool] = None, sound_whi
             reasons[t].append(why)
         elif flag is False and t != "bhavika":
             scores[t] -= 1
-    from sw_engine_hooks import omen_like_score  # late import avoids a cycle
-    omen = omen_like_score(text)
+    omen = float(omen_score or 0.0)
     if omen:
         scores["bhavika"] += omen
         reasons["bhavika"].append("it contains images that the classical omen lists name (this is not evidence that it predicts anything)")
+    others = sum(max(v, 0) for t, v in scores.items() if t != "bhavika")
+    omen_only = others == 0 and scores["bhavika"] > 0 and symbolic_omen_like is not True
     total = sum(max(v, 0) for v in scores.values())
+    if omen_only:
+        return {"most_likely_type": "undetermined", "ranking": [{"type": "bhavika", "score": round(scores["bhavika"], 1), "share": 1.0, "why": reasons["bhavika"]}],
+                "classical_note": ("Nothing in the text or your hints points to a day-residue, sound, body, wish, fancy or illness origin, and the images resemble classical omen images. "
+                                   "Charaka's 'bhavika' (prophetic) type can only be recognised by what happens afterwards, so this cannot be decided here; modern research finds no evidence of prophecy."),
+                "method": "Heuristic keyword scoring plus your yes/no hints; a text cannot settle the type, only the dreamer can.", "source_keys": ["charaka"]}
     if total == 0:
         ranking = [{"type": "kalpita", "score": 0.0, "share": 0.0, "why": ["nothing in the text points to any type; 'kalpita' (fancy) is the neutral default"]}]
         best = "kalpita"

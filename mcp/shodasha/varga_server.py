@@ -28,7 +28,7 @@ mcp = FastMCP(
     instructions=(
         "Shodasha Varga (the sixteen divisional charts of Brihat Parashara Hora Shastra): D1 Rasi, D2 Hora, D3 Drekkana, D4 Chaturthamsa, D7 Saptamsa, "
         "D9 Navamsa, D10 Dasamsa, D12 Dwadasamsa, D16 Shodasamsa, D20 Vimsamsa, D24 Chaturvimsamsa, D27 Saptavimsamsa, D30 Trimsamsa, D40 Khavedamsa, "
-        "D45 Akshavedamsa, D60 Shashtiamsa, plus D5, D6, D8, D11. Sidereal zodiac (default Lahiri). Pass the same birth `state` to every chart tool "
+        "D45 Akshavedamsa, D60 Shashtiamsa, plus D5, D6, D8, D11 and the extended D81, D108, D144, D150. Sidereal zodiac (default Lahiri). Pass the same birth `state` to every chart tool "
         "(or manual sidereal longitudes). `varga` accepts 9, 'D9' or 'navamsa'. Start with list_vargas / explain_varga for knowledge, "
         "get_shodashavarga_table for placements, get_vimshopaka_bala for strength, get_vargottama, and get_shashtiamsa_analysis for D60. "
         "Results are rule-based facts from classical rules, not predictions; birth time must be accurate for D16 and finer."
@@ -101,13 +101,14 @@ def _meta(ch) -> dict:
 # --------------------------------------------------------------------------------------------------------------------
 @tool
 def list_vargas(include_extra: bool = True) -> dict:
-    """List the divisional charts: the 16 of Parashara's Shodashavarga (and optionally D5, D6, D8, D11) with arc, BPHS signification and themes."""
+    """List the divisional charts: the 16 of Parashara's Shodashavarga, plus (include_extra) D5/D6/D8/D11 and the extended D81/D108/D144/D150, with arc, BPHS signification, themes and available calculation methods."""
     rows = []
     for n, v in T.VARGAS.items():
         if not v["core"] and not include_extra:
             continue
         rows.append({"varga": v["chart"], "name": v["name"], "sanskrit": v["sanskrit"], "divisions_per_sign": n, "arc": v["arc"],
-                     "in_shodashavarga": v["core"], "bphs_signification": v["bphs"], "themes": v["themes"]})
+                     "tier": v["tier"], "in_shodashavarga": v["core"], "bphs_signification": v["bphs"], "themes": v["themes"],
+                     "methods": C.methods_for(n)})
     return {"count_core": 16, "vargas": rows,
             "schemes": {k: [f"D{n}" for n in w] for k, w in T.VIMSHOPAKA_SCHEMES.items()}}
 
@@ -119,10 +120,11 @@ def explain_varga(varga: Union[int, str]) -> dict:
     v = T.VARGAS[n]
     weights = {k: w[n] for k, w in T.VIMSHOPAKA_SCHEMES.items() if n in w}
     return {"varga": v["chart"], "name": v["name"], "sanskrit": v["sanskrit"], "divisions_per_sign": n, "arc": v["arc"],
-            "in_shodashavarga": v["core"], "calculation": K.CALC_RULES[n], "bphs_signification": v["bphs"], "themes": v["themes"],
+            "tier": v["tier"], "in_shodashavarga": v["core"], "calculation": K.CALC_RULES[n], "bphs_signification": v["bphs"], "themes": v["themes"],
             "how_to_read": K.READING_TIPS.get(n, "Read as a chart in its own right using the relevant house, its lord and the karaka."),
             "vimshopaka_weights": weights or "Not part of any BPHS Vimshopaka scheme.",
-            "deities_or_names": K.reference_for(n), "parivritti_methods_available": [m for m, s in C.PARIVRITTI_SUPPORTED.items() if n in s]}
+            "deities_or_names": K.reference_for(n), "methods_available": C.methods_for(n),
+            "method_notes": {m: C.SPECIAL[m][n] for m in C.SPECIAL if n in C.SPECIAL[m]}}
 
 
 @tool
@@ -229,7 +231,7 @@ def calculate_chart(state: ChartState) -> dict:
 
 @tool
 def get_varga_chart(state: ChartState, varga: Union[int, str], method: str = "parashara") -> dict:
-    """One divisional chart: Lagna and every graha with varga sign, part, position, phase, deity (Shashtiamsa name/nature for D60). `method`: parashara | cyclic | even_reversed | somanatha."""
+    """One divisional chart: Lagna and every graha with varga sign, part, position, phase, deity (Shashtiamsa name/nature for D60). `method`: parashara (default) | cyclic | even_reversed | somanatha, or a division-specific variant such as jagannatha (D3), krishna_mishra (D9), raman (D11), even_backward (D7/D10/D12/D60) - see explain_varga for what each division offers."""
     ch = _chart(state)
     n = parse_varga(varga)
     return {**_meta(ch), **E.varga_chart(ch, n, method)}

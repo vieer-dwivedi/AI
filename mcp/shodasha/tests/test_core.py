@@ -196,13 +196,75 @@ def test_somanatha_alternate_scheme():
 
 def test_method_errors():
     with pytest.raises(C.VargaError):
-        C.divide(10, 30, "cyclic")
+        C.divide(10, 9, "jagannatha")          # variant defined only for D3
     with pytest.raises(C.VargaError):
-        C.divide(10, 9, "cyclic")
+        C.divide(10, 1, "cyclic")
     with pytest.raises(C.VargaError):
         C.divide(10, 99)
     with pytest.raises(C.VargaError):
         C.divide(10, 9, "nonsense")
+    assert "jagannatha" in C.methods_for(3) and "jagannatha" not in C.methods_for(9)
+    assert C.methods_for(9)[0] == "parashara" and "krishna_mishra" in C.methods_for(9)
+
+
+# ---------- extended vargas D81 / D108 / D144 / D150 ---------------------------------------------------------------
+def test_nava_navamsa_equals_absolute_81st_harmonic():
+    rnd = random.Random(8)
+    for _ in range(4000):
+        lon = rnd.uniform(0, 360)
+        assert sgn(lon, 81) == int(lon * 81 // 30) % 12 == sgn(lon, 81, "cyclic")
+
+
+def test_nested_divisions_follow_their_definition():
+    rnd = random.Random(9)
+    for n, (a, b) in C.NESTED.items():
+        for _ in range(2000):
+            lon = rnd.uniform(0, 360)
+            first = C.divide(lon, a)
+            assert sgn(lon, n) == C.divide(first.sign * 30 + first.varga_degree, b).sign
+
+
+def test_extended_hand_cases():
+    # D144 = D12 of D12: 0°01' Aries -> D12 Aries (part 0) -> position 0.4 -> D12 Aries
+    assert sgn(0.01, 144) == 0
+    # 2.6° Aries: D12 part 1 -> Taurus, position ~1.2° -> D12 part 0 -> Taurus
+    assert sgn(2.6, 144) == 1
+    # D108 = D12 of D9: 0.1° Aries -> D9 Aries(0.9°) -> D12 part 0 -> Aries. 30.1° Taurus -> D9 Capricorn(position 0.9) -> D12 Capricorn
+    assert sgn(0.1, 108) == 0 and sgn(30.1, 108) == 9
+    # and the absolute-part identity: D108 sign = (D9 sign + part inside the navamsa counted in 12ths) mod 12
+    rnd = random.Random(10)
+    for _ in range(1000):
+        lon = rnd.uniform(0, 360)
+        d9 = C.divide(lon, 9)
+        assert sgn(lon, 108) == (d9.sign + int(d9.fraction * 12 + 1e-9) % 12) % 12 or d9.fraction * 12 % 1 < 1e-6
+    # D150 uniform: 12 arc-minute parts counted from the sign
+    assert [sgn(0.01 + 0.2 * k, 150) for k in range(14)] == [k % 12 for k in range(14)]
+    assert sgn(30.01, 150) == 1 and sgn(30.21, 150) == 2
+
+
+# ---------- named variants ---------------------------------------------------------------------------------------
+def test_named_variants_hand_cases():
+    # Jagannatha Drekkana: Aries -> Ar,Le,Sg ; Taurus -> Cp,Ta,Vi ; Gemini -> Li,Aq,Ge ; Cancer -> Cn,Sc,Pi ; Leo repeats Aries
+    exp = {0: (0, 4, 8), 1: (9, 1, 5), 2: (6, 10, 2), 3: (3, 7, 11), 4: (0, 4, 8)}
+    for s_, e in exp.items():
+        assert tuple(sgn(s_ * 30 + x, 3, "jagannatha") for x in (1, 11, 21)) == e
+    # D7 even-sign variants (Taurus, 1st part): start 7th = Scorpio, backward continues Libra
+    assert sgn(30 + 0.1, 7, "even_backward") == 7 and sgn(30 + 4.5, 7, "even_backward") == 6
+    assert sgn(30 + 0.1, 7, "even_backward_end_7th") == 1 and sgn(30 + 25.9, 7, "even_backward_end_7th") == 7
+    # D10: Taurus first part starts 9th (Capricorn) and goes backward
+    assert sgn(30 + 0.1, 10, "even_backward") == 9 and sgn(30 + 3.1, 10, "even_backward") == 8
+    # D11 Raman is the mirror of the Rath rule
+    for lon in (0.1, 30.1, 95.5, 200.2):
+        assert sgn(lon, 11, "raman") == (11 - sgn(lon, 11)) % 12
+    # D12 even backward, D30 from sign, D60 from Aries
+    assert sgn(30 + 0.1, 12, "even_backward") == 1 and sgn(30 + 2.6, 12, "even_backward") == 0
+    assert sgn(30 + 5.5, 30, "from_sign") == (1 + 5) % 12
+    assert sgn(30 + 0.1, 60, "from_aries") == 0 and sgn(60 + 0.6, 60, "from_aries") == 1
+    # Krishna Mishra navamsa: fire forward from Aries; water backward from Cancer; air forward from Libra; earth backward from Capricorn
+    assert [sgn(0.1 + 3.4 * k, 9, "krishna_mishra") for k in range(3)] == [0, 1, 2]
+    assert [sgn(90.1 + 3.4 * k, 9, "krishna_mishra") for k in range(3)] == [3, 2, 1]
+    assert [sgn(180.1 + 3.4 * k, 9, "krishna_mishra") for k in range(3)] == [6, 7, 8]
+    assert [sgn(30.1 + 3.4 * k, 9, "krishna_mishra") for k in range(3)] == [9, 8, 7]
 
 
 def test_phase_and_position():

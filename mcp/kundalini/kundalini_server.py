@@ -132,7 +132,7 @@ def list_topics(category: Optional[str] = None, evidence: Optional[str] = None, 
 
 @mcp.tool()
 def search_topics(query: str, category: Optional[str] = None, evidence: Optional[str] = None, limit: int = 8) -> dict[str, Any]:
-    """Search the knowledge base (diacritics and common spellings such as cakra/chakra, saktipat/shaktipat are handled).
+    """Search the knowledge base (diacritics, common spellings such as cakra/chakra, small typos and everyday words like 'shaking' or 'hot spine' are handled).
     Returns ranked topics with a short summary. Use get_topic for the full text and sources."""
     k = kb()
     if not query or not query.strip():
@@ -143,7 +143,7 @@ def search_topics(query: str, category: Optional[str] = None, evidence: Optional
         raise ValueError(f"Unknown evidence label {evidence!r}. Choose from: {', '.join(EVIDENCE_LEVELS)}")
     limit = max(1, min(int(limit), 25))
     hits = k.search(query, category, evidence, limit)
-    res = [t.brief() | {"score": round(s, 1), "summary": t.summary(260)} for s, t in hits]
+    res = [t.brief() | {"score": round(s, 1), "summary": t.summary(260), "match_snippet": k.snippet(t, query)} for s, t in hits]
     out: dict[str, Any] = {"query": query, "count": len(res), "results": res}
     if not res:
         out["hint"] = "No match. Try fewer or different words, a Sanskrit term, or list_categories."

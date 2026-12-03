@@ -102,7 +102,7 @@ ENTRIES = [
       "Four chapters: Jnanadhikara, Kriyadhikara, Agamadhikara, Tattvasangrahadhikara.", "Torella, Raffaele. The Isvarapratyabhijnakarika of Utpaladeva (2002, Motilal).",
       "Seminal for Indian philosophy of consciousness.", aliases=["Isvarapratyabhijna", "IPK"], related=["pratyabhijna", "utpaladeva", "abhinavagupta"], sources=["torella-2002"], tags=["philosophy"]),
 
-    T("pratyabhijnahrdayam", "Pratyabhijñāhṛdayam (Kṣemarāja)", "Shaiva (Pratyabhijna)", "c. 1000-1050 CE",
+    T("pratyabhijnahrdayam", "Pratyabhijñāhṛdayam (Kṣemarāja)", "Shaiva (Pratyabhijna)", "early 11th c. (Kshemaraja, pupil of Abhinavagupta)",
       "Twenty sutras by Kshemaraja summarising the Pratyabhijna in prose, a classic introduction; 'Chitih svatantra vishvasiddhihetuh' is the first sutra.",
       None, "Singh, Jaideva. Pratyabhijnahrdayam: The Secret of Self-Recognition (Motilal, 1963); Lakshmanjoo's teaching on the text.", "The standard short introduction to Kashmir Shaiva philosophy.",
       related=["pratyabhijna", "kshemaraja"], sources=["singh-pratyabhijnahrdayam"], tags=["philosophy"]),

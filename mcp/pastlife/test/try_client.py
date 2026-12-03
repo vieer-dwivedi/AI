@@ -30,6 +30,7 @@ CALLS = [
     ("get_session_scripts", {"name": "observer_stance"}),
     ("get_question_bank", {"phase": "orientation"}),
     ("analyze_question", {"question": "Were you a soldier in the war when you were killed?"}),
+    ("review_transcript", {"transcript": "Therapist: What do you notice?\nClient: Sand and a river. I think it is 1500 BC.", "year": -1500}),
     ("build_session_plan", {"goal": "fear of water", "approach": "standard", "duration_minutes": 120, "screening_level": "green"}),
     ("screen_client", {"answers": {"pregnancy": True}}),
     ("screen_client", {"answers": {}}),

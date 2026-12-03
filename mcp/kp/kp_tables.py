@@ -225,6 +225,34 @@ EVENTS: dict[str, dict[str, Any]] = {
     "competition_success": _e("Success in competition", 6, [1, 6, 11], [5, 8, 12]),
     "partnership": _e("Business partnership", 7, [5, 7, 11], [6, 12]),
     "spiritual_progress": _e("Success in spiritual discipline", 9, [6, 9, 11], [], "Often read with 12."),
+    # --- research round 6 (2026-12): the KP "House Grouping" master table (P. P. Mitra / AstroSage KP learning pages) and KP horary lists ---
+    "signing_contract": _e("Signing a contract", 3, [3, 6, 9, 11], [], "House Grouping table: primary 3, supporting 6, 9, 11."),
+    "bank_overdraft": _e("Meeting a bank officer for an overdraft", 3, [3, 6, 9, 11], [], "House Grouping table: primary 3, supporting 6, 9, 11."),
+    "filing_court_case": _e("Filing a court case", 3, [3, 6, 11], [], "House Grouping table: primary 3, supporting 6, 11. Success of the case itself: litigation_success."),
+    "passport_or_visa": _e("Getting a passport, green card or visa", 3, [3, 9, 11, 12], [], "House Grouping table: primary 3, supporting 9, 11, 12."),
+    "start_of_journey": _e("Starting a journey", 3, [3, 5, 9, 11], [], "House Grouping table: primary 3, supporting 5, 9, 11."),
+    "transfer_of_place": _e("Change of place / transfer", 3, [3, 10, 11], [], "House Grouping table: primary 3, supporting 10, 11."),
+    "publication_profession": _e("Publication as a profession", 3, [2, 3, 11], [], "House Grouping table: primary 3, supporting 2, 11 (10 optional)."),
+    "possession_of_flat": _e("Taking possession of a flat or quarters", 4, [4, 9, 11], [], "House Grouping table: primary 4, supporting 9, 11."),
+    "foundation_of_house": _e("Laying the foundation of a house", 4, [4, 11], [], "House Grouping table: primary 4, supporting 11."),
+    "occupying_new_house": _e("Occupying a new house", 4, [4, 11], [], "House Grouping table: primary 4, supporting 11."),
+    "inherited_property": _e("Property or vehicle from inheritance", 8, [4, 8, 11], [], "House Grouping table: primary 8, supporting 4, 11."),
+    "surgery": _e("Undergoing surgery", 8, [6, 8, 12], [], "KP textbook: 8th CSL connected with 6 (sickness), 8 (surgery), 12 (hospital); done in the joint period of 6, 8, 12."),
+    "imprisonment": _e("Imprisonment", 12, [3, 8, 12], [], "House Grouping table: primary 12, supporting 3, 8."),
+    "release_from_confinement": _e("Discharge from hospital / release from jail", 4, [2, 4, 11], [], "KP rules lists: 4th CSL signifies 2, 4, 11."),
+    "good_health": _e("Good health", 1, [1, 11], [], "House Grouping table: primary 1, supporting 11."),
+    "success_by_own_effort": _e("Success in self efforts", 1, [1, 11], [], "House Grouping table: primary 1, supporting 11 (6 optional)."),
+    "lost_property_recovery": _e("Recovery of lost or stolen property (horary)", 11, [2, 6, 11], [8, 12],
+                                 "11th CSL signifies 2, 6, 11 (astrogle KP notes, JHora KP horary); one KP rules list reads the 2nd CSL for the same "
+                                 "houses; the ruling planets of the moment of judgment should agree with the horary 2, 6, 11 significators."),
+    "missing_person_return": _e("Return of a missing person (horary)", 11, [2, 8, 11], [],
+                                "11th CSL signifies 2, 8, 11 and the person returns in the joint period of 2, 8, 11 (KP Ezine July 2017). Sources "
+                                "conflict: see missing_person_return_alt (2, 4, 6, 11); a JHora note calls 8 and 12 unfavourable for recovery."),
+    "missing_person_return_alt": _e("Return of a missing person (horary, variant)", 11, [2, 4, 6, 11], [],
+                                    "Variant: 11th CSL signifies 2, 4, 6, 11 (astrogle KP notes); do not apply to a missing son (same note)."),
+    "arrival_of_person": _e("Arrival of an expected person (horary)", 7, [3, 7, 9, 11], [4, 8, 10, 12],
+                            "Source reads the STAR lord of the 7th CSL: 3, 5 or 9 with 7 or 11 = early arrival, 4, 8, 10, 12 = does not come. This "
+                            "entry judges the CSL's own signification (its first level is its star lord's houses); read the star lord line too."),
 }
 
 

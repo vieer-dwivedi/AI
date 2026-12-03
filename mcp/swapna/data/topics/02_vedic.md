@@ -59,7 +59,7 @@ tags: yama, nirriti, varuna, usas, sleep deity, gods of dreams
 sources: av-dreams, rv-10-164, rv-8-47
 related: vedic_dream_hymns, atharvaveda_dream_charms
 
-The Vedic poets give dreams no single author. A bad dream is Yama's agent (AV 6.46); its lord is 'the lord of mind' who is told to go to Nirriti (RV 10.164); its recipient is Trita and Dvita (RV 8.47); the dawn is its carrier. Sleep itself is a deity in the Atharvaveda (19.56 says sleep comes from a divine source) and is invoked as protection against nightmare. The pattern is of shared, shiftable responsibility: nobody is simply 'the dreamer who made it up'.
+The Vedic poets give dreams no single author. A bad dream is Yama's agent (AV 6.46); its lord is 'the lord of mind' who is told to go to Nirriti (RV 10.164); its recipient is Trita and Dvita (RV 8.47); the dawn is its carrier. Sleep itself is treated as a deity in the Atharvaveda (for example AV 19.56, which speaks of where sleep comes from) and is invoked as protection against nightmare. The pattern is of shared, shiftable responsibility: nobody is simply 'the dreamer who made it up'.
 
 === chandogya_dream_omen
 title: Chandogya Upanishad 5.2.8-9, the woman seen in a dream

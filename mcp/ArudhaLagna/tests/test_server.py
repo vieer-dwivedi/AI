@@ -17,7 +17,7 @@ EXPECTED_TOOLS = {
     "arudha_guide", "calculate_arudhas_from_signs", "get_chart", "get_arudha_lagna", "get_bhava_padas", "get_graha_arudhas", "get_upapada",
     "get_arudha_relationships", "get_argala", "get_rashi_drishti", "get_chara_karakas", "get_arudha_vargas", "get_special_lagnas",
     "get_arudha_transits", "analyze_dasha_vs_arudha", "get_birth_time_sensitivity", "get_arudha_report",
-    "get_arudha_yogas", "get_narayana_dasha", "get_chara_dasha",
+    "get_arudha_yogas", "get_narayana_dasha", "get_chara_dasha", "get_arudha_ashtakavarga",
 }
 
 
@@ -45,7 +45,7 @@ async def run_all():
                 "get_chara_karakas": {"state": STATE}, "get_arudha_vargas": {"state": STATE, "vargas": [1, 9]}, "get_special_lagnas": {"state": STATE},
                 "get_arudha_transits": {"state": STATE, "on_date": "2026-12-02"}, "analyze_dasha_vs_arudha": {"state": STATE, "signs": ["Leo"], "planets": ["Saturn"]},
                 "get_birth_time_sensitivity": {"state": STATE, "window_minutes": 20}, "get_arudha_report": {"state": STATE},
-                "get_arudha_yogas": {"state": STATE}, "get_narayana_dasha": {"state": STATE, "on_date": "2026-12-02"}, "get_chara_dasha": {"state": STATE, "on_date": "2026-12-02"},
+                "get_arudha_yogas": {"state": STATE}, "get_arudha_ashtakavarga": {"state": STATE}, "get_narayana_dasha": {"state": STATE, "on_date": "2026-12-02"}, "get_chara_dasha": {"state": STATE, "on_date": "2026-12-02"},
             }
             res = {}
             for name, args in calls.items():

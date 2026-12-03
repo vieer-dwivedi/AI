@@ -15,6 +15,7 @@ import pl_traditions
 import pl_science
 import pl_themes
 import pl_misc
+import pl_extra
 from pl_kb import KB, norm
 
 _LOADED = False
@@ -27,7 +28,7 @@ def load_kb():
     global _LOADED
     if _LOADED:
         return KB
-    for mod in (pl_history, pl_traditions, pl_methods, pl_science, pl_safety, pl_eras, pl_themes, pl_astro, pl_misc):
+    for mod in (pl_history, pl_traditions, pl_methods, pl_science, pl_safety, pl_eras, pl_themes, pl_astro, pl_misc, pl_extra):
         KB.add(mod.entries())
     _LOADED = True
     return KB
@@ -475,13 +476,240 @@ def astro_indicators(ketu_house: Optional[int] = None, rahu_house: Optional[int]
 TOPIC_MAP = {
     "What it is": ["tech_what_is_plr", "tech_hypnosis_basics", "faq_000"],
     "History and people": ["hist_overview", "person_stevenson", "person_wambach", "person_weiss"],
-    "World traditions": ["trad_common_concepts", "trad_hinduism", "trad_buddhism_theravada", "trad_buddhism_tibetan"],
+    "World traditions": ["trad_common_concepts", "trad_hinduism", "trad_buddhism_theravada", "trad_buddhism_tibetan", "trad_buddhist_recollection_method", "trad_tulku_recognition"],
     "Techniques": ["tech_intake_consent", "tech_bridge_affect", "tech_dmp", "tech_lbl", "tech_closing_grounding"],
-    "Evidence and critique": ["sci_overview", "sci_dops_data", "sci_stevenson_criticisms", "sci_spanos_1991", "sci_hypotheses_table"],
-    "Cases": ["case_bridey_murphy", "case_james_leininger", "case_jane_evans", "case_kumkum_verma"],
-    "Safety and ethics": ["safety_overview", "safety_contraindications", "safety_ethical_debate", "safety_crisis"],
+    "Evidence and critique": ["sci_overview", "sci_dops_data", "sci_stevenson_criticisms", "sci_spanos_1991", "sci_hypotheses_table", "sci_hypnosis_theories", "sci_hypnosis_neuroscience", "sci_cryptomnesia_experiments", "sci_proposed_mechanisms", "sci_xenoglossy_cases"],
+    "Cases": ["case_bridey_murphy", "case_james_leininger", "case_jane_evans", "case_kumkum_verma", "case_ryan_hammons", "case_imad_elawar", "case_swarnlata_mishra"],
+    "Safety and ethics": ["safety_overview", "safety_contraindications", "safety_ethical_debate", "safety_crisis", "safety_ai_and_apps"],
     "Themes and symptoms": ["theme_common_content", "theme_phobia_water", "theme_relationship_patterns"],
     "Historical plausibility": ["era_anachronism_rules", "era_population", "era_roman_empire"],
     "Astrology": ["astro_overview", "astro_ketu_houses"],
     "Reference": ["gloss_cryptomnesia", "book_000", "org_000", "faq_001"],
 }
+
+
+# --------------------------------------------------------------------------------------------------
+# transcript review
+# --------------------------------------------------------------------------------------------------
+_PRACT = r"(?:therapist|practitioner|hypnotist|hypnotherapist|facilitator|guide|interviewer|researcher|doctor|dr|t|q|p|h)"
+_CLIENT = r"(?:client|subject|participant|patient|regressee|respondent|child|c|s|a|r)"
+_TURN = re.compile(rf"^\s*(?P<who>{_PRACT}|{_CLIENT})\s*[:\-]\s*(?P<text>.*)$", re.IGNORECASE)
+_ROLE_WORDS = {"soldier", "priest", "farmer", "slave", "queen", "king", "nun", "monk", "merchant", "sailor", "witch", "knight", "pirate", "peasant",
+               "healer", "midwife", "warrior", "pilot", "prince", "princess", "servant", "noble", "gladiator", "samurai", "shaman", "doctor", "teacher"}
+_ERA_WORDS = {"ancient", "medieval", "roman", "egypt", "egyptian", "greek", "atlantis", "viking", "tudor", "victorian", "century", "war", "plague", "empire", "kingdom"}
+_UNSURE = re.compile(r"\b(i don'?t know|not sure|nothing|can'?t see|i can'?t|no idea|blank|unclear|don'?t see)\b", re.IGNORECASE)
+_PUSH = re.compile(r"\b(try again|try harder|come on|you must|you do know|you know|tell me|just say|look again|surely|force|really look|keep looking)\b", re.IGNORECASE)
+
+
+def _sentences(text: str) -> list:
+    return [s.strip() for s in re.split(r"(?<=[.?!])\s+", text) if s.strip()]
+
+
+def _lead_flags(sentence: str) -> list:
+    flags = []
+    is_q = sentence.rstrip().endswith("?")
+    for pattern, label, advice in pl_methods.LEADING_PATTERNS:
+        if label == "yes/no opener" and not is_q:
+            continue
+        if re.search(pattern, sentence, flags=re.IGNORECASE):
+            flags.append({"issue": label, "advice": advice})
+    return flags
+
+
+def _introduced_terms(text: str) -> set:
+    terms = set()
+    for sent in _sentences(text):
+        words = re.findall(r"[A-Za-z0-9'\-]+", sent)
+        for i, w in enumerate(words):
+            wl = w.lower().strip("'-")
+            if re.fullmatch(r"(1[0-9]{3}|20[0-9]{2}|[1-9][0-9]{2})", w):
+                terms.add(w)
+            elif i > 0 and re.fullmatch(r"[A-Z][a-z]{2,}", w):
+                terms.add(wl)
+            if wl in _ROLE_WORDS or wl in _ERA_WORDS:
+                terms.add(wl)
+    return terms
+
+
+def review_transcript(transcript: str, year: Optional[int] = None, era_id: Optional[str] = None, region: Optional[str] = None) -> dict:
+    if not transcript or not transcript.strip():
+        return {"error": "empty transcript"}
+    turns = []  # (speaker 'P'|'C', text)
+    for raw in transcript.splitlines():
+        if not raw.strip():
+            continue
+        m = _TURN.match(raw)
+        if m:
+            who = m.group("who").lower()
+            side = "P" if re.fullmatch(_PRACT, who, flags=re.IGNORECASE) else "C"
+            turns.append([side, m.group("text").strip()])
+        elif turns:
+            turns[-1][1] += " " + raw.strip()
+    if not any(t[0] == "P" for t in turns) or not any(t[0] == "C" for t in turns):
+        return {"error": "could not find both practitioner and client turns; prefix lines with 'Therapist:' / 'Client:' (also accepted: Hypnotist, Guide, Interviewer; Subject, Participant, Patient)."}
+
+    leading, q_scores = [], []
+    for idx, (side, text) in enumerate(turns):
+        if side != "P":
+            continue
+        for sent in _sentences(text):
+            flags = _lead_flags(sent)
+            if sent.endswith("?"):
+                q_scores.append(max(0, 100 - 25 * len(flags)))
+            if flags:
+                leading.append({"turn": idx + 1, "text": sent, "issues": [f["issue"] for f in flags], "advice": [f["advice"] for f in flags]})
+
+    # contamination: terms the practitioner introduced that the client later repeats without having said them first
+    seen_by_client: set = set()
+    introduced: dict = {}
+    echoes = []
+    for idx, (side, text) in enumerate(turns):
+        terms = _introduced_terms(text)
+        low = text.lower()
+        if side == "P":
+            for t in terms:
+                if t not in introduced and t not in seen_by_client:
+                    introduced[t] = idx + 1
+        else:
+            for t, first in list(introduced.items()):
+                if t not in seen_by_client and re.search(rf"(?<![a-z0-9]){re.escape(t)}(?![a-z0-9])", low):
+                    echoes.append({"term": t, "introduced_by_practitioner_turn": first, "client_repeats_in_turn": idx + 1,
+                                   "client_text": text[:140]})
+            seen_by_client |= {w for w in re.findall(r"[a-z0-9']+", low)}
+
+    # pressure after the client signals uncertainty
+    pressure = []
+    for idx in range(len(turns) - 1):
+        if turns[idx][0] == "C" and _UNSURE.search(turns[idx][1]) and turns[idx + 1][0] == "P" and _PUSH.search(turns[idx + 1][1]):
+            pressure.append({"client_turn": idx + 1, "client_said": turns[idx][1][:100], "practitioner_turn": idx + 2, "practitioner_said": turns[idx + 1][1][:140]})
+    uncertain_turns = sum(1 for s, t in turns if s == "C" and _UNSURE.search(t))
+
+    client_text = " ".join(t for s, t in turns if s == "C")
+    pract_words = sum(len(t.split()) for s, t in turns if s == "P")
+    client_words = len(client_text.split())
+    client_specifics = sorted({w for sent in _sentences(client_text) for i, w in enumerate(re.findall(r"[A-Za-z0-9']+", sent))
+                               if (i > 0 and re.fullmatch(r"[A-Z][a-z]{2,}", w)) or re.fullmatch(r"[0-9]{3,4}", w)})
+
+    anach = None
+    if year is not None or era_id:
+        anach = check_era_plausibility(client_text, year, era_id, region)
+        anach = {"verdict": anach.get("verdict"), "anachronisms": anach.get("anachronisms", []), "error": anach.get("error")}
+    n_q = len(q_scores)
+    leading_rate = round(100 * len({l["turn"] for l in leading}) / max(1, sum(1 for s, _ in turns if s == "P")))
+    avg_neutral = round(sum(q_scores) / n_q) if n_q else None
+    if len(echoes) >= 3 or leading_rate >= 40 or pressure:
+        grade = "high suggestion risk"
+    elif echoes or leading_rate >= 15:
+        grade = "some suggestion risk"
+    else:
+        grade = "low suggestion risk"
+    recs = []
+    if leading:
+        recs.append("Rewrite flagged questions into open prompts (see get_question_bank).")
+    if echoes:
+        recs.append("Details the client repeated after the practitioner introduced them cannot count as independent specifics; remove them before any verification.")
+    if pressure:
+        recs.append("Accept 'I don't know': do not push after the client signals uncertainty.")
+    if client_words and pract_words > client_words:
+        recs.append("The practitioner spoke more than the client; aim for the client to produce most of the content.")
+    if not recs:
+        recs.append("No major problems found by this automated screen; still record details verbatim and verify independently.")
+    return {
+        "turns": {"practitioner": sum(1 for s, _ in turns if s == "P"), "client": sum(1 for s, _ in turns if s == "C")},
+        "word_counts": {"practitioner": pract_words, "client": client_words},
+        "questions_asked": n_q, "average_question_neutrality_0_100": avg_neutral, "leading_turn_rate_pct": leading_rate,
+        "leading_items": leading, "contamination_echoes": echoes, "pressure_after_uncertainty": pressure, "client_uncertain_turns": uncertain_turns,
+        "client_originated_specifics": client_specifics[:40],
+        "anachronism_check": anach if anach is not None else "skipped (give year or era_id to check the client's statements)",
+        "suggestion_risk": grade, "recommendations": recs,
+        "limits": "Pattern-based screen of wording and word overlap; it cannot judge tone, intonation or hypnotic suggestion beyond the words, and capitalised words are used as a proxy for names and places.",
+        "disclaimer": DISCLAIMER,
+    }
+
+
+# --------------------------------------------------------------------------------------------------
+# verification plan
+# --------------------------------------------------------------------------------------------------
+_COMMON_NAMES = {"john", "mary", "anna", "anne", "william", "james", "maria", "peter", "paul", "thomas", "george", "elizabeth", "sarah", "david", "joseph", "henry", "charles",
+                 "ahmed", "mohammed", "muhammad", "ali", "ram", "krishna", "shyam", "sita", "lakshmi", "rani", "raja", "singh", "kumar", "devi", "jose", "juan", "pierre", "hans"}
+_DEATH_WORDS = re.compile(r"\b(died|death|killed|drowned|executed|hanged|burned|shot|stabbed|murdered|crash|accident|fell|poisoned|starved)\b", re.IGNORECASE)
+_OBJECT_WORDS = {"sword", "ring", "necklace", "ship", "boat", "house", "temple", "church", "shop", "bridge", "cart", "chariot", "plough", "gun", "pistol", "knife", "lamp", "bell",
+                 "coin", "coins", "book", "letter", "cloak", "robe", "shawl", "turban", "helmet", "farm", "mill", "well", "garden", "river", "road", "village", "town", "castle"}
+_RELATIONSHIPS = {"husband", "wife", "son", "daughter", "mother", "father", "brother", "sister", "uncle", "aunt", "grandfather", "grandmother", "friend", "master", "servant", "neighbour", "neighbor"}
+
+
+def build_verification_plan(story: str, year: Optional[int] = None, region: Optional[str] = None) -> dict:
+    if not story or not story.strip():
+        return {"error": "empty story"}
+    region = (region or guess_region(story) or "").lower() or None
+    names, years, roles, objs, rels = set(), set(), set(), set(), set()
+    for sent in _sentences(story):
+        words = re.findall(r"[A-Za-z0-9'\-]+", sent)
+        for i, w in enumerate(words):
+            wl = w.lower().strip("'-")
+            if i > 0 and re.fullmatch(r"[A-Z][a-z]{2,}", w):
+                names.add(w)
+            if re.fullmatch(r"(1[0-9]{3}|20[0-2][0-9]|[1-9][0-9]{2})", w):
+                years.add(w)
+            if wl in _ROLE_WORDS:
+                roles.add(wl)
+            if wl in _OBJECT_WORDS:
+                objs.add(wl)
+            if wl in _RELATIONSHIPS:
+                rels.add(wl)
+    death = bool(_DEATH_WORDS.search(story))
+    specifics = sorted(names) + sorted(years)
+    vague = sorted(roles | objs | rels)
+    common = sorted(n for n in names if n.lower() in _COMMON_NAMES)
+    total = len(specifics) + len(vague)
+    checkability = round(100 * len(specifics) / total) if total else 0
+
+    sources = []
+    if names or rels:
+        sources.append({"detail": "People and relationships", "where": ["Parish/church registers (baptism, marriage, burial) where they exist", "Civil registration and census returns for the period and place",
+                                                                         "Local histories, wills and probate, tax and land records"]})
+    if names or objs:
+        sources.append({"detail": "Places and buildings", "where": ["Dated historical maps and gazetteers (check the place name existed in the claimed year)", "Local archives and museums", "Archaeological reports and listed-building records"]})
+    if years:
+        sources.append({"detail": "Dates and years", "where": ["Convert calendars (Julian/Gregorian; Vikram Samvat and Saka in India; regnal years) before comparing", "Check that the person could know the date (see check_era_plausibility)"]})
+    if roles:
+        sources.append({"detail": "Occupations and roles", "where": ["Guild, military muster, church and employment records", "Social-history references for what the role involved in that place and period"]})
+    if death:
+        sources.append({"detail": "Death or injury event", "where": ["Burial registers, inquest and police records, newspapers", "Military casualty rolls and hospital records where relevant", "Compare the claimed cause with typical local causes of death for the period"]})
+    if objs:
+        sources.append({"detail": "Objects, clothing, buildings", "where": ["Museum curators and costume/material-culture historians", "Dated catalogues and illustrations"]})
+    if region == "india":
+        sources.append({"detail": "India-specific", "where": ["Census of India volumes and district gazetteers", "National Archives of India (New Delhi) and state archives, e.g. Maharashtra State Archives (Mumbai) for Bombay Presidency records",
+                                                              "Revenue/land records, temple and caste-association registers, and the genealogical registers kept by hereditary priests (pandas) at pilgrimage towns such as Haridwar"]})
+    if region == "europe":
+        sources.append({"detail": "Europe-specific", "where": ["National and county record offices, e.g. The National Archives (UK) and local record offices", "Digitised newspaper archives and genealogy databases (check what they cover for the period)"]})
+    if region == "americas":
+        sources.append({"detail": "Americas-specific", "where": ["US census and state archives; Library of Congress Chronicling America newspapers (US, 1777-1963)", "For pre-Columbian settings, rely on archaeologists, since few personal records exist"]})
+    sources.append({"detail": "Language or speech (if any)", "where": ["Record the speech; have independent native-speaker linguists judge it blind for vocabulary, grammar and dialect; count words and productivity (see sci_xenoglossy_cases)"]})
+
+    steps = [
+        "1. FREEZE: copy every checkable detail exactly as given, before anyone searches. Mark each as specific or vague. Sign and date the list.",
+        "2. EXPOSURE: record what the person has read, watched, visited or been told about the period, place and people (family stories count).",
+        "3. BASE RATES: for each name or event, estimate how common it was. Common names and common deaths match many people by chance.",
+        "4. BLIND SEARCH: have someone who has not heard the story search records for each frozen detail, or give a historian a mix of the real details and invented decoys to rate.",
+        "5. SCORE: count hits, misses and unverifiable items separately; report all three. A single strong match among many misses is weak evidence.",
+        "6. CHECK SOURCES FOR LEAKS: for each hit, ask whether it appears in a popular book, film or website the person could have met (cryptomnesia).",
+        "7. REVIEW: run assess_claim with the results and consider the alternative explanations.",
+    ]
+    pitfalls = [
+        "Hindsight bias: after seeing a record, vague statements are reinterpreted to fit.",
+        "Selective matching: counting hits and ignoring misses.",
+        "Multiple endpoints: with enough details and records, some will match by chance.",
+        "Leading questions during the session: details introduced by the practitioner are not independent (see review_transcript).",
+        "Famous or dramatic settings: widely known history is easy to absorb and easy to match.",
+    ]
+    return {
+        "region_used": region, "claimed_year": year,
+        "freeze_list": {"specific_checkable": specifics, "vague_or_generic": vague, "death_or_injury_event_mentioned": death},
+        "checkability_score_0_100": checkability,
+        "checkability_note": "Share of extracted details that are specific (names, years) rather than generic. Low scores mean little can be verified.",
+        "base_rate_warnings": [f"'{n}' is a very common name; a match is weak evidence" for n in common],
+        "where_to_search": sources, "protocol": steps, "pitfalls": pitfalls,
+        "limits": "Keyword extraction; capitalised words are used as a proxy for names and places. Archive suggestions are general categories; availability varies by country and period.",
+        "disclaimer": DISCLAIMER,
+    }

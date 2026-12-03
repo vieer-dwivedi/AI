@@ -20,7 +20,7 @@ REFERENCES: dict[str, dict] = {
         kind="primary_text", authors="Avalon, Arthur (Sir John Woodroffe)", year=1919,
         title="The Serpent Power: Being the Ṣaṭ-cakra-nirūpaṇa and Pādukā-pañcaka",
         venue="Ganesh & Co., Madras (Dover reprint 1974)",
-        note="English translation + Kālīcaraṇa's commentary; the door through which the chakras entered Western literature."),
+        note="English translation + Kālīcaraṇa's commentary; the door through which the chakras entered Western literature. Full text read for the primary-text audit (chakra_audit)."),
     "hyp": dict(
         kind="primary_text", authors="Svātmārāma (ed. Mallinson, J.)", year=1450,
         title="Haṭha-yoga-pradīpikā (c. 15th century); critical edition in progress (Mallinson & Singleton 2017 give excerpts)",
@@ -31,8 +31,46 @@ REFERENCES: dict[str, dict] = {
         venue="YogaVidya.com", note="Dated roughly 16th-17th c.; gives 350,000 nāḍīs, 14 principal."),
     "goraksa_sataka": dict(
         kind="primary_text", authors="Attrib. Gorakṣanātha", year=1300,
-        title="Gorakṣaśataka (c. 13th c.; early Haṭhayoga)", venue="Sanskrit",
-        note="Describes a different map: element concentrations at heart, throat, palate, between brows, crown (GS 70-72)."),
+        title="Gorakṣaśataka (c. 11th-12th c.; early Haṭhayoga)", venue="Sanskrit; see Mallinson 2012",
+        note="Verses 13-16 list the six lotuses with petal counts 4, 6, 10, 12, 16, 2 and the thousand-petalled lotus at the brahmarandhra; names the three granthis (Brahmā at the suṣumnā base, Viṣṇu at the heart, Rudra between the brows)."),
+    "goraksa_paddhati": dict(
+        kind="primary_text", authors="Attrib. Gorakṣanātha", year=1400,
+        title="Gorakṣa-paddhati (c. 14th-15th c.)", venue="Sanskrit",
+        note="Teaches an element map different from the SCN: earth (yellow square) at the heart, water (white half-moon) at the throat, fire (triangle) at the palate, air between the eyebrows, space at the brahmarandhra (per Himalayan Institute summary)."),
+    "mallinson_2012": dict(
+        kind="scholarship", authors="Mallinson, J.", year=2012, title="The Original Gorakṣaśataka",
+        venue="In: White, D. G. (ed.) Yoga in Practice, Princeton University Press, pp. 257-272"),
+    "yoga_sutra": dict(
+        kind="primary_text", authors="Patañjali (Pātañjalayogaśāstra, with Vyāsa's Bhāṣya)", year=400,
+        title="Pātañjalayogaśāstra / Yoga Sūtras, esp. 3.29 (nābhicakra), 3.30 (well of the throat), 3.34 (heart)", venue="Sanskrit; c. 4th-5th c. CE (dating debated)",
+        note="Only text of classical yoga philosophy to mention a 'wheel of the navel'; no six- or seven-chakra scheme."),
+    "yoga_upanishads": dict(
+        kind="primary_text", authors="Anon. (Yoga-kuṇḍalinī, Yogacūḍāmaṇi, Śāṇḍilya, Darśana, Yogaśikhā, Yogatattva Upaniṣads); ed. Ayyangar, T. R. S.", year=1938,
+        title="The Yoga Upaniṣads (Adyar Library edition, 1938)", venue="Adyar Library, Madras",
+        note="Composed after Patañjali (common era; exact dates uncertain). Yoga-kuṇḍalinī and Yogacūḍāmaṇi list six chakras with kuṇḍalinī; popular web claims of a 1400 BCE date are unsupported."),
+    "hatley_2025": dict(
+        kind="scholarship", authors="Hatley, S.", year=2025,
+        title="The Wheel of the Navel and Lotus of the Heart: Metaphor, Medical Knowledge, and the Body of Early Yoga",
+        venue="Journal of Yoga Studies 6:221-257", doi="10.34000/joys.2025.v6.005",
+        note="Traces nābhicakra and hṛdayapuṇḍarīka from Āyurveda and early Upaniṣads through the Pātañjalayogaśāstra (1.36, 3.1, 3.29, 3.34) into early Śaiva tantra."),
+    "hatley_2007": dict(
+        kind="scholarship", authors="Hatley, S.", year=2007, title="Mapping the Esoteric Body in the Islamic Yoga of Bengal",
+        venue="History of Religions 46(4):351-368", doi="10.1086/518813",
+        note="How Sufi writers in Bengal adopted the yogic subtle-body scheme."),
+    "mutze_2025": dict(
+        kind="clinical", authors="Mütze C, Mitzinger D, Haller H", year=2025,
+        title="Effectiveness of pranayama for mental disorders: a systematic review and meta-analysis of randomized controlled trials",
+        venue="Frontiers in Psychiatry 16:1616996", doi="10.3389/fpsyt.2025.1616996",
+        note="7 publications on 6 RCTs; symptom severity SMD about -0.27 (intention-to-treat) and -0.35 (per-protocol) versus passive controls; short-term effects only."),
+    "himalayan_institute_web": dict(
+        kind="web", authors="Himalayan Institute", year=2024, title="Chakra misconceptions (web article)",
+        venue="himalayaninstitute.org/online/", note="Summarises the Gorakṣa-paddhati element map and systems with 3, 4, 5, 9, 11 or 12 centres (Netra Tantra, Abhinavagupta, Siddha-Siddhānta-Paddhati, Vijñāna Bhairava). Secondary source."),
+    "wikipedia_chakra": dict(
+        kind="web", authors="Wikipedia contributors", year=2026, title="Chakra (article and origins timeline)", venue="en.wikipedia.org/wiki/Chakra",
+        note="Secondary, crowd-edited summary; used only for timeline items flagged as such."),
+    "satyananda_1984": dict(
+        kind="modern_western", authors="Saraswati, Swami Satyananda", year=1984, title="Kundalini Tantra", venue="Bihar School of Yoga, Munger",
+        note="The Bihar School presentation that shaped much modern chakra teaching (adds Bindu, Soma and Guru chakras)."),
     "kubjikamata": dict(
         kind="primary_text", authors="Anon. (Kubjikā tradition)", year=1000,
         title="Kubjikāmata-tantra", venue="Sanskrit; c. 10th c.",

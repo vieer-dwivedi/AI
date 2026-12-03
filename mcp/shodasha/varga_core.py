@@ -12,13 +12,32 @@ from typing import Optional
 import varga_tables as T
 
 PARASHARA = "parashara"
-METHODS = ("parashara", "cyclic", "even_reversed", "somanatha")
-PARIVRITTI_SUPPORTED = {
-    "cyclic": {2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 16, 20, 40, 45},
-    "even_reversed": {2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 16, 20, 27, 40, 45},
-    "somanatha": {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 20, 27, 40, 45},
+PARIVRITTI = ("cyclic", "even_reversed", "somanatha")
+# The Parivritti formulas are generic, so every division above D1 supports all three (verified against PyJHora for each).
+PARIVRITTI_SUPPORTED = {m: set(T.VARGAS) - {1} for m in PARIVRITTI}
+# Named alternate rules defined for specific divisions (method name -> {division: description})
+SPECIAL = {
+    "jagannatha": {3: "Jagannatha Drekkana: Aries/Leo/Sagittarius-type signs use Ar-Le-Sg, Taurus-type Cp-Ta-Vi, Gemini-type Li-Aq-Ge, Cancer-type Cn-Sc-Pi"},
+    "even_backward": {7: "even signs start from the 7th and count backward", 10: "even signs start from the 9th and count backward",
+                      12: "even signs count backward from the sign itself", 60: "even signs count backward from the sign itself"},
+    "even_backward_end_7th": {7: "even signs count backward and end in the 7th sign"},
+    "even_reverse_9th": {10: "even signs start from the 9th counted backward (the 5th sign) and go backward"},
+    "raman": {11: "B.V. Raman Ekadasamsa: the Rath rule reversed (anti-zodiacal)"},
+    "from_sign": {30: "Shashtiamsa-like Trimsamsa: thirty 1-degree parts counted from the sign itself"},
+    "from_aries": {60: "Shashtiamsa counted from Aries for every sign"},
+    "krishna_mishra": {9: "Krishna Mishra / Rangacharya / Sanjay Rath Nadi Navamsa: fire from Aries and air from Libra forward, water from Cancer and earth from Capricorn backward"},
 }
+METHODS = ("parashara",) + PARIVRITTI + tuple(SPECIAL)
 SUPPORTED = sorted(T.VARGAS)
+# Divisions built by applying two divisions in sequence (Parashara-traditional rule of Jagannatha Hora)
+NESTED = {81: (9, 9), 108: (9, 12), 144: (12, 12)}
+JAGANNATHA_D3 = [(0, 4, 8), (9, 1, 5), (6, 10, 2), (3, 7, 11)]
+
+
+def methods_for(n: int) -> list:
+    out = ["parashara"] + [m for m in PARIVRITTI if n in PARIVRITTI_SUPPORTED[m]]
+    out += [m for m, d in SPECIAL.items() if n in d]
+    return out
 
 
 class VargaError(ValueError):
@@ -121,8 +140,6 @@ def _parashara_start(n: int, s: int):
 
 
 def _parivritti(method: str, n: int, s: int, p: int) -> int:
-    if n not in PARIVRITTI_SUPPORTED[method]:
-        raise VargaError(f"Method '{method}' is not defined for D{n}. Defined for: {sorted(PARIVRITTI_SUPPORTED[method])}")
     odd = is_odd(s)
     if method == "cyclic":
         return (s * n + p) % 12
@@ -135,18 +152,55 @@ def _parivritti(method: str, n: int, s: int, p: int) -> int:
     return (k * n + p) % 12 if odd else (11 - (k * n + p)) % 12
 
 
+def _special_sign(method: str, n: int, s: int, p: int) -> int:
+    odd = is_odd(s)
+    if method == "jagannatha":
+        return JAGANNATHA_D3[s % 4][p]
+    if method == "even_backward":
+        if n == 7:
+            return (s + p) % 12 if odd else (s - (p + 6)) % 12
+        if n == 10:
+            return (s + p) % 12 if odd else (s - p - 4) % 12
+        return (s + p) % 12 if odd else (s - p) % 12  # D12, D60
+    if method == "even_backward_end_7th":
+        return (s + p) % 12 if odd else (s - p) % 12
+    if method == "even_reverse_9th":
+        return (s + p) % 12 if odd else (s - (p + 8)) % 12
+    if method == "raman":
+        return (11 - ((-s + p) % 12)) % 12
+    if method == "from_sign":
+        return (s + p) % 12
+    if method == "from_aries":
+        return p % 12
+    if method == "krishna_mishra":
+        seed, direction = ((0, 1), (9, -1), (6, 1), (3, -1))[element(s)]  # fire, earth, air, water
+        return (seed + direction * p) % 12
+    raise AssertionError(method)
+
+
+def _check_method(n: int, method: str) -> None:
+    if method == PARASHARA:
+        return
+    if method in PARIVRITTI:
+        if n not in PARIVRITTI_SUPPORTED[method]:
+            raise VargaError(f"Method '{method}' is not defined for D{n}. Defined for: {sorted(PARIVRITTI_SUPPORTED[method])}")
+        return
+    if method in SPECIAL:
+        if n not in SPECIAL[method]:
+            raise VargaError(f"Method '{method}' is defined only for {['D%d' % k for k in SPECIAL[method]]}, not D{n}")
+        return
+    raise VargaError(f"Unknown method '{method}'. Use one of {METHODS}")
+
+
 def divide(longitude: float, n: int, method: str = PARASHARA) -> Division:
     if n not in T.VARGAS:
         raise VargaError(f"D{n} is not supported. Supported: {SUPPORTED}")
     method = (method or PARASHARA).lower()
-    if method not in METHODS:
-        raise VargaError(f"Unknown method '{method}'. Use one of {METHODS}")
+    _check_method(n, method)
     lon = round(longitude % 360.0, 9) % 360.0
     s = int(lon // 30)
     d = lon - 30 * s
-    if n == 30:
-        if method != PARASHARA:
-            raise VargaError("Alternate (Parivritti) schemes are not defined for D30 here; only the Parashara unequal division.")
+    if n == 30 and method == PARASHARA:
         vs, idx, start, size = _trimsamsa(s, d)
         frac = (d - start) / size
         return Division(30, vs, idx, size, d - start, frac, 30 * frac, s, d, method)
@@ -154,9 +208,19 @@ def divide(longitude: float, n: int, method: str = PARASHARA) -> Division:
     p = min(int(d / size + 1e-9), n - 1)
     frac = min(max((d - p * size) / size, 0.0), 1.0)
     if method == PARASHARA:
-        vs = _parashara_start(n, s)(p)
-    else:
+        if n in NESTED:
+            a, b = NESTED[n]
+            first = divide(lon, a)
+            second = divide(first.sign * 30 + first.varga_degree, b)
+            vs = second.sign
+        elif n == 150:
+            vs = (s + p) % 12  # uniform 12-arc-minute parts counted from the sign itself (Jagannatha Hora / PVR)
+        else:
+            vs = _parashara_start(n, s)(p)
+    elif method in PARIVRITTI:
         vs = _parivritti(method, n, s, p)
+    else:
+        vs = _special_sign(method, n, s, p)
     return Division(n, vs, p, size, d - p * size, frac, 30 * frac, s, d, method)
 
 

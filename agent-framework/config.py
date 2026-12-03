@@ -44,6 +44,15 @@ class AgentConfig:
     name: str = "assistant"
     prompt_file: str = "agents/prompt.md"
     max_steps: int = 8
+    show_thinking: bool = True
+    think_tool: bool = True
+
+
+@dataclass
+class PlanningConfig:
+    enabled: bool = True
+    # JSON file rewritten on every plan change (progress, bar, checklist) - poll it from any UI
+    status_file: str = "agent-framework/state/plan_status.json"
 
 
 @dataclass
@@ -59,13 +68,43 @@ class ToolsConfig:
 
 @dataclass
 class MemoryConfig:
+    enabled: bool = True
+    memory_file: str = "agent-framework/memory/long_term.json"
+    top_k: int = 4
+    max_items: int = 500
+    max_inject_tokens: int = 400
     session_dir: str = "agent-framework/sessions"
     autosave: bool = True
 
 
 @dataclass
+class MetricsConfig:
+    enabled: bool = True
+    export_path: str = "agent-framework/metrics/metrics.json"
+    format: str = "json"  # json | jsonl | prometheus
+    export_every_run: bool = True
+    price_input_per_1k: float = 0.0
+    price_output_per_1k: float = 0.0
+
+
+@dataclass
+class SafetyConfig:
+    require_approval: str = ""  # comma separated tool names that need a yes/no from the user
+    tool_timeout: int = 30  # seconds, 0 = no limit
+    max_run_tokens: int = 0  # 0 = unlimited
+    max_run_cost_usd: float = 0.0
+    max_run_seconds: int = 0
+    loop_limit: int = 3  # identical consecutive tool calls before they are blocked
+
+    @property
+    def require_approval_list(self) -> list[str]:
+        return [t.strip() for t in self.require_approval.split(",") if t.strip()]
+
+
+@dataclass
 class LoggingConfig:
     level: str = "WARNING"
+    trace_file: str = "agent-framework/logs/trace.jsonl"  # blank = off
 
 
 @dataclass
@@ -73,8 +112,11 @@ class Config:
     llm: LLMConfig = field(default_factory=LLMConfig)
     context: ContextConfig = field(default_factory=ContextConfig)
     agent: AgentConfig = field(default_factory=AgentConfig)
+    planning: PlanningConfig = field(default_factory=PlanningConfig)
     tools: ToolsConfig = field(default_factory=ToolsConfig)
     memory: MemoryConfig = field(default_factory=MemoryConfig)
+    metrics: MetricsConfig = field(default_factory=MetricsConfig)
+    safety: SafetyConfig = field(default_factory=SafetyConfig)
     logging: LoggingConfig = field(default_factory=LoggingConfig)
     root: Path = field(default_factory=Path.cwd)
     path: Path | None = None
@@ -139,6 +181,13 @@ def _validate(cfg: Config) -> None:
         )
     if cfg.agent.max_steps < 1:
         raise ConfigError("[agent] max_steps must be >= 1")
+    if cfg.metrics.format not in {"json", "jsonl", "prometheus"}:
+        raise ConfigError("[metrics] format must be json | jsonl | prometheus")
+    if cfg.memory.top_k < 0 or cfg.memory.max_items < 1:
+        raise ConfigError("[memory] top_k must be >= 0 and max_items >= 1")
+    s = cfg.safety
+    if min(s.tool_timeout, s.max_run_tokens, s.max_run_seconds, s.loop_limit) < 0 or s.max_run_cost_usd < 0:
+        raise ConfigError("[safety] numeric limits must be >= 0 (0 = unlimited)")
 
 
 def load_config(path: str | os.PathLike | None = None) -> Config:
@@ -154,8 +203,11 @@ def load_config(path: str | os.PathLike | None = None) -> Config:
         llm=_load_section(cp, "llm", LLMConfig),
         context=_load_section(cp, "context", ContextConfig),
         agent=_load_section(cp, "agent", AgentConfig),
+        planning=_load_section(cp, "planning", PlanningConfig),
         tools=_load_section(cp, "tools", ToolsConfig),
         memory=_load_section(cp, "memory", MemoryConfig),
+        metrics=_load_section(cp, "metrics", MetricsConfig),
+        safety=_load_section(cp, "safety", SafetyConfig),
         logging=_load_section(cp, "logging", LoggingConfig),
         root=p.parent.parent,  # parent of /agents = project root
         path=p,

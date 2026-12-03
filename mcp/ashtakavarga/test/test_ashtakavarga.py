@@ -13,6 +13,7 @@ import av_astro as A  # noqa: E402
 import av_core as C  # noqa: E402
 import av_data as D  # noqa: E402
 import av_engine as E  # noqa: E402
+import av_events as EV  # noqa: E402
 import av_knowledge as K  # noqa: E402
 import av_transit as T  # noqa: E402
 from state import ChartState, parse_sign  # noqa: E402
@@ -291,3 +292,74 @@ def test_knowledge_lookups():
         K.interpret_bindus("Rahu", 3)
     assert K.contribution_rules()["check"] == "all totals as expected"
     assert K.worked_example("Sun", "pvr")["sodhya_pindas"]["Sun"] == 233
+
+
+# ---------------------------------------------------------------- event timing, special points, gochara identity
+def test_event_timing_windows_are_consistent():
+    st = ChartState(**BIRTH)
+    r = EV.event_timing(st, "marriage", "2026-12-02", "2030-12-02", min_bindus=4)
+    assert r["natal_targets"] and r["supportive_windows"]
+    ctx = E.get_ctx(st)
+    for w in r["supportive_windows"]:
+        assert w["bindus_own_bav"] >= 4 and w["reasons"] and w["passes_bindu_filter"]
+        assert w["bindus_own_bav"] == ctx.bav[w["planet"]][D.SIGNS.index(w["transit_sign"])]
+    keys = [(d["target_sign"], d["from"], d["to"]) for d in r["double_transit_overlaps"]]
+    assert len(keys) == len(set(keys))  # no duplicates
+    strict = EV.event_timing(st, "marriage", "2026-12-02", "2030-12-02", min_bindus=8)
+    assert len(strict["supportive_windows"]) <= len(r["supportive_windows"])
+    with pytest.raises(Exception):
+        EV.event_timing(st, "health")
+    with pytest.raises(Exception):
+        EV.event_timing(st, "marriage", planets=["Rahu"])
+
+
+def test_aspect_relations():
+    assert EV._relation(0, 0, "Jupiter") == "transits over"
+    assert EV._relation(0, 6, "Jupiter").startswith("aspects") and EV._relation(0, 4, "Jupiter").startswith("aspects")
+    assert EV._relation(0, 8, "Jupiter").startswith("aspects") and EV._relation(0, 1, "Jupiter") is None
+    assert EV._relation(0, 2, "Saturn").startswith("aspects") and EV._relation(0, 9, "Saturn").startswith("aspects")
+
+
+def test_arudha_rule_by_hand():
+    # Cancer lagna (3), lagna lord Moon in Sagittarius (8): d=6, arudha = 8+5 = 1 (Taurus)
+    ch = {"Lagna": 3, "Sun": 1, "Moon": 8, "Mars": 0, "Mercury": 0, "Jupiter": 2, "Venus": 11, "Saturn": 9}
+    st = ChartState(placements={k: D.SIGNS[v] for k, v in ch.items()})
+    ctx = E.get_ctx(st)
+    assert EV._arudha(ctx, 1) == 1
+    # lord in own house (Moon in Cancer): d=1 -> arudha = the house itself -> 10th from it = Aries (0)
+    ctx2 = E.get_ctx(ChartState(placements={k: D.SIGNS[v] for k, v in dict(ch, Moon=3).items()}))
+    assert EV._arudha(ctx2, 1) == 0
+    # Moon in Libra (6): d=4, arudha = 6+3 = 9 = the 7th sign from Cancer -> 10th from it = Libra (6)
+    ctx3 = E.get_ctx(ChartState(placements={k: D.SIGNS[v] for k, v in dict(ch, Moon=6).items()}))
+    assert EV._arudha(ctx3, 1) == 6
+
+
+def test_special_points_output():
+    r = EV.special_points_sav(ChartState(**BIRTH))
+    assert any("Upapada" in p["point"] for p in r["points"]) and r["karakamsa_detail"]["atmakaraka"] in D.PLANETS
+    assert all(0 <= p["sav"] <= 56 for p in r["points"])
+    man = EV.special_points_sav(ChartState(placements={k: D.SIGNS[v] for k, v in CHART7.items()}))
+    assert man["karakamsa_detail"] is None
+
+
+def test_classical_gochara_equals_moon_row():
+    expected = {"Sun": [3, 6, 10, 11], "Moon": [1, 3, 6, 7, 10, 11], "Mars": [3, 6, 11], "Mercury": [2, 4, 6, 8, 10, 11],
+                "Jupiter": [2, 5, 7, 9, 11], "Venus": [1, 2, 3, 4, 5, 8, 9, 11, 12], "Saturn": [3, 6, 11]}
+    t = D.contrib_tables("standard")
+    assert {p: t[p]["Moon"] for p in D.PLANETS} == expected
+    ov = T.transit_overview(ChartState(**BIRTH), "2026-12-02")
+    assert all("classical_gochara" in r for r in ov["transits"] if r["planet"] in D.PLANETS)
+
+
+def test_house_norms_match_uniform_model():
+    rng = random.Random(2)
+    acc = {h: 0 for h in range(1, 13)}
+    n = 3000
+    for _ in range(n):
+        ch = {p: rng.randrange(12) for p in D.SOURCES}
+        sav = C.compute_sav(C.compute_bav(ch))
+        hv = C.house_values(sav, ch["Lagna"])
+        for h in range(12):
+            acc[h + 1] += hv[h]
+    for h in range(1, 13):
+        assert abs(acc[h] / n - E._HOUSE_NORMS[h]) < 0.5, h

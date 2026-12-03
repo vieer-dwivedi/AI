@@ -3,7 +3,7 @@ title: Kaula and Shakta tantra
 evidence: textual
 tags: kaula, goddess, tantra, shakta
 sources: sanderson1988, white2003, wallis2022
-related: kubjikamata-tantra, shiva-shakti, tantra-and-sexuality
+related: kubjikamata-tantra, shiva-shakti, tantra-and-sexuality, kularnava-tantra
 
 Goddess-centred and Kaula lineages are a major setting for kundalini doctrine. They include initiation, mantra, deity yoga and, in some historical forms, transgressive ritual. Kundalini is both cosmic goddess and a power within the practitioner.
 
@@ -12,7 +12,7 @@ title: Nondual Shaivism of Kashmir
 evidence: textual
 tags: trika, krama, pratyabhijna, spanda, abhinavagupta
 sources: iep-kashmir, silburn1988, wallis2022
-related: tantraloka, two-and-three-kundalinis, shaktipat, lakshman-joo-silburn
+related: tantraloka, two-and-three-kundalinis, shaktipat, lakshman-joo-silburn, lalleshwari
 
 A label for several related nondual traditions (Trika, Krama, Pratyabhijna, Spanda) that flourished around the 9th-11th centuries. Consciousness is the single reality and liberation is recognising it. Kundalini is treated as the movement of consciousness, with strong emphasis on grace (shaktipat) and on descending integration as well as ascent.
 

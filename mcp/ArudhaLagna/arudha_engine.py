@@ -11,6 +11,7 @@ from typing import Any, Optional
 import arudha_core as C
 import arudha_dasha as D
 import arudha_yogas as Y
+import arudha_ashtaka as AV
 from arudha_core import ArudhaError, Chart, PLANETS, sign_ref, house_from, sign_at
 from arudha_astro import (Sky, deg_str, ephemeris_in_use, jd_to_utc, nakshatra_of, resolve_time, sky_at, sunrise_jd, utc_to_jd)
 from arudha_state import ArudhaOptions, BirthState
@@ -352,8 +353,33 @@ def get_upapada(state: BirthState) -> dict[str, Any]:
     mal2 = [p for p in ch.occupants(s2) if not C.is_benefic(ch, p)]
     if mal2:
         notes.append(f"Malefic(s) {', '.join(_pl(mal2))} in the 2nd from UL (stress on the continuity of marriage in the Rath school).")
+    combos = [(C.SATURN, C.RAHU), (C.VENUS, C.KETU), (C.MERCURY, C.RAHU), (C.JUPITER, C.RAHU), (C.MERCURY, C.MARS)]
+    occ2 = set(ch.occupants(s2))
+    ch30 = []
+    for a_, b_ in combos:
+        if a_ in occ2 and b_ in occ2:
+            if (a_, b_) == (C.MERCURY, C.MARS) and s2 in (2, 5, 0, 7):
+                continue  # only counts outside the signs of Mercury and Mars
+            ch30.append({"condition": f"{PLANETS[a_]} with {PLANETS[b_]} in the 2nd from UL", "source": "BPHS ch. 30 (Upapada): an affliction of the spouse's longevity/health"})
+    lord7 = C.resolve_lord(ch, s7, **lord_kwargs(b.opts)).planet
+    s_l7 = ch.sign_of(lord7)
+    for node in (C.RAHU, C.KETU):
+        if ch.sign_of(node) == sign_at(s_l7, 2):
+            ch30.append({"condition": f"{PLANETS[node]} in the 2nd from the lord of the 7th from UL ({PLANETS[lord7]})", "source": "BPHS ch. 30 (Upapada)"})
+    ketu_link = []
+    ul_lord_sign = ch.sign_of(ul_lord)
+    for nm, tgt in (("UL", ul), ("UL lord", ul_lord_sign)):
+        if ch.sign_of(C.KETU) == tgt:
+            ketu_link.append(f"Ketu conjunct {nm}")
+        if tgt in C.rashi_drishti_targets(ch.sign_of(C.KETU)):
+            ketu_link.append(f"Ketu rashi-drishti on {nm}")
+    if ketu_link:
+        ch30.append({"condition": "; ".join(ketu_link), "source": "Rath's school: observed to deny or delay marriage (stated as an observation, not a sutra)"})
+    fam = {"7th from UL": _pl(ch.occupants(s7)), "12th from UL": _pl(ch.occupants(sign_at(ul, 12)))}
     return {
         "native": b.state.summary(), "chart": ch.label,
+        "bphs_ch30_and_rath_conditions": ch30,
+        "planets_7th_12th_from_UL": {**fam, "note": "Rath: planets in the 7th/12th from UL are read for strain with the spouse's family (e.g. Sun = father-in-law)."},
         "upapada": {
             "sign": sign_ref(ul), "house_from_lagna": house_from(ch.lagna, ul),
             "calculation": C.strip_private({k: rows[11][k] for k in ("house_sign", "lord", "count_house_to_lord", "count_lord_to_pada", "raw_sign", "raw_house_from_house", "exception_applied")}),
@@ -730,6 +756,13 @@ def get_chara_dasha(state: BirthState, on_date: Optional[str] = None, antardasha
     return _dasha_core(state, "chara", "knrao", on_date, antardasha, 1, year_type)
 
 
+def get_arudha_ashtakavarga(state: BirthState) -> dict[str, Any]:
+    b = bundle(state)
+    rows = _rows(b)
+    res = AV.read_against_padas(b.chart, _pada_signs(rows))
+    return {"chart": b.chart.label, **res}
+
+
 # ---------------------------------------------------------------------------------------------------------
 # full report
 # ---------------------------------------------------------------------------------------------------------
@@ -738,7 +771,7 @@ def get_report(state: BirthState, sections: Optional[list[str]] = None) -> dict[
         "chart": lambda: get_chart(state), "arudha_lagna": lambda: get_arudha_lagna(state), "bhava_padas": lambda: get_bhava_padas(state, include_longitudes=state.options.varga == 1),
         "graha_arudhas": lambda: get_graha_arudhas(state), "upapada": lambda: get_upapada(state), "relationships": lambda: get_arudha_relationships(state),
         "argala": lambda: get_argala(state, "AL"), "karakas": lambda: get_chara_karakas(state), "vargas": lambda: get_arudha_vargas(state),
-        "special_lagnas": lambda: get_special_lagnas(state), "yogas": lambda: get_arudha_yogas(state), "narayana_dasha": lambda: get_narayana_dasha(state), "chara_dasha": lambda: get_chara_dasha(state), "time_sensitivity": lambda: get_birth_time_sensitivity(state, 30, 1),
+        "special_lagnas": lambda: get_special_lagnas(state), "yogas": lambda: get_arudha_yogas(state), "ashtakavarga": lambda: get_arudha_ashtakavarga(state), "narayana_dasha": lambda: get_narayana_dasha(state), "chara_dasha": lambda: get_chara_dasha(state), "time_sensitivity": lambda: get_birth_time_sensitivity(state, 30, 1),
     }
     chosen = sections or list(avail)
     bad = [s for s in chosen if s not in avail]

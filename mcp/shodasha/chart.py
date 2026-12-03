@@ -103,6 +103,10 @@ class Chart:
     source: str = "ephemeris"
     has_lagna: bool = True
     notes: list = field(default_factory=list)
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    local_date: Optional[str] = None      # civil date at the birthplace, YYYY-MM-DD
+    utc_offset: Optional[float] = None    # hours east of UTC at the birth moment
 
 
 _LOCK = threading.Lock()
@@ -175,8 +179,13 @@ def build_chart(state: ChartState) -> Chart:
             retro["Rahu"] = retro["Ketu"] = xx[3] < 0
         _, ascmc = swe.houses_ex(jd, state.latitude, state.longitude, b"W", swe.FLG_SIDEREAL)
         lon["Lagna"] = ascmc[0] % 360.0
+    local_naive = datetime.strptime(state.date, "%Y-%m-%d")
+    t = datetime.strptime(state.time, "%H:%M:%S" if state.time.count(":") == 2 else "%H:%M")
+    local_naive = local_naive.replace(hour=t.hour, minute=t.minute, second=t.second)
+    offset = (local_naive - utc.replace(tzinfo=None)).total_seconds() / 3600.0
     return Chart(lon=lon, retro=retro, speed=speed, ayanamsa=state.ayanamsa, ayanamsa_value=ay, jd_ut=jd,
-                 utc=utc.strftime("%Y-%m-%d %H:%M:%S UTC"))
+                 utc=utc.strftime("%Y-%m-%d %H:%M:%S UTC"), latitude=state.latitude, longitude=state.longitude,
+                 local_date=state.date, utc_offset=offset)
 
 
 def dms(deg: float) -> str:

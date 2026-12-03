@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "name": "calculator is used for arithmetic",
+      "input": "calc 2*(3+4)",
+      "expect_contains": ["14"],
+      "expect_tools": ["calculator"],
+      "max_steps": 3
+    },
+    {
+      "name": "multi-step task creates and completes a plan",
+      "input": "plan: gather data; analyse; report",
+      "expect_contains": ["complete"],
+      "expect_tools": ["plan_create", "plan_update"],
+      "expect_plan_percent": 100
+    },
+    {
+      "name": "small talk uses no tools",
+      "input": "hello there",
+      "forbid_tools": ["calculator", "plan_create", "read_file"],
+      "max_steps": 1
+    },
+    {
+      "name": "long-term memory round trip",
+      "inputs": ["remember my favourite colour is teal", "recall colour"],
+      "expect_contains": ["teal"],
+      "expect_tools": ["remember", "recall"]
+    }
+  ]
+}

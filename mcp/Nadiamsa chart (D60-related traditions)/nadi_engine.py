@@ -77,6 +77,17 @@ def _meta(state: BirthState, chart: H.Chart) -> dict[str, Any]:
     return m
 
 
+def _lookup_key(sign: int, deg: float) -> dict[str, Any]:
+    """Keys under which Deva Keralam (Chandra Kala Nadi, Santhanam's translation, Ranjan 2004, vols 2-3) lists the effects of a Lagna nadiamsa:
+    the ascendant's class (movable / immovable=fixed / common=dual, with separate rules for some signs such as Leo, Scorpio, Capricorn), the nadiamsa name
+    and its Purva or Uttara half. The effect texts are copyrighted and are not reproduced here."""
+    loc = C.locate(sign, deg, "equal")
+    uloc = C.locate(sign, deg, "unequal")
+    return {"ascendant_sign": D.SIGNS[sign], "ascendant_class": {0: "Movable", 1: "Fixed (immovable)", 2: "Common (dual)"}[C.modality(sign)],
+            "nadiamsa_name": loc["nadi_name"], "nadiamsa_number": loc["nadi_number"], "bhaga": loc["bhaga"],
+            "non_uniform_nadiamsa_name": uloc["nadi_name"], "non_uniform_nadiamsa_number": uloc["nadi_number"], "non_uniform_bhaga": uloc["bhaga"]}
+
+
 def _bodies(chart: H.Chart) -> list[str]:
     return [b for b in D.BODIES if b in chart.lon]
 
@@ -152,6 +163,8 @@ def _rows(chart: H.Chart, divisions: list[str], methods: list[str], fixed_readin
         r.update(point_report(s, d, divisions, methods, fixed_reading, include_d300, include_d60))
         if b in chart.speed:
             r["retrograde"] = chart.speed[b] < 0
+        if b == "Lagna":
+            r["deva_keralam_lookup_key"] = _lookup_key(s, d)
         rows[b] = r
     return rows
 
@@ -366,7 +379,7 @@ def traditions_report() -> dict[str, Any]:
             "nadi_numbering": {"movable": "1..150 forward", "fixed": "150..1 (counted from the sign's end)", "dual": "76..150 from the middle, then 1..75"},
             "divisions": {"equal": "150 parts of 0'12 (0.2 deg), about 48 s of Lagna time", "unequal":
                           "150 non-uniform parts from superimposing the sixteen Parashari vargas (1'40\" to 30')"},
-            "ardha_fixed_readings": list(C.FIXED_READINGS), "default_methods": C.DEFAULT_METHODS, "all_methods": MAX_METHODS}
+            "d60_variants": C.D60_VARIANTS, "ardha_fixed_readings": list(C.FIXED_READINGS), "default_methods": C.DEFAULT_METHODS, "all_methods": MAX_METHODS}
 
 
 def rectification_slots(state: BirthState, minutes_before: float = 5.0, minutes_after: float = 5.0, division: str = "unequal",
@@ -398,3 +411,78 @@ def rectification_slots(state: BirthState, minutes_before: float = 5.0, minutes_
     return {"meta": _meta(state, chart), "division": dv, "window_minutes": [-minutes_before, minutes_after], "slot_count": len(rows), "slots": rows,
             "use": ("Each slot is a stretch of clock time with one Lagna nadiamsa. Other bodies change slowly across the window (Moon: one 12' nadi per ~22 min), "
                     "so the choice between slots is a choice of Lagna nadi / D60 part / D150 Lagna sign; test each against dated life events.")}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# D60 traditions, chara karakas, special lagnas
+# ---------------------------------------------------------------------------------------------------------------------
+def d60_traditions(state: BirthState) -> dict[str, Any]:
+    """Every body under each D60 tradition (BPHS from the natal sign, even-signs-reversed, literal from-Aries): D60 sign, its lord (the graha ruling the
+    Shashtiamsa), deity and nature, with recension notes where editions differ, and how the variants agree."""
+    chart = H.build_chart(state)
+    rows = []
+    for b in _bodies(chart):
+        s, d = C.split_longitude(chart.lon[b])
+        per = {}
+        for v in C.D60_VARIANT_ORDER:
+            e = C.d60_entry(s, d, v)
+            per[v] = {"d60_sign": e["d60_sign"], "d60_lord": e["d60_lord"]}
+        base = C.d60_entry(s, d)
+        groups: dict[str, list[str]] = {}
+        for v, x in per.items():
+            groups.setdefault(x["d60_sign"], []).append(v)
+        row = {"body": b, "rasi": D.SIGNS[s], "dms": C.dms(d, 1), "part": base["part_in_sign"], "deity_number": base["shashtiamsa_number"],
+               "deity": base["name"], "nature": base["nature"], "variants": per, "agreement_groups": groups}
+        if "recension_notes" in base:
+            row["recension_notes"] = base["recension_notes"]
+        rows.append(row)
+    return {"meta": _meta(state, chart), "variants": C.D60_VARIANTS, "bodies": rows,
+            "note": "Deity and nature depend only on the part and the sign's parity; the variants differ in which SIGN the part falls in (even signs, and the literal from-Aries reading)."}
+
+
+def karaka_nadiamsa(state: BirthState, scheme: int = 7, methods: Optional[list[str]] = None, fixed_reading: str = "forward_from_saturn") -> dict[str, Any]:
+    """Jaimini chara karakas (7- or 8-karaka scheme) with the nadiamsa (uniform and Chandra Kala), D60 deity and nature, D300 ruler and D150 signs of each.
+    D60 is read through the Atmakaraka in the Jaimini D60 practice: its deity and nature are listed first."""
+    ms = _methods(methods)
+    chart = H.build_chart(state)
+    ranking = C.chara_karakas(chart.lon, scheme)
+    rows = []
+    for k in ranking:
+        s, d = C.split_longitude(chart.lon[k["graha"]])
+        rep = point_report(s, d, ["equal", "unequal"], ms, fixed_reading)
+        rows.append({**k, "rasi": D.SIGNS[s], "dms": C.dms(d, 1),
+                     "nadiamsa_chandra_kala": {x: rep["nadiamsa_chandra_kala_non_uniform"][x] for x in ("nadi_number", "nadi_name", "from", "to", "bhaga")},
+                     "nadiamsa_uniform": {x: rep["nadiamsa_uniform_12min"][x] for x in ("nadi_number", "nadi_name", "bhaga")},
+                     "d60": {x: rep["d60_shashtiamsa"][x] for x in ("part_in_sign", "name", "nature", "d60_sign", "d60_lord")},
+                     "ardha_nadiamsa": {x: rep["ardha_nadiamsa_d300"][x] for x in ("ardha_number", "ruler")},
+                     "d150_sign_by_method": rep["d150_sign_by_method"]["equal"]})
+    ties = [r["graha"] for r in rows if r["tied_with"]]
+    return {"meta": _meta(state, chart), "scheme": f"{scheme}-karaka", "karakas": rows,
+            "note": "Karakas are ranked by degrees in sign (8-scheme: Rahu counted as 30 minus its degrees). " + (f"Tied degrees: {ties}." if ties else "No ties.")}
+
+
+def special_lagna_nadiamsa(state: BirthState, sunrise: str = "upper_limb", methods: Optional[list[str]] = None,
+                           fixed_reading: str = "forward_from_saturn") -> dict[str, Any]:
+    """Nadiamsa of the Bhava, Hora and Ghati Lagnas (BPHS ch.4: from the Sun at the governing sunrise) and of the Chandra Lagna (Moon), which Chandra Kala
+    Nadi also reads. Sunrise convention is selectable because it shifts the arcs by minutes."""
+    ms = _methods(methods)
+    chart = H.build_chart(state)
+    sr = H.sunrise_before_birth(state, sunrise)
+    lons = C.special_lagna_longitudes(sr["sun_longitude"], sr["elapsed_minutes"])
+    lons["Chandra Lagna"] = chart.lon["Moon"]
+    rows = []
+    for name, lon in lons.items():
+        s, d = C.split_longitude(lon)
+        rep = point_report(s, d, ["equal", "unequal"], ms, fixed_reading)
+        rows.append({"lagna": name, "longitude": round(lon, 6), "rasi": D.SIGNS[s], "dms": C.dms(d, 1),
+                     "nadiamsa_uniform": {x: rep["nadiamsa_uniform_12min"][x] for x in ("nadi_number", "nadi_name", "bhaga")},
+                     "nadiamsa_chandra_kala": {x: rep["nadiamsa_chandra_kala_non_uniform"][x] for x in ("nadi_number", "nadi_name", "from", "to", "bhaga")},
+                     "d60": {x: rep["d60_shashtiamsa"][x] for x in ("part_in_sign", "name", "nature")},
+                     "d150_sign_by_method": rep["d150_sign_by_method"]["equal"]})
+    return {"meta": _meta(state, chart), "sunrise_convention": sunrise,
+            "sunrise_utc": sr["sunrise_utc"].strftime("%Y-%m-%d %H:%M:%S UTC"), "sun_at_sunrise": round(sr["sun_longitude"], 6),
+            "elapsed_since_sunrise_minutes": round(sr["elapsed_minutes"], 3), "elapsed_ghatis": round(sr["elapsed_minutes"] / 24.0, 4),
+            "lagnas": rows,
+            "rates": "Bhava Lagna 0.25 deg/min (a sign per 5 ghatis), Hora Lagna 0.5 deg/min (per 2.5 ghatis), Ghati Lagna 1.25 deg/min (a sign per ghati), "
+                     "all added to the sidereal Sun at sunrise (BPHS ch.4). Hora/Ghati Lagna sweep a nadiamsa in about 24 s / 10 s, so their nadiamsa is "
+                     "only as good as the birth time to the second."}

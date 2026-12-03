@@ -24,18 +24,24 @@
   },
   "mallinson-singleton2017": {
     "type": "book",
-    "check": "reference",
-    "citation": "Mallinson, J. & Singleton, M. (2017). Roots of Yoga. Penguin Classics."
+    "check": "web",
+    "citation": "Mallinson, J. & Singleton, M. (2017). Roots of Yoga. Penguin Classics.",
+    "url": "https://eprints.soas.ac.uk/24247",
+    "figures_checked": "Bibliographic details (author, title, publisher, year) confirmed from a catalog, publisher or review listing on 2026-12-03. The book itself was not read, so claims attributed to it are from secondary summaries."
   },
   "white2003": {
     "type": "book",
-    "check": "reference",
-    "citation": "White, D. G. (2003). Kiss of the Yogini: 'Tantric Sex' in its South Asian Contexts. University of Chicago Press."
+    "check": "web",
+    "citation": "White, D. G. (2003). Kiss of the Yogini: 'Tantric Sex' in its South Asian Contexts. University of Chicago Press.",
+    "url": "https://bookstore.sautech.edu/ebook/9780226027838",
+    "figures_checked": "Bibliographic details (author, title, publisher, year) confirmed from a catalog, publisher or review listing on 2026-12-03. The book itself was not read, so claims attributed to it are from secondary summaries."
   },
   "white1996": {
     "type": "book",
-    "check": "reference",
-    "citation": "White, D. G. (1996). The Alchemical Body: Siddha Traditions in Medieval India. University of Chicago Press."
+    "check": "web",
+    "citation": "White, D. G. (1996). The Alchemical Body: Siddha Traditions in Medieval India. University of Chicago Press.",
+    "url": "https://www.cambridge.org/core/journals/journal-of-asian-studies/article/alchemical-body-siddha-traditions-in-medieval-india-by-david-gordon-white-chicago-university-of-chicago-press-1996-xviii-596-pp-5995-cloth/DE3FF1989FA66539C00278DCA9FEFE12",
+    "figures_checked": "Bibliographic details (author, title, publisher, year) confirmed from a catalog, publisher or review listing on 2026-12-03. The book itself was not read, so claims attributed to it are from secondary summaries."
   },
   "sanderson1988": {
     "type": "chapter",
@@ -79,8 +85,10 @@
   },
   "mallinson2007": {
     "type": "book",
-    "check": "reference",
-    "citation": "Mallinson, J. (2007). The Khecarividya of Adinatha. Routledge."
+    "check": "web",
+    "citation": "Mallinson, J. (2007). The Khecarividya of Adinatha. Routledge.",
+    "url": "https://www.routledge.com/The-Khecarividya-of-Adinatha-A-Critical-Edition-and-Annotated-Translation/Mallinson/p/book/9780415391153",
+    "figures_checked": "Bibliographic details (author, title, publisher, year) confirmed from a catalog, publisher or review listing on 2026-12-03. The book itself was not read, so claims attributed to it are from secondary summaries."
   },
   "satyananda1984": {
     "type": "book",
@@ -94,13 +102,16 @@
   },
   "vivekananda1896": {
     "type": "book",
-    "check": "reference",
-    "citation": "Vivekananda, Swami (1896). Raja Yoga."
+    "check": "web",
+    "citation": "Vivekananda, Swami (1896). Raja Yoga.",
+    "url": "https://vivekananda.net/BooksBySwami/RajaYoga/chapter4.html",
+    "figures_checked": "Chapter 4 (The Psychic Prana) read on 2026-12-03: describes ida, pingala and sushumna, a lotus of the kundalini at the base, and pranayama as a way to rouse kundalini, with physiological identifications (left and right cord, a plexus)."
   },
   "leadbeater1927": {
     "type": "book",
     "check": "reference",
-    "citation": "Leadbeater, C. W. (1927). The Chakras. Theosophical Publishing House."
+    "citation": "Leadbeater, C. W. (1927). The Chakras. Theosophical Publishing House.",
+    "figures_checked": "A Theosophical Society bibliography lists a Leadbeater work on the chakras; publisher and year not confirmed on 2026-12-03."
   },
   "krishna1970": {
     "type": "autobiography",
@@ -117,7 +128,8 @@
   "bentov1977": {
     "type": "book",
     "check": "reference",
-    "citation": "Bentov, I. (1977). Stalking the Wild Pendulum. Dutton."
+    "citation": "Bentov, I. (1977). Stalking the Wild Pendulum. Dutton.",
+    "figures_checked": "Not confirmed in the 2026-12-03 search; kept as a standard reference."
   },
   "sannella1987": {
     "type": "book",
@@ -133,8 +145,10 @@
   },
   "katz1982": {
     "type": "book",
-    "check": "reference",
-    "citation": "Katz, R. (1982). Boiling Energy: Community Healing among the Kalahari Kung. Harvard University Press."
+    "check": "web",
+    "citation": "Katz, R. (1982). Boiling Energy: Community Healing among the Kalahari Kung. Harvard University Press.",
+    "url": "https://cambridge.org/core/journals/bulletin-of-the-school-of-oriental-and-african-studies/article/abs/richard-katz-boiling-energy-community-healing-among-the-kalahari-kung-xix-329-pp-cambridge-mass-harvard-university-press-1982-1750-3375/32FB7B8A9365A4F9087D21EDF85B961A",
+    "figures_checked": "Bibliographic details (author, title, publisher, year) confirmed from a catalog, publisher or review listing on 2026-12-03. The book itself was not read, so claims attributed to it are from secondary summaries."
   },
   "greyson1993": {
     "type": "journal",
@@ -333,5 +347,131 @@
     "check": "web",
     "citation": "Government of India, Tele-MANAS national mental health helpline (14416 or 1-800-891-4416).",
     "url": "https://dghs.mohfw.gov.in/national-mental-health-programme.php"
+  },
+  "lalleshwari-wiki": {
+    "type": "reference-web",
+    "check": "web",
+    "citation": "Lalleshwari (Lal Ded), encyclopedia entry: dates uncertain (born c.1301-1320), about 285 vakhs attributed, first written record 1587, oral transmission.",
+    "url": "https://en.wikipedia.org/wiki/Lalleshwari"
+  },
+  "desai-wiki": {
+    "type": "reference-web",
+    "check": "web",
+    "citation": "Amrit Desai, encyclopedia entry: born 1932, Kripalu Yoga 1970, Kripalu Center 1983, 1994 resignation after admitting sexual contact with resident disciples.",
+    "url": "https://en.wikipedia.org/wiki/Amrit_Desai"
+  },
+  "kripalu-timeline": {
+    "type": "organisation",
+    "check": "web",
+    "citation": "Kripalu Center for Yoga and Health, \"The Moments That Made Us: A Kripalu Timeline\" (1966 society, 1972 first ashram, 1994 transition after \"revelations of abuse of power\", 1999 board governance).",
+    "url": "https://kripalu.org/living-kripalu/moments-made-us-kripalu-timeline"
+  },
+  "green-beyond-biofeedback": {
+    "type": "book-excerpt",
+    "check": "web",
+    "citation": "Green, E. & Green, A. Beyond Biofeedback (1977), excerpt of Chapter II, Self-regulation East and West: account of the March 1970 Menninger-lab sessions with Swami Rama (hand temperature difference of about 7 F). Account by involved researchers; no replication or control group described.",
+    "url": "https://hihtindia.org/excerpt-from-beyond-biofeedback-by-elmer-alyce-green-chapter-ii-self-regulation-east-and-west/"
+  },
+  "osho-kundalini-meditation": {
+    "type": "organisation",
+    "check": "web",
+    "citation": "Osho News: Osho Kundalini Meditation, four 15-minute stages (shaking, dancing, witnessing, lying still), described from Osho's Meditation: The First and Last Freedom.",
+    "url": "https://www.oshonews.com/2011/02/15/osho-kundalini-meditation-2/"
+  },
+  "hansen2003": {
+    "type": "journal",
+    "check": "registry",
+    "citation": "Hansen, B. A. & Brodtkorb, E. (2003). Partial epilepsy with \"ecstatic\" seizures. Epilepsy & Behavior 4(6):667-673.",
+    "pmid": "14698700"
+  },
+  "devinsky2008": {
+    "type": "journal",
+    "check": "web",
+    "citation": "Devinsky, O. & Lai, G. (2008). Spirituality and religion in epilepsy. Epilepsy & Behavior 12(4):636-643. Listed in PubMed (PMID 18171635); abstract not re-read.",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/18171635/"
+  },
+  "ramana-talks": {
+    "type": "book",
+    "check": "web",
+    "citation": "Talks with Sri Ramana Maharshi (recorded conversations; Talk 29 on the Heart and the six centres). Read only in part.",
+    "url": "https://selfdefinition.org/ramana/Talks-with-Sri-Ramana-Maharshi--complete.pdf"
+  },
+  "foxen2026": {
+    "type": "scholar-blog",
+    "check": "web",
+    "citation": "Foxen, A. (23 April 2026). Kundalini. Harvard Divinity School, Center for the Study of World Religions, Archive of Mystical Experiences series. Traces physicalisation, psychologisation and bundling with yoga; argues the label can serve as a container for experience.",
+    "url": "https://cswr.hds.harvard.edu/news/2026/04/23/kundalini"
+  },
+  "britannica-kularnava": {
+    "type": "reference-web",
+    "check": "web",
+    "citation": "Encyclopaedia Britannica, \"Kularnava-tantra\": Shakta Tantra text, title glossed \"Ocean of Tantrism\"; no composition date given in the entry.",
+    "url": "https://www.britannica.com/topic/Kularnava-tantra"
+  },
+  "encyclopedia-yogananda": {
+    "type": "reference-web",
+    "check": "web",
+    "citation": "Encyclopedia.com entry \"Yogananda, Paramahansa (1893-1952)\". Only the page title and dates were seen; biography not re-read.",
+    "url": "https://www.encyclopedia.com/people/philosophy-and-religion/other-religious-beliefs-biographies/paramahansa-yogananda"
+  },
+  "wiki-shiva-samhita": {
+    "type": "reference-web",
+    "check": "web",
+    "citation": "Shiva Samhita, encyclopedia entry: five chapters; dated to the 17th century by some scholars and, by Mallinson, before 1500 (probably 1300-1500); chapter 4 kundalini and mudras, chapter 5 chakras.",
+    "url": "https://en.wikipedia.org/wiki/Shiva_Samhita"
+  },
+  "wiki-hyp": {
+    "type": "reference-web",
+    "check": "web",
+    "citation": "Hatha Yoga Pradipika, encyclopedia entry: Svatmarama, 15th century, four chapters and 389 verses; two immortality models (bindu and kundalini) not reconciled; compiled from earlier works.",
+    "url": "https://en.wikipedia.org/wiki/Hatha_Yoga_Pradipika"
+  },
+  "wiki-gorakhnath": {
+    "type": "reference-web",
+    "check": "web",
+    "citation": "Gorakhnath, encyclopedia entry: dates uncertain (11th-14th century estimates), Nath tradition, disputed link to hatha yoga (Beck versus Mallinson), text attributions often unsourced; article does not discuss kundalini.",
+    "url": "https://en.wikipedia.org/wiki/Gorakhnath"
+  },
+  "britannica-jnanadeva": {
+    "type": "reference-web",
+    "check": "web",
+    "citation": "Encyclopaedia Britannica, \"Jnanadeva\": born 1275, died 1296 at Alandi; Bhavarthadipika (Jnaneshvari) on the Bhagavad Gita and Amritanubhava; Varkari tradition. Entry does not discuss kundalini.",
+    "url": "https://www.britannica.com/biography/Jnanadeva"
+  },
+  "wiki-nirmala": {
+    "type": "reference-web",
+    "check": "web",
+    "citation": "Nirmala Srivastava (Shri Mataji Nirmala Devi), encyclopedia entry: born 21 March 1923, died 23 February 2011; founded Sahaja Yoga in 1970.",
+    "url": "https://en.wikipedia.org/wiki/Nirmala_Srivastava"
+  },
+  "wiki-sivananda": {
+    "type": "reference-web",
+    "check": "web",
+    "citation": "Sivananda Saraswati, encyclopedia entry: born 8 September 1887, died 14 July 1963; Divine Life Society founded 1936; Kundalini Yoga (Divine Life Society, 1971) listed; disciples include Satyananda, Chinmayananda and Vishnudevananda.",
+    "url": "https://en.wikipedia.org/wiki/Sivananda_Saraswati"
+  },
+  "wiki-grof": {
+    "type": "reference-web",
+    "check": "web",
+    "citation": "Stanislav Grof, encyclopedia entry: born 1 July 1931 in Prague; LSD research; holotropic breathwork developed with Christina Grof after LSD was restricted in the early 1970s; Spiritual Emergency (1989); founding president of the International Transpersonal Association (1977).",
+    "url": "https://en.wikipedia.org/wiki/Stan_Grof"
+  },
+  "imhu-lukoff": {
+    "type": "organisation",
+    "check": "web",
+    "citation": "Institute for Mental Health University profile of David Lukoff: co-proposed with Francis Lu and Robert Turner the DSM-IV category Religious or Spiritual Problem (V62.89, 1994), now a Z code in DSM-5-TR; 1985 criteria for mystical experience with psychotic features; Spiritual Competency Academy.",
+    "url": "https://imhu.org/people/david-lukoff-phd"
+  },
+  "gresham-mallinson": {
+    "type": "organisation",
+    "check": "web",
+    "citation": "Gresham College profile of James (Jim) Mallinson: Boden Professor of Sanskrit at Oxford; led the Hatha Yoga Project 2015-2021 and co-leads Light on Hatha Yoga; works include Khecarividya (2007), Roots of Yoga (2017), Amritasiddhi (2021), Dattatreyayogashastra (2024).",
+    "url": "https://www.gresham.ac.uk/node/16309"
+  },
+  "britannica-ramakrishna": {
+    "type": "reference-web",
+    "check": "web",
+    "citation": "Encyclopaedia Britannica summary, \"Ramakrishna\": born 18 February 1836 (Hooghly), died 16 August 1886 (Calcutta); priest at a Kali temple; disciples led by Vivekananda; Ramakrishna Mission. The summary does not mention kundalini.",
+    "url": "https://www.britannica.com/summary/Ramakrishna"
   }
 }

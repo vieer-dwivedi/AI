@@ -54,11 +54,14 @@ for st_name, st in (("birth", BIRTH), ("manual", MANUAL)):
         ("get_muhurta_support", {"state": st, "when": "2026-12-10T09:30", "latitude": 19.07, "longitude": 72.87}, "ok"),
         ("get_muhurta_windows", {"state": st, "date": "2026-12-10", "latitude": 19.07, "longitude": 72.87}, "ok"),
         ("get_sun_month_ratings", {"state": st, "year": 2027}, "ok"), ("get_moon_day_ratings", {"state": st, "start": NOW, "days": 14}, "ok"),
-        ("compare_variants", {"state": st}, "ok"),
+        ("compare_variants", {"state": st}, "ok"), ("get_special_points_sav", {"state": st}, "ok"),
+        ("get_event_timing", {"state": st, "topic": "marriage", "start": NOW, "end": "2029-12-02"}, "ok"),
+        ("get_event_timing", {"state": st, "topic": "career", "planets": ["Jupiter"], "min_bindus": 5}, "ok"),
     ]
 # input-validation checks
 CALLS += [
     ("get_sarvashtakavarga", {"state": {"name": "x"}}, "error"),
+    ("get_event_timing", {"state": BIRTH, "topic": "health"}, "error"),
     ("get_sarvashtakavarga", {"state": {"placements": {"Sun": "Leo"}}}, "error"),
     ("get_bhinnashtakavarga", {"state": BIRTH, "planet": "Rahu"}, "error"),
     ("get_planet_transit_timeline", {"state": BIRTH, "planet": "Moon", "start": NOW, "end": "2030-01-01"}, "error"),

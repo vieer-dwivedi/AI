@@ -1,7 +1,7 @@
 # Arudha Lagna MCP (Jaimini padas)
 
-An MCP server for Arudha Lagna and the whole Jaimini pada system. 17 tools, sidereal, built on pyswisseph; the logic is
-pure Python (`arudha_core.py`) and is covered by 53 tests, including cross-checks against PyJHora as an independent oracle.
+An MCP server for Arudha Lagna and the whole Jaimini pada system. 21 tools, sidereal, built on pyswisseph; the logic is
+pure Python (`arudha_core.py`) and is covered by 66 tests, including cross-checks against PyJHora as an independent oracle.
 
 ## Run
 
@@ -38,6 +38,10 @@ Client config (stdio):
 | `get_arudha_transits` | Transits vs Lagna/AL/UL/A7/A10 (conjunction, rashi drishti, Jupiter+Saturn) |
 | `analyze_dasha_vs_arudha` | Dasha signs/lords (from the Dasha MCP) vs AL/UL/A7 |
 | `get_birth_time_sensitivity` | When lagna/AL/A7/UL or any pada changes within +-N minutes |
+| `get_arudha_yogas` | Classical AL conditions (JS 1.3 etc.) with holds true/false, plus a benefic/malefic screen of A1/A2/A7/A10/A11/UL |
+| `get_narayana_dasha` | Narayana Dasa (PVR or Rath antardasa rules), dates, paka rasi, bhoga arudha, links to AL/UL/A7 |
+| `get_chara_dasha` | K.N. Rao Chara Dasa with dates and links to AL/UL/A7 |
+| `get_arudha_ashtakavarga` | Bhinna/Sarva bindus at lagna, each pada and houses from AL |
 | `get_arudha_report` | All of the above in one call |
 
 Every tool takes the same `state` (date, time, lat/long, optional timezone, `options`). If no timezone is given it is looked up from the coordinates.
@@ -69,10 +73,16 @@ cd /workspaces/AI/mcp/ArudhaLagna
 ```
 
 - `test_core.py` pure logic: all 144 pada cases, literature examples (Rath: Gemini lagna / Mercury in Aries -> AL Aquarius, Matri pada Scorpio, etc.), lordship rules, argala, karakas, vargas, special-lagna maths.
-- `test_oracle.py` against PyJHora on hundreds of random births: ascendant (<0.001 deg), planets (<0.02 deg), bhava padas (exact outside Scorpio/Aquarius; classical-lordship mode exact everywhere), graha padas, all 16 vargas, Sri/Indu/Hora/Bhava/Ghati/Varnada lagnas.
+- `test_oracle.py` against PyJHora on hundreds of random births (also Narayana/Chara dasas and ashtakavarga): ascendant (<0.001 deg), planets (<0.02 deg), bhava padas (exact outside Scorpio/Aquarius; classical-lordship mode exact everywhere), graha padas, all 16 vargas, Sri/Indu/Hora/Bhava/Ghati/Varnada lagnas.
 - `test_engine.py` real-ephemeris invariants, timezones, every ayanamsa with both nodes, error handling, polar latitudes, birth-time scan verified by direct recomputation.
-- `test_server.py` launches `main.py` over stdio and calls all 17 tools through the MCP protocol, plus error cases.
+- `test_server.py` launches `main.py` over stdio and calls all 21 tools through the MCP protocol, plus error cases.
 
 Known, documented divergence from PyJHora (about 0.5% of Scorpio/Aquarius decisions): PyJHora counts the lagna as a "planet" when comparing conjunctions of Mars/Ketu or Saturn/Rahu; this server does not. With that quirk emulated the mismatches fall from 27 to 8 in 4,800 padas.
 
-Not included: the dashas themselves (use the Dasha MCP; feed its signs/lords to `analyze_dasha_vs_arudha`).
+Dashas: Narayana and K.N. Rao Chara are built in; with Mars/Saturn forced as Scorpio/Aquarius lords both match PyJHora in every tested chart (maha order and lengths, antardasa order, both Narayana schools). Other dashas belong to the Dasha MCP; feed their signs/lords to `analyze_dasha_vs_arudha`.
+
+Also: `get_upapada` reports the BPHS ch. 30 combinations in the 2nd from UL and Rath's Ketu-on-UL observation. Ashtakavarga uses the standard BPHS tables (SAV 337; identical to PyJHora in all tested charts).
+
+Not included: Karakamsa yoga catalogue, Jaimini rashi-bala tables, Sthira/Mandooka/Vimshottari dashas, ashtakavarga shodhana.
+
+Files are written under `/workspaces/AI/mcp/ArudhaLagna/` (module list: `arudha_core`, `arudha_astro`, `arudha_state`, `arudha_engine`, `arudha_dasha`, `arudha_yogas`, `arudha_ashtaka`, `arudha_guide`, `arudha_server`, `main`).

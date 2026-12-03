@@ -257,3 +257,75 @@ def test_daylight_saving_warnings():
     assert any("does not exist" in n for n in E.nadiamsa_chart(gap)["meta"]["notes"])
     assert any("occurs twice" in n for n in E.nadiamsa_chart(ov)["meta"]["notes"])
     assert E.nadiamsa_chart(ok)["meta"]["notes"] == [] and E.nadiamsa_chart(MUMBAI)["meta"]["notes"] == []
+
+
+# ---------------------------------------------------------------- sunrise, special lagnas, karakas, D60 traditions
+@pytest.mark.parametrize("time", ["10:30:15", "03:00:00", "18:45:00", "23:59:59"])
+def test_sunrise_governs_the_birth(time):
+    st = H.BirthState(date="1990-05-17", time=time, latitude=19.076, longitude=72.8777, timezone="Asia/Kolkata")
+    r = H.sunrise_before_birth(st)
+    assert 0 <= r["elapsed_minutes"] < 24 * 60 + 5
+    local = r["sunrise_utc"].hour * 60 + r["sunrise_utc"].minute + 330
+    assert 6 * 60 <= local % 1440 <= 6 * 60 + 8      # Mumbai, mid-May: about 06:03
+    modes = [H.sunrise_before_birth(st, m)["jd_ut"] for m in ("upper_limb", "disc_center", "geometric_center")]
+    assert modes[0] < modes[1] < modes[2]
+
+
+def test_sunrise_uses_previous_day_before_dawn():
+    pre = H.sunrise_before_birth(H.BirthState(date="1990-05-17", time="03:00", latitude=19.076, longitude=72.8777, timezone="Asia/Kolkata"))
+    day = H.sunrise_before_birth(H.BirthState(date="1990-05-17", time="10:30", latitude=19.076, longitude=72.8777, timezone="Asia/Kolkata"))
+    assert pre["sunrise_utc"].day == 16 and day["sunrise_utc"].day == 17 and pre["elapsed_minutes"] > 1200
+
+
+def test_sunrise_errors():
+    with pytest.raises(H.ChartError):
+        H.sunrise_before_birth(RAYUDU_STATE)
+    with pytest.raises(H.ChartError):
+        H.sunrise_before_birth(MUMBAI, "bogus")
+    with pytest.raises(H.ChartError):
+        H.sunrise_before_birth(H.BirthState(date="2024-06-21", time="12:00", latitude=78.2, longitude=15.6, utc_offset=2))
+
+
+def test_special_lagna_nadiamsa_report():
+    res = E.special_lagna_nadiamsa(MUMBAI)
+    rows = {r["lagna"]: r for r in res["lagnas"]}
+    assert set(rows) == {"Bhava Lagna", "Hora Lagna", "Ghati Lagna", "Chandra Lagna"}
+    moon = H.build_chart(MUMBAI).lon["Moon"]
+    assert abs(rows["Chandra Lagna"]["longitude"] - moon) < 1e-5
+    sun, el = H.sunrise_before_birth(MUMBAI)["sun_longitude"], res["elapsed_since_sunrise_minutes"]
+    for name, rate in (("Bhava Lagna", 0.25), ("Hora Lagna", 0.5), ("Ghati Lagna", 1.25)):
+        assert abs(((rows[name]["longitude"] - sun - el * rate + 180) % 360) - 180) < 1e-3
+    assert abs(res["elapsed_ghatis"] * 24 - el) < 0.01
+    for r in rows.values():
+        assert 1 <= r["nadiamsa_chandra_kala"]["nadi_number"] <= 150 and set(r["d150_sign_by_method"]) == set(C.DEFAULT_METHODS)
+    with pytest.raises(H.ChartError):
+        E.special_lagna_nadiamsa(RAYUDU_STATE)
+
+
+def test_karaka_nadiamsa_report():
+    res = E.karaka_nadiamsa(RAYUDU_STATE, 7)
+    gr = [k["graha"] for k in res["karakas"]]
+    assert gr[0] == "Saturn" and res["karakas"][0]["karaka"] == "Atmakaraka" and len(gr) == 7   # Saturn 23 deg 51' is highest
+    assert all(k["d60"]["name"] for k in res["karakas"]) and "Rahu" in [k["graha"] for k in E.karaka_nadiamsa(RAYUDU_STATE, 8)["karakas"]]
+    with pytest.raises(C.NadiError):
+        E.karaka_nadiamsa(RAYUDU_STATE, 5)
+
+
+def test_d60_traditions_report():
+    res = E.d60_traditions(RAYUDU_STATE)
+    rows = {r["body"]: r for r in res["bodies"]}
+    assert set(rows) == set(D.BODIES) and set(res["variants"]) == set(C.D60_VARIANT_ORDER)
+    sun = rows["Sun"]  # Leo (odd) 20 deg 51': parashara and even_reversed agree
+    assert sun["variants"]["parashara"]["d60_sign"] == sun["variants"]["even_reversed"]["d60_sign"]
+    moon = rows["Moon"]  # Capricorn (even): they differ except by coincidence of parity
+    assert moon["variants"]["parashara"]["d60_sign"] == D.SIGNS[(S("Capricorn") + 40) % 12]
+    assert moon["variants"]["even_reversed"]["d60_sign"] == D.SIGNS[(S("Capricorn") + moon["deity_number"] - 1) % 12]
+    assert sum(len(v) for v in moon["agreement_groups"].values()) == 3
+
+
+def test_lagna_lookup_key_and_new_method_in_chart():
+    res = E.nadiamsa_chart(MUMBAI, methods=["self_even_reversed"])
+    k = res["bodies"]["Lagna"]["deva_keralam_lookup_key"]
+    assert k["ascendant_sign"] == "Cancer" and k["ascendant_class"] == "Movable" and k["bhaga"] in ("Purva", "Uttara")
+    assert "deva_keralam_lookup_key" not in res["bodies"]["Sun"]
+    assert "self_even_reversed" in C.METHODS and E.traditions_report()["d60_variants"]

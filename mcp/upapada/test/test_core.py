@@ -219,6 +219,62 @@ class Argala(unittest.TestCase):
         self.assertFalse(fourth["obstructed"] and False)
 
 
+class KetuArgala(unittest.TestCase):
+    """Jaimini 1.1.10: argala is reckoned in reverse for a sign occupied by Ketu."""
+
+    def chart(self, **over):
+        pl = {"Sun": 5, "Moon": 5, "Mars": 5, "Mercury": 5, "Jupiter": 5, "Venus": 5, "Saturn": 5, "Rahu": 5}
+        pl.update(over)
+        return c.chart_from_signs(0, pl)
+
+    def test_reverse_helper(self):
+        self.assertEqual([c.sign_at_reverse(0, h) for h in (1, 2, 3, 4, 5, 9, 10, 11, 12)], [0, 11, 10, 9, 8, 4, 3, 2, 1])
+
+    def test_ketu_in_reference_reverses(self):
+        # Ketu in Aries (Rahu in Libra=6). Reference Aries. Reverse: argala 'house 2' = Pisces(11) -> actual 12th; 'house 4' = Capricorn(9) -> actual 10th
+        ch = self.chart(Rahu=6, Jupiter=11, Venus=9, Mars=2)  # Jupiter Pisces, Venus Capricorn, Mars Gemini(3rd fwd = 11th rev)
+        self.assertEqual(ch.sign_of("Ketu"), 0)
+        r = c.argala_on(ch, 0)
+        self.assertTrue(r["reversed_for_ketu"])
+        by = {a["house_from_reference"]: a for a in r["argalas"]}
+        self.assertEqual(by[2]["planets"], ["Jupiter"])
+        self.assertEqual(by[2]["actual_house_forward"], 12)
+        self.assertEqual(by[4]["planets"], ["Venus"])
+        self.assertEqual(by[4]["actual_house_forward"], 10)
+        self.assertEqual(by[11]["planets"], ["Mars"])
+        self.assertEqual(by[11]["actual_house_forward"], 3)
+        # obstruction of reverse '2nd' is reverse '12th' = Taurus(1) (forward 2nd)
+        self.assertEqual(by[2]["obstructing_sign"], "Taurus")
+
+    def test_ninth_from_ketu_is_secondary_argala(self):
+        ch = self.chart(Rahu=6, Sun=4)  # Sun in Leo = 5th forward = 9th reverse from Ketu(Aries)? reverse 5th = Sagittarius(8). forward 9th = Sagittarius
+        ch2 = self.chart(Rahu=6, Sun=8)  # Sagittarius = 9th forward from Aries
+        r = c.argala_on(ch2, 0)
+        sec = [a for a in r["argalas"] if a["type"] == "secondary"]
+        self.assertEqual(len(sec), 1)
+        self.assertEqual(sec[0]["actual_house_forward"], 9)
+        self.assertEqual(sec[0]["planets"], ["Sun"])
+        # the same planet in the forward 5th (Leo) is NOT a secondary argala for a Ketu reference
+        r1 = c.argala_on(ch, 0)
+        self.assertEqual([a for a in r1["argalas"] if a["type"] == "secondary"], [])
+
+    def test_forward_unchanged_when_no_ketu(self):
+        ch = self.chart(Rahu=0, Jupiter=1)  # Rahu Aries => Ketu Libra; reference Aries has Rahu not Ketu
+        r = c.argala_on(ch, 0)
+        self.assertFalse(r["reversed_for_ketu"])
+        self.assertEqual({a["house_from_reference"]: a["actual_house_forward"] for a in r["argalas"]}.get(2), 2)
+
+    def test_force_flags(self):
+        ch = self.chart(Rahu=6, Jupiter=1)
+        self.assertFalse(c.argala_on(ch, 0, reverse=False)["reversed_for_ketu"])
+        self.assertTrue(c.argala_on(ch, 1, reverse=True)["reversed_for_ketu"])
+
+    def test_no_papa_argala_for_reversed(self):
+        ch = self.chart(Rahu=6, Saturn=11, Mars=11, Sun=11)  # three malefics in forward 12th... irrelevant; check no papa item emitted when reversed
+        r = c.argala_on(ch, 0)
+        self.assertTrue(all(a["type"] != "papa (malefic) argala" for a in r["argalas"]))
+
+
 class Karakas(unittest.TestCase):
     def test_dk_is_lowest_of_seven(self):
         pl = {"Sun": (0, 25.0), "Moon": (1, 20.0), "Mars": (2, 15.0), "Mercury": (3, 12.0), "Jupiter": (4, 9.0), "Venus": (5, 5.0), "Saturn": (6, 1.0), "Rahu": (7, 10.0)}

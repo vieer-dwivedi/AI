@@ -123,7 +123,7 @@ title: External stimuli and pre-sleep media in dreams
 category: science
 stance: science
 tags: incorporation, stimuli, sound, media, day residue, alarm
-sources: domhoff2003
+sources: dreaming-editorial2024
 related: charaka_seven_types, continuity_hypothesis
 
 Sensory stimuli during sleep (sounds, touch, a full bladder, temperature) are often woven into dreams, and recent media exposure is incorporated at moderate rates; a 2024 editorial reviewing a scoping study reports that between 3% and 43% of REM dream reports and 4% to 30% of NREM reports showed incorporation of pre-sleep visual media. This is what Charaka's 'heard' (shruta) and 'experienced' (anubhuta) dream types describe, and why they were treated as fruitless.
@@ -163,7 +163,7 @@ title: Sleep paralysis
 category: science
 stance: science
 tags: sleep paralysis, hypnagogic, hypnopompic, incubus, pressure, shadow figure, prevalence
-sources: sharpless2011
+sources: sharpless2011, tendulkar2010
 related: nightmare_science, lucid_dreaming_risks
 
 Sleep paralysis is waking up (or falling asleep) unable to move, sometimes with a sense of presence, pressure on the chest or frightening hallucinations. A systematic review (Sharpless & Barber 2011) found that around one in five people experience it at least once. It is a REM-sleep phenomenon (the body's REM paralysis persists while awareness returns) and is not dangerous in itself, though it is frightening. Many cultures explain it with spirits or incubi; a Vedic text mentioned in a survey also describes an incubus who bewitches a sleeping woman. If it is frequent or distressing, a doctor can help.

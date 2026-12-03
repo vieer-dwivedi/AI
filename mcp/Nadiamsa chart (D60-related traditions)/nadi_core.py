@@ -280,13 +280,61 @@ def d60_part(deg: float) -> int:
     return min(max(math.floor(round(deg * 2, ROUND)) + 1, 1), 60)
 
 
-def d60_entry(sign: int, deg: float) -> dict[str, Any]:
-    """BPHS ch.6 rule: names run forward in odd signs and reversed in even signs; the D60 sign counts floor(degrees x 2) from the natal sign."""
+D60_VARIANTS: dict[str, dict[str, str]] = {
+    "parashara": {
+        "title": "BPHS (Santhanam): sign counted from the natal sign; names reversed in even signs", "status": "documented",
+        "rule": "D60 sign = natal sign + floor(degrees x 2). The 60 names run Ghora..Chandrarekha in odd signs and the other way in even signs. "
+                "Jagannatha Hora's 'traditional Parashara' D60.",
+    },
+    "even_reversed": {
+        "title": "Even signs reversed in the calculation as well as the names", "status": "documented-in-practice",
+        "rule": "As parashara in odd signs; in even signs the part is counted from the sign's end, so the D60 sign = natal sign + (deity serial number - 1) "
+                "in every sign. This is a reading of the JHora 'even sign reversal' option as users describe it (one reading of the BPHS Sanskrit: in even "
+                "signs the calculation as well as the deities are reversed). Names and natures equal parashara; only the sign differs, in even signs.",
+    },
+    "from_aries": {
+        "title": "Literal 'remainder + 1' = sign counted from Aries", "status": "literal-reading",
+        "rule": "Some summaries of the BPHS rule ('multiply by 2, divide by 12, add 1 to the remainder = the sign') are read as counting from Aries. "
+                "Not the usual practice; included so the effect of the reading can be seen.",
+    },
+}
+D60_VARIANT_ORDER = list(D60_VARIANTS)
+
+
+def d60_variant_sign(sign: int, deg: float, variant: str = "parashara") -> int:
+    if variant not in D60_VARIANTS:
+        raise NadiError(f"Unknown D60 variant '{variant}'. Use one of {D60_VARIANT_ORDER}")
+    part = d60_part(deg)
+    if variant == "parashara":
+        return (sign + part - 1) % 12
+    if variant == "even_reversed":
+        serial = part if is_odd_sign(sign) else 61 - part
+        return (sign + serial - 1) % 12
+    return (part - 1) % 12
+
+
+def d60_entry(sign: int, deg: float, variant: str = "parashara") -> dict[str, Any]:
+    """BPHS ch.6 rule: names run forward in odd signs and reversed in even signs; the D60 sign counts floor(degrees x 2) from the natal sign
+    (other readings via `variant`). The graha ruling the Shashtiamsa is the lord of the D60 sign (BPHS)."""
     part = d60_part(deg)
     number = part if is_odd_sign(sign) else 61 - part
     name, nat = D.D60[number - 1]
-    return {"part_in_sign": part, "shashtiamsa_number": number, "name": name, "nature": "benefic" if nat == "B" else "malefic",
-            "d60_sign": D.SIGNS[(sign + part - 1) % 12], "from": dms((part - 1) * 0.5), "to": dms(part * 0.5)}
+    d60_sign = d60_variant_sign(sign, deg, variant)
+    entry: dict[str, Any] = {"part_in_sign": part, "shashtiamsa_number": number, "name": name, "nature": "benefic" if nat == "B" else "malefic",
+                             "d60_sign": D.SIGNS[d60_sign], "d60_lord": D.SIGN_LORDS[d60_sign],
+                             "from": dms((part - 1) * 0.5), "to": dms(part * 0.5)}
+    notes = []
+    if number in D.D60_ALT_NAMES:
+        notes.append("other recensions name this part " + " / ".join(D.D60_ALT_NAMES[number]))
+    if number in D.D60_ALT_NATURE:
+        alt = "benefic" if D.D60_ALT_NATURE[number] == "B" else "malefic"
+        if alt != entry["nature"]:
+            notes.append(f"nature disputed: other sources call it {alt}")
+    if number in D.D60_DISPUTED:
+        notes.append("nature disputed in the commentaries")
+    if notes:
+        entry["recension_notes"] = notes
+    return entry
 
 
 def d60_alignment() -> list[dict[str, Any]]:
@@ -338,6 +386,12 @@ METHODS: dict[str, dict[str, str]] = {
         "rule": "Part p (0-based) goes to sign p mod 12 whatever the natal sign. Jagannatha Hora's 'Aries as the base' option.",
         "source": "Jagannatha Hora custom D-N (base = Aries).",
     },
+    "self_even_reversed": {
+        "title": "From the sign itself, even signs counted from the end (D60 even-reversal analogue)", "status": "derived-extension",
+        "rule": "As 'self' in odd signs; in even signs the 12' parts are counted from the sign's end, so part p goes to sign + (149 - p). The D150 counterpart "
+                "of the D60 'even_reversed' tradition; derived here, not a published D150 rule.",
+        "source": "D60 even-sign reversal (JHora option, BPHS 6.40 reading) extended to D150.",
+    },
     "cyclic": {
         "title": "Parivritti cyclic", "status": "derived-extension",
         "rule": "Parts of the twelve signs run on one after another round the zodiac: sign s, part p -> (s x N + p) mod 12 (N = 150 -> 6s + p).",
@@ -379,6 +433,9 @@ def chart_sign(sign: int, deg: float, method: str, parts: int = 150, division: s
         return (sign + p) % 12
     if method in _MODALITY_START:
         return (sign + _MODALITY_START[method][modality(sign)] + p) % 12
+    if method == "self_even_reversed":
+        q = p if is_odd_sign(sign) else parts - 1 - p
+        return (sign + q) % 12
     if method == "aries":
         return p % 12
     if method == "cyclic":
@@ -397,3 +454,30 @@ def varga_sign(lon: float, parts: int, method: str = "self") -> int:
 
 def sign_name(i: int) -> str:
     return D.SIGNS[i % 12]
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Jaimini chara karakas and Parashari special lagnas (pure arithmetic)
+# ---------------------------------------------------------------------------------------------------------------------
+def chara_karakas(lons: dict[str, float], scheme: int = 7) -> list[dict[str, Any]]:
+    """Jaimini chara karakas: grahas ranked by degrees travelled in their sign, highest first. 7-karaka scheme: Sun..Saturn; 8-karaka scheme adds Rahu
+    with its degrees reckoned backwards (30 - degrees). Returns karaka, graha, degrees and any tie."""
+    if scheme not in (7, 8):
+        raise NadiError("scheme must be 7 or 8")
+    cand = {b: split_longitude(lons[b])[1] for b in D.PLANETS}
+    if scheme == 8:
+        cand["Rahu"] = round(30.0 - split_longitude(lons["Rahu"])[1], ROUND)
+    order = sorted(cand.items(), key=lambda kv: -kv[1])
+    names = D.KARAKAS_7 if scheme == 7 else D.KARAKAS_8
+    out = []
+    for i, (b, deg) in enumerate(order):
+        tie = [o for o, dg in order if o != b and abs(dg - deg) < 1e-9]
+        out.append({"karaka": names[i], "graha": b, "degrees_used": deg, "tied_with": tie})
+    return out
+
+
+def special_lagna_longitudes(sun_sunrise: float, elapsed_minutes: float) -> dict[str, float]:
+    """BPHS ch.4: from the Sun's longitude at sunrise, Bhava Lagna advances a sign per 5 ghatis (0.25 deg/min), Hora Lagna a sign per 2.5 ghatis
+    (0.5 deg/min), Ghati Lagna a sign per ghati of 24 minutes (1.25 deg/min; 1 vighati = 0.5 deg)."""
+    return {"Bhava Lagna": (sun_sunrise + elapsed_minutes * 0.25) % 360.0, "Hora Lagna": (sun_sunrise + elapsed_minutes * 0.5) % 360.0,
+            "Ghati Lagna": (sun_sunrise + elapsed_minutes * 1.25) % 360.0}

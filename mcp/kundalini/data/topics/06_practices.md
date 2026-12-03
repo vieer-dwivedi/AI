@@ -134,7 +134,7 @@ title: Knowledge and self-inquiry
 evidence: tradition
 tags: jnana, inquiry, advaita, recognition
 sources: iep-kashmir
-related: nondual-experiences, kashmir-shaivism
+related: nondual-experiences, kashmir-shaivism, ramana-maharshi
 
 Paths of insight investigate the nature of the self or recognise it as consciousness. Many do not use kundalini concepts at all; liberation does not depend on energetic phenomena in these views.
 
@@ -231,3 +231,15 @@ related: acute-grounding, integration-daily-life, when-to-seek-help
 Low-intensity ways to settle: pause intensive practice; look around and name things you see and hear; feel feet on the floor; walk; do ordinary tasks; eat and sleep regularly; keep company with trusted people; breathe naturally without holds. These are general supportive measures, not treatment, and do not replace assessment.
 
 risk: low
+
+=== osho-kundalini-meditation
+title: Osho Kundalini Meditation
+evidence: modern-teaching
+tags: osho, shaking, dancing, catharsis, active meditation
+sources: osho-kundalini-meditation
+related: spontaneous-movements, non-yogic-breathwork, grounding-practices
+
+A modern active meditation of about one hour in four equal stages: loose shaking of the whole body, free dancing, sitting or standing still as a witness, and lying still. It uses the word kundalini for the sensation of energy it aims to release, but it is a modern invention and not a practice from the classical texts. It involves no forced breathing or retention. People with a history of trauma, mania, psychosis or seizures, or who are unwell, should be cautious with any prolonged shaking and catharsis and stop if distress rises.
+
+risk: low
+cautions: Prolonged shaking and emotional release can be overwhelming for people with trauma, mania, psychosis or seizure history; stop if you feel faint, panicky or unreal, and ground yourself with ordinary movement, water and company.

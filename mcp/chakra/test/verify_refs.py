@@ -43,7 +43,10 @@ def words(s: str) -> set[str]:
 
 def describe(msg: dict) -> tuple[str, str, int | None, str]:
     title = (msg.get("title") or ["?"])[0]
-    first = (msg.get("author") or [{}])[0].get("family", "?")
+    fams = [a.get("family") for a in (msg.get("author") or []) if a.get("family")]
+    first = fams[0] if fams else "?"
+    if len(fams) > 1:
+        first = "|".join(fams)  # some registries leave the first author blank; accept a match on any listed author
     year = (msg.get("issued", {}).get("date-parts") or [[None]])[0][0]
     journal = (msg.get("container-title") or ["?"])[0]
     return title, first, year, journal
@@ -76,7 +79,8 @@ def main(argv: list[str]) -> int:
             continue
         overlap = len(words(ref["title"]) & words(t)) / max(1, len(words(ref["title"])))
         year_ok = y in (ref["year"], ref.get("year_alt"))
-        author_ok = ref["authors"].split(",")[0].split()[0].lower().strip(".") in a.lower() or a.lower() in ref["authors"].lower()
+        want = ref["authors"].split(",")[0].split()[0].lower().strip(".;")
+        author_ok = any(want in x.lower() or x.lower() in ref["authors"].lower() for x in a.split("|"))
         ok = overlap >= 0.6 and year_ok and author_ok
         print(("ok    " if ok else "FAIL  ") + f"{key}: {a} ({y}) '{t[:70]}' [{j[:40]}] overlap={overlap:.2f}")
         if not ok:

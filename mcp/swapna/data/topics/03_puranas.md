@@ -137,7 +137,7 @@ title: Matsya Purana, chapter 242
 category: purana
 stance: claim
 tags: matsya purana, 242, svapna, purana index
-sources: tendulkar2010
+sources: purana-index
 related: sources_map, agni_229
 
 The Purana Index (Cologne Digital Sanskrit Dictionaries) lists Matsya Purana 242.1-19 under svapna, dream, with a summary stating that dreams are classified and 'generally come true'. The chapter was not read in full here. It is named so that it can be checked in a translation of the Matsya Purana; the interpretive rules it gives are probably close to those of the Agni and Brahmavaivarta Puranas, but that is an assumption, not a finding.
@@ -147,7 +147,7 @@ title: Gajendra Moksha and the Puranic recitation remedy
 category: purana
 stance: claim
 tags: gajendra moksha, vamana purana, bhagavata, remedy, recitation
-sources: tendulkar2010
+sources: study-notes
 related: remedies_puranic
 
 A study-notes source says that, according to the Vamana Purana, Pulastya told Narada that anyone who reads, hears or remembers the Gajendra Moksha story (the elephant king saved by Vishnu from a crocodile) has his bad dreams destroyed. Phala-shruti verses of this kind ('the fruit of reciting') are common at the end of Puranic episodes. The claim is reported as secondary; check it in the Vamana Purana or the Bhagavata Purana before relying on it.

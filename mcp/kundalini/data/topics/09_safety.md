@@ -50,7 +50,7 @@ title: Other causes to consider
 evidence: clinical
 tags: medical, differential, causes, seizure, thyroid, anxiety, heart
 sources: suchandra2021, corneille2021, greyson1993
-related: sensory-phenomena, motor-phenomena, when-to-seek-help
+related: sensory-phenomena, motor-phenomena, when-to-seek-help, ecstatic-seizures-and-epilepsy
 
 Doctors consider causes that can produce heat, tingling, shaking, palpitations, odd sensations or altered awareness: panic and hyperventilation, seizure disorders, migraine, heart-rhythm problems, thyroid and other hormonal conditions, nerve conditions, sleep loss, low blood sugar, medication or substance effects, and withdrawal. A medical check is reasonable for new or persistent symptoms. A normal result does not invalidate someone's experience.
 
@@ -138,7 +138,7 @@ title: Abuse and high-control groups in kundalini organisations
 evidence: historical
 tags: abuse, cult, yogi bhajan, satyananda, muktananda, royal commission, olive branch, accountability
 sources: olivebranch2020, royalcommission2016, sbs-satyananda, deslippe2012, muktananda1978
-related: guru-and-initiation, choosing-a-teacher, tantra-and-sexuality, yogi-bhajan, satyananda, muktananda, nirmala-devi
+related: guru-and-initiation, choosing-a-teacher, tantra-and-sexuality, yogi-bhajan, satyananda, muktananda, nirmala-devi, amrit-desai
 
 Documented cases show why independent safeguards matter:
 

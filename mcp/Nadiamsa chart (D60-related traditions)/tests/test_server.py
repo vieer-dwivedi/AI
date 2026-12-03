@@ -18,6 +18,7 @@ EXPECTED = {
     "nadiamsa_guide", "nadiamsa_traditions", "nadiamsa_of_point", "get_nadiamsa_chart", "get_d60_nadiamsa_chart", "get_ardha_nadiamsa",
     "compare_nadiamsa_traditions", "get_nadi_table", "find_nadi", "get_d60_nadiamsa_map", "get_house_cusp_nadis", "get_birth_time_sensitivity",
     "compare_births", "get_rectification_slots",
+    "get_d60_traditions", "get_karaka_nadiamsa", "get_special_lagna_nadiamsa",
 }
 
 CALLS = {
@@ -28,6 +29,8 @@ CALLS = {
     "get_d60_nadiamsa_map": {}, "get_house_cusp_nadis": {"state": STATE, "house_system": "placidus"},
     "get_birth_time_sensitivity": {"state": STATE, "window_seconds": 300}, "compare_births": {"state_a": STATE, "state_b": TWIN},
     "get_rectification_slots": {"state": STATE, "minutes_before": 2, "minutes_after": 2},
+    "get_d60_traditions": {"state": STATE}, "get_karaka_nadiamsa": {"state": STATE, "scheme": 8},
+    "get_special_lagna_nadiamsa": {"state": STATE, "sunrise": "disc_center"},
 }
 
 
@@ -83,7 +86,9 @@ def test_payload_spot_checks(out):
     assert len(R["get_house_cusp_nadis"]["houses"]) == 12
     assert R["get_birth_time_sensitivity"]["lagna_stability"]["nadi_uniform"]["part_ends_seconds_after_birth"] > 0
     assert R["compare_births"]["bodies_in_different_nadiamsa"]
-    assert len(R["nadiamsa_traditions"]["all_methods"]) == 8
+    assert len(R["nadiamsa_traditions"]["all_methods"]) == 9
+    assert [k["karaka"] for k in R["get_karaka_nadiamsa"]["karakas"]][0] == "Atmakaraka" and len(R["get_karaka_nadiamsa"]["karakas"]) == 8
+    assert len(R["get_special_lagna_nadiamsa"]["lagnas"]) == 4 and len(R["get_d60_traditions"]["bodies"]) == 10
     assert sum(x["contains_recorded_time"] for x in R["get_rectification_slots"]["slots"]) == 1
     assert "errata_found_while_verifying" in R["nadiamsa_guide"] and "sources" in R["nadiamsa_guide"]
 

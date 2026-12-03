@@ -48,7 +48,7 @@ title: What astrology can and cannot say about a given dream
 category: jyotish
 stance: critique
 tags: astrology, validity, falsifiability, critique
-sources: hayanaratna, tendulkar2010
+sources: hayanaratna, carlson1985
 related: tajika_dream_judgement, read_responsibly, precognition_evidence
 
-The Tajika rule is a method for classifying the theme of a dream from the chart at a given moment; it is not a method for predicting events from dream content. Controlled studies of astrology generally find no predictive validity; and the Hayanaratna itself treats the passage as one of many small annual-horoscopy rules, with no claim that the theme is verified by events. Anyone wanting to use astrology to read their dreams should treat it as a reflective exercise, not a forecast.
+The Tajika rule is a method for classifying the theme of a dream from the chart at a given moment; it is not a method for predicting events from dream content. A well-known double-blind test (Carlson, Nature, 1985) found that astrologers could not match charts to personality profiles better than chance, and controlled studies of astrology generally find no predictive validity; and the Hayanaratna itself treats the passage as one of many small annual-horoscopy rules, with no claim that the theme is verified by events. Anyone wanting to use astrology to read their dreams should treat it as a reflective exercise, not a forecast.

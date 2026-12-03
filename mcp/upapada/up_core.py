@@ -429,18 +429,36 @@ ARGALA_HOUSES = {2: 12, 4: 10, 11: 3}  # argala house -> virodha (obstructing) h
 SECONDARY_ARGALA = {5: 9}  # trikona (Jaimini 1.1.9 'pragvastrikone'; Parasara 5th as secondary)
 
 
-def argala_on(chart: Chart, ref_sign: int, include_secondary: bool = True) -> dict[str, Any]:
-    """Argala (intervention) on `ref_sign` from planets in the 2nd, 4th, 11th (and 5th) signs from it, with obstruction
-    (virodha argala) from the 12th, 10th, 3rd (and 9th). Malefic argala from the 3rd needs >= 3 malefics (Jaimini 1.1.6,
-    Rao's translation). Obstruction stands if obstructing planets >= argala planets (Jaimini 1.1.8: fewer/weaker obstructors fail).
-    Ketu's reversed counting is NOT modelled (flagged in output)."""
+def sign_at_reverse(base: int, house: int) -> int:
+    """Sign of the `house`-th house counted BACKWARD (zodiacally reversed) from `base` - used for Ketu's argala."""
+    return (base - house + 1) % 12
+
+
+def argala_on(chart: Chart, ref_sign: int, include_secondary: bool = True, reverse: Optional[bool] = None) -> dict[str, Any]:
+    """Argala (intervention) on `ref_sign`.
+
+    Forward counting (Jaimini 1.1.5-9): planets in the 2nd, 4th, 11th (and 5th, secondary) from the reference give argala;
+    planets in the 12th, 10th, 3rd (and 9th) respectively obstruct (virodha). Obstruction stands unless the obstructors are
+    fewer or weaker (1.1.8) - here: it stands if obstructing planets >= argala planets. Malefics in the 3rd give a bad argala
+    only if there are more than two (1.1.6, Rao's translation).
+
+    Ketu (Jaimini 1.1.10, 'viparitam ketoh'): for a sign occupied by Ketu the argala and its obstruction are reckoned in REVERSE
+    order, i.e. the signs counted backward: the 12th, 10th, 3rd (forward) give argala and the 2nd, 4th, 11th obstruct them; the
+    9th (forward) is the secondary argala, countered by the 5th. `reverse=None` applies this automatically when Ketu occupies
+    `ref_sign`; pass True/False to force. Only Ketu is reversed (Jaimini names only Ketu; BPHS commentary is ambiguous about Rahu).
+    The malefic-3rd 'papa argala' is not evaluated for a reversed reference (the sources say malefics in the 3rd and 8th from
+    Ketu do not form it).
+    """
+    if reverse is None:
+        reverse = "Ketu" in chart.in_sign(ref_sign)
+    pos = sign_at_reverse if reverse else sign_at
     items = []
     spec = dict(ARGALA_HOUSES)
     if include_secondary:
         spec.update(SECONDARY_ARGALA)
     for h, vh in sorted(spec.items()):
-        s_arg = sign_at(ref_sign, h)
-        s_obs = sign_at(ref_sign, vh)
+        s_arg = pos(ref_sign, h)
+        s_obs = pos(ref_sign, vh)
         arg = chart.in_sign(s_arg)
         obs = chart.in_sign(s_obs)
         if arg:
@@ -448,6 +466,8 @@ def argala_on(chart: Chart, ref_sign: int, include_secondary: bool = True) -> di
             items.append({
                 "type": "primary" if h in ARGALA_HOUSES else "secondary",
                 "house_from_reference": h,
+                "counted": "reverse (Ketu)" if reverse else "forward",
+                "actual_house_forward": house_from(s_arg, ref_sign),
                 "sign": SIGNS_EN[s_arg],
                 "planets": arg,
                 "obstructing_house": vh,
@@ -457,13 +477,16 @@ def argala_on(chart: Chart, ref_sign: int, include_secondary: bool = True) -> di
                 "effective": not blocked,
                 "nature": "benefic" if all(is_benefic(chart, p) for p in arg) else ("malefic" if all(not is_benefic(chart, p) for p in arg) else "mixed"),
             })
-    s3 = sign_at(ref_sign, 3)
-    mal3 = [p for p in chart.in_sign(s3) if not is_benefic(chart, p)]
-    if len(mal3) >= 3:
-        items.append({"type": "papa (malefic) argala", "house_from_reference": 3, "sign": SIGNS_EN[s3], "planets": mal3,
-                      "obstructing_house": 11, "obstructing_planets": chart.in_sign(sign_at(ref_sign, 11)), "obstructed": False,
-                      "effective": True, "nature": "malefic"})
-    return {"reference_sign": SIGNS_EN[ref_sign], "argalas": items, "note": "Ketu's reversed argala order is not modelled."}
+    if not reverse:
+        s3 = sign_at(ref_sign, 3)
+        mal3 = [p for p in chart.in_sign(s3) if not is_benefic(chart, p)]
+        if len(mal3) >= 3:
+            items.append({"type": "papa (malefic) argala", "house_from_reference": 3, "counted": "forward", "actual_house_forward": 3, "sign": SIGNS_EN[s3],
+                          "planets": mal3, "obstructing_house": 11, "obstructing_planets": chart.in_sign(sign_at(ref_sign, 11)), "obstructed": False,
+                          "effective": True, "nature": "malefic"})
+    return {"reference_sign": SIGNS_EN[ref_sign], "reversed_for_ketu": reverse, "argalas": items,
+            "note": ("Ketu occupies the reference sign: argala counted in reverse (Jaimini 1.1.10)." if reverse else
+                     "Forward counting. If Ketu occupied the reference sign the order would be reversed (Jaimini 1.1.10).")}
 
 
 # ---------------------------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 # Kundalini MCP
 
-An MCP server holding a researched, evidence-labelled knowledge base on kundalini awakening: 167 topics in 11 categories, 7 chakras, ~60 glossary terms, a timeline, 52 sources, and safety tools.
+An MCP server holding a researched, evidence-labelled knowledge base on kundalini awakening: 178 topics in 11 categories, 7 chakras, ~60 glossary terms, a timeline, 73 sources, and safety tools.
 
 ## Run
 
@@ -28,7 +28,7 @@ Prompts: `explain_kundalini`, `safety_conversation`, `compare_traditions`.
 
 ## Tests
 
-`python -m pytest test` — 125 tests: data consistency and lints, search golden queries, every tool, and real MCP protocol runs over stdio and HTTP (`test_protocol.py`). `test/lookup_refs.py` and `test/fetch_abstracts.py` re-check citations online.
+`python -m pytest test` — 171 tests: data consistency and lints, search golden queries, every tool, and real MCP protocol runs over stdio and HTTP (`test_protocol.py`). `test/lookup_refs.py` and `test/fetch_abstracts.py` re-check citations online.
 
 ## Known limits
 
@@ -37,3 +37,7 @@ Prompts: `explain_kundalini`, `safety_conversation`, `compare_traditions`.
 - Later DSM wording changes for the religious/spiritual Z code are unverified; text is hedged.
 - Fact-check done on key figures and dates (see each source `figures_checked`). Unverifiable with available tools: Woollacott 85% and the Yoga Sutras wording (both hedged in the text). Sat-cakra-nirupana is dated 1526/1577 (disputed).
 - Educational only; not medical or spiritual advice.
+
+Search is lexical with typo tolerance, a small everyday-word expansion table and match snippets; it is not embedding-based, so unusual wording can still miss.
+
+Search also accepts Devanagari queries (e.g. कुण्डलिनी, सुषुम्ना नाडी) by romanising them first.

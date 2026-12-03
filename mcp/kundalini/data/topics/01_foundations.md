@@ -3,7 +3,7 @@ title: What Kundalini means
 evidence: textual
 tags: definition, overview, shakti, basics
 sources: wallis2022, silburn1988, avalon1919
-related: etymology, kundalini-awakening-meaning, models-of-kundalini, evidence-status
+related: etymology, kundalini-awakening-meaning, models-of-kundalini, evidence-status, faq-common-questions
 
 Kundalini (Sanskrit kundalini, "the coiled one", feminine) is a term from tantric traditions of South Asia. In the sources it can name a form of the Goddess, a power behind speech and mantra, a movement of breath and awareness in practice, or a power resting in the body that practice raises.
 
@@ -124,3 +124,12 @@ related: samadhi-absorption, siddhis, nondual-experiences, integration-overview
 Aims named in the texts include liberation (moksha), absorption (samadhi), union of Shakti and Shiva, immersion in divine consciousness, a transformed or perfected body, long life, and extraordinary powers (siddhis). Nondual Shaiva sources emphasise recognising one's nature as consciousness while embodied.
 
 Claims about health, longevity and powers are traditional claims, not demonstrated effects.
+
+=== faq-common-questions
+title: Common questions, short answers
+evidence: clinical
+tags: faq, questions, overview
+sources: wallis2022, woollacott2021
+related: what-is-kundalini, evidence-status, safety-overview, when-to-seek-help
+
+Is kundalini real? Texts and traditions describe it; no instrument has measured it as an energy, and reported experiences are real as experiences. Is awakening dangerous? Most reports in volunteer surveys are positive, but some people have lasting distress, so safety information matters. Can I make it happen on purpose? Traditions say it needs preparation and a teacher; forceful methods carry risks. What if I feel strange sensations? Ground yourself, keep routines, check for medical causes, and use when-to-seek-help. Is it the same as Kundalini Yoga as taught by Yogi Bhajan? No; that is a modern class style. Does the word appear in the Yoga Sutras? Not as a word, according to scholars' general statements.

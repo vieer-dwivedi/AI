@@ -3,10 +3,10 @@
 Local server for period-based timing in Jyotish. It states facts and the rule applied. Design, research notes and the
 session log are in `progress.md`; how to run the tests is in `test/README.md`.
 
-> **Status (2026-12-02):** all 18 test files pass with real Swiss Ephemeris. PyJHora comparisons pass for Vimshottari,
+> **Status (2026-12-02):** all 19 test files pass with real Swiss Ephemeris. PyJHora comparisons pass for Vimshottari,
 > the seven native nakshatra dashas (`diff_systems.py`, fixed and Sun-arc years) and the structural yogas
 > (`diff_yogas.py`). Agreement with PyJHora shows two implementations read a rule the same way, not that the rule is
-> right. **Still unverified:** the lord dossier against a trusted chart and its tables against the Sanskrit,
+> right. **Still unverified:** the lord dossier against a trusted chart; its dignity and friendship tables are now checked against BPHS ch.3 (`test_tables_bphs.py`) but its combustion orbs, aspect counts and compound-relation table are not;
 > rectification on real charts, and the accuracy of any rule. (HTTP check 2026-12-02: a real MCP client listed 29 tools and called `dba_yoga_activation`, `dba_sade_sati_overlay` and `dba_double_transit`.) Transit windows were checked against published Saturn ingress dates, not against a source for the rules.
 
 **Install note:** use `mcp<2` (2.x removed `FastMCP`). For the PyJHora comparisons use `PyJHora==5.0.0` with

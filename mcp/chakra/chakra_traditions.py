@@ -47,15 +47,15 @@ PRANA_VAYUS = {
 
 GRANTHIS = [
     dict(name="Brahma-granthi", region="Mūlādhāra (to Svādhiṣṭhāna)", deity="Brahmā", binding="attachment to the body, sleep, inertia (tamas); the first knot to pierce",
-         tradition="Haṭha texts (HYP 3.2: the lotuses and knots are pierced when kuṇḍalinī is awakened); named in Lalitā Sahasranāma commentaries", confidence="high"),
-    dict(name="Viṣṇu-granthi", region="Anāhata (heart)", deity="Viṣṇu", binding="emotional attachment, desire for relationships and possessions (rajas)", tradition="Haṭha and Tāntric yoga", confidence="high"),
-    dict(name="Rudra-granthi", region="Ājñā (between brows)", deity="Rudra", binding="attachment to powers, ego-subtlety, spiritual pride (sattva-ego)", tradition="Lalitā Sahasranāma 39 and commentators; Haṭha texts", confidence="high"),
+         tradition="Haṭha texts (HYP 3.2: the lotuses and knots are pierced when kuṇḍalinī is awakened); Gorakṣaśataka names Brahmā's knot at the base of the suṣumnā; Lalitā Sahasranāma commentaries", confidence="high"),
+    dict(name="Viṣṇu-granthi", region="Anāhata (heart)", deity="Viṣṇu", binding="emotional attachment, desire for relationships and possessions (rajas)", tradition="Haṭha and Tāntric yoga; Gorakṣaśataka places Viṣṇu's knot at the heart", confidence="high"),
+    dict(name="Rudra-granthi", region="Ājñā (between brows)", deity="Rudra", binding="attachment to powers, ego-subtlety, spiritual pride (sattva-ego)", tradition="Lalitā Sahasranāma 39 and commentators; Gorakṣaśataka places Rudra's knot between the eyebrows", confidence="high"),
 ]
 
 KUNDALINI = {
     "definition": "Kuṇḍalinī ('coiled one') is the dormant śakti, pictured as a serpent coiled three and a half times around the svayambhū-liṅga at the Mūlādhāra with her mouth closing the suṣumnā; in laya- and haṭha-yoga she is awakened and led upward through the chakras to unite with Śiva at the Sahasrāra.",
     "textual_anchors": [
-        "SCN, Mūlādhāra section (approx. vv. 9-11): the coiled serpent, three and a half coils, 'sleeping' at the mouth of the Brahma-dvāra.",
+        "SCN 10: the sleeping Kuṇḍalinī coils three and a half times round the Svayambhū-liṅga and covers the mouth of the Brahma-dvāra (verified in Avalon's translation).",
         "Haṭha-yoga-pradīpikā 3.1-3.2: Kuṇḍalinī is the support of all yoga; when awakened by the guru's grace the lotuses and knots are pierced.",
         "Haṭha-yoga-pradīpikā 3.105 (paraphrase): as a key opens a door, the yogi opens the gate of liberation by means of Kuṇḍalinī.",
     ],
@@ -95,7 +95,7 @@ HYP_KUMBHAKAS = ["Sūrya-bhedana", "Ujjāyī", "Sītkārī", "Śītalī", "Bhast
 HYP_KUMBHAKAS_NOTE = "HYP 2.44 lists these eight kumbhakas; Nāḍī-śodhana is taught in HYP 2.7-10 as preparatory purification. Kapālabhāti is a śat-karma (cleansing), listed in HYP 2.35."
 
 SECONDARY_CENTRES = [
-    dict(name="Hṛdaya / Hṛt-padma (heart lotus)", description="An eight-petalled red lotus inside the Anāhata with the wish-fulfilling tree (kalpa-taru) and an altar; used in devotional (bhakti) meditation.", source="SCN 24-27", confidence="high"),
+    dict(name="Hṛdaya / Hṛt-padma (heart lotus)", description="An eight-petalled red lotus inside the Anāhata with the wish-fulfilling tree (kalpa-taru) and an altar; used in devotional (bhakti) meditation.", source="SCN 22-27", confidence="high"),
     dict(name="Bindu", description="A point at the back-top of the head (where the śikhā tuft is worn); in Bihar School practice a place of 'nectar' and moon-like subtle sound.", source="Bihar School / Kriyā", confidence="medium"),
     dict(name="Soma / Lalāṭa (forehead-top)", description="A centre above Ājñā, associated with the moon and nectar (soma/amṛta); Iyengar names a Lalāṭa chakra at the top of the forehead.", source="Iyengar (Light on Prāṇāyāma); Bihar/Kriyā", confidence="medium"),
     dict(name="Manas and Sūrya chakras", description="Lesser centres between navel and heart in Iyengar's account.", source="Iyengar", confidence="medium"),
@@ -126,10 +126,29 @@ OTHER_TRADITIONS = [
         confidence="high (scholarly consensus on the early role of Kubjikā sources)", sources=["sanderson_2009", "tantraloka", "kubjikamata", "flood_2006"]),
     dict(
         id="hatha_nath", name="Haṭha yoga and the Nāth Siddhas",
-        summary="Gorakṣaśataka (13th c.) and Haṭha-yoga-pradīpikā (15th c.) teach kuṇḍalinī ascent, bandhas, kumbhakas and a five-element concentration map that differs from SCN.",
-        details=["Gorakṣaśataka 70-72 give element concentrations at heart, throat, palate, brow-centre and crown, a different map than the six lotuses.",
-                 "Haṭha texts treat the chakras as obstacles/stations for kuṇḍalinī rather than as 'qualities of personality'."],
-        confidence="high", sources=["goraksa_sataka", "hyp", "mallinson_singleton_2017"]),
+        summary="Gorakṣaśataka (c. 11th-12th c.) already lists the six lotuses with petal counts 4, 6, 10, 12, 16, 2 and a thousand-petalled lotus at the brahmarandhra; Haṭha-yoga-pradīpikā (15th c.) teaches kuṇḍalinī ascent, bandhas and kumbhakas; the Gorakṣa-paddhati teaches a different five-element concentration map.",
+        details=["Gorakṣaśataka 15-16: Ādhāra four petals, Svādhiṣṭhāna six, navel ten, heart twelve, throat sixteen, brow two, brahmarandhra a thousand.",
+                 "Gorakṣa-paddhati element map: earth (yellow square) at the heart, water (white half-moon) at the throat, fire (triangle) at the palate, air between the eyebrows, space at the brahmarandhra.",
+                 "Siddha-Siddhānta-Paddhati describes nine chakras (per secondary sources).",
+                 "Haṭha texts treat the chakras as stations for kuṇḍalinī to pierce rather than as 'qualities of personality'."],
+        confidence="high (Gorakṣaśataka petals via a translation; Gorakṣa-paddhati and Siddha-Siddhānta-Paddhati via a secondary summary)", sources=["goraksa_sataka", "goraksa_paddhati", "mallinson_2012", "hyp", "mallinson_singleton_2017", "himalayan_institute_web"]),
+    dict(
+        id="upanishadic_yoga", name="Yoga Upaniṣads (post-Patañjali, common era)",
+        summary="Yoga-kuṇḍalinī, Yogacūḍāmaṇi, Śāṇḍilya, Darśana, Yogaśikhā and Yogatattva Upaniṣads describe nāḍīs, vāyus, kuṇḍalinī and six chakras in a Vedāntic idiom.",
+        details=["Yoga-kuṇḍalinī lists six chakras - Ājñā (between the brows), Viśuddhi (base of the neck), Anāhata (heart), Maṇipūraka (navel), Svādhiṣṭhāna (near the genitals), Mūlādhāra (base of the spine) - as centres of Śakti.",
+                 "Yogacūḍāmaṇi begins with the six limbs of yoga and then describes six chakras, sixteen ādhāras, three lakṣyas and five vyomas.",
+                 "Śāṇḍilya Upaniṣad teaches nāḍīs, vāyus, kuṇḍalinī and five-fold elemental dhāraṇā.",
+                 "Dating: composed after the Yoga Sūtras; popular claims of c. 1400 BCE for Yoga-kuṇḍalinī are not supported. The earliest Upaniṣads (Chāndogya, Kaṭha) teach nāḍīs and the heart-lotus, not stacked chakras."],
+        confidence="medium-high (via encyclopedia and edition summaries; verse numbers not checked)", sources=["yoga_upanishads", "yoga_sutra"]),
+    dict(
+        id="early_tantra_variants", name="Early tantra: different chakra counts",
+        summary="Before the six-plus-one scheme settled, sources gave other counts and locations.",
+        details=["Hevajra/Caryāgīti: four cakras (navel, heart, throat, head).",
+                 "Netra Tantra: six (pelvic floor, navel, heart, palate, eyebrow, crown) with different names.",
+                 "Abhinavagupta: five (base, kanda, heart, palate, crown).",
+                 "Vijñāna Bhairava Tantra: refers to twelve; Kālacakra: six; Siddha-Siddhānta-Paddhati: nine.",
+                 "Hatley (2025): the navel 'wheel' and heart 'lotus' come first, from Āyurvedic and Upaniṣadic body-ideas, in the Pātañjalayogaśāstra (3.29, 3.34) and early Śaiva tantras (7th-9th c.)."],
+        confidence="medium-high", sources=["hatley_2025", "white_1996", "himalayan_institute_web", "hevajra"]),
     dict(
         id="daoist_neidan", name="Daoist inner alchemy (nèidān) - dāntián",
         summary="Three 'elixir fields' (dāntián): lower (below the navel; refining jīng into qì), middle (chest/solar plexus; qì into shén), upper (between brows/within the head; shén into emptiness). Together with the Governing and Conception vessels (the 'microcosmic orbit') they form a circuit rather than a stack of petals.",
@@ -140,8 +159,9 @@ OTHER_TRADITIONS = [
         id="sufi_lataif", name="Sufi laṭā'if (subtleties)",
         summary="Six (or five/seven/ten) subtle faculties - nafs, qalb, rūḥ, sirr, khafī, akhfā - located in the body in some orders (Naqshbandī-Mujaddidī, Chishtī, Kubrawī) with colours and prophetic associations; elaborated by Aḥmad Sirhindī (1564-1624).",
         details=["Locations differ by order: e.g. Mujaddidī qalb below the left breast, rūḥ below the right breast, sirr above the left breast, khafī above the right breast, akhfā at the sternum; Punjab Naqshbandī puts sirr at the solar plexus and khafī at the forehead.",
-                 "The framework resembles chakra systems structurally; direct historical derivation is debated and not established."],
-        confidence="medium (order-dependent)", sources=["samuel_johnston_2013"]),
+                 "The framework resembles chakra systems structurally; direct historical derivation is debated and not established.",
+                 "Documented transmission exists in Bengal: Hatley (2007) shows Sufi authors of the 'Islamic yoga of Bengal' adopting the yogic subtle-body map."],
+        confidence="medium (order-dependent)", sources=["samuel_johnston_2013", "hatley_2007"]),
     dict(
         id="western_occult", name="Western occult correspondences (Theosophy, Golden Dawn-type overlays)",
         summary="Chakras are mapped to Kabbalistic sefirot, planets, tarot, gemstones, runes, homeopathic remedies and Christian sacraments by 20th-c. authors; none are found in Indian sources.",

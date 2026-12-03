@@ -1,65 +1,364 @@
 {
-  "_checks": {
-    "registry": "DOI resolved against Crossref (or PubMed) while building, and title / authors / year / journal matched",
-    "web": "The page, text or translation was opened and read while building (or the abstract/snippet was read when the full text was blocked)",
-    "reference": "Standard reference from background knowledge; NOT re-checked online while building. Treat details (dates, page numbers) as approximate"
-  },
-
-  "agni": {"type": "primary-text", "check": "web", "citation": "Agni Purana, ch. 229 'The significance of Dreams (svapna-adhyaya)'. English translation by N. Gangadharan (1954), via wisdomlib.org. Some editions number the dream chapter 228.", "url": "https://www.wisdomlib.org/hinduism/book/the-agni-purana/d/doc1083458.html"},
-  "charaka": {"type": "primary-text", "check": "web", "citation": "Charaka Samhita, Indriyasthana ch. 5 'Prognosis from premonitory symptoms (purvarupa)', verses 8-46. English translation by Shree Gulabkunverba Ayurvedic Society (1949), via wisdomlib.org.", "url": "https://www.wisdomlib.org/hinduism/book/charaka-samhita-english/d/doc1083015.html"},
-  "sushruta": {"type": "primary-text", "check": "web", "citation": "Sushruta Samhita, Sutrasthana ch. 29 'Viparitaviparita-duta-shakuna-svapna-nidarshaniya'. English translation by K. L. Bhishagratna (1907), via wisdomlib.org.", "url": "https://www.wisdomlib.org/hinduism/book/sushruta-samhita-volume-1-sutrasthana/d/doc122928.html"},
-  "bvp": {"type": "primary-text", "check": "web", "citation": "Brahmavaivarta Purana, Sri-Krishna-janma-khanda, Krishna's teaching to Nanda on auspicious and inauspicious dreams (Samaveda / Kanva tradition). English extract as reproduced on srath.com; translator not named on the page used.", "url": "https://srath.com/misc/k%e1%b9%9b%e1%b9%a3%e1%b9%87a-teachings-dreams/"},
-  "padma": {"type": "primary-text", "check": "web", "citation": "Padma Purana, Bhumi-khanda ch. 120 'Narada on Dreams'. English translation by N. A. Deshpande (1951), via wisdomlib.org.", "url": "https://www.wisdomlib.org/hinduism/book/the-padma-purana/d/doc365213.html"},
-  "hayanaratna": {"type": "primary-text", "check": "web", "citation": "Balabhadra, Hayanaratna 8.14 'The Judgement of Dreams (svapna-vicara)', quoting Varshatantra 18.48-50 and Candesvara. Translated by Martin Gansten, Hayanaratna: The Jewel of Annual Astrology (2020), via wisdomlib.org.", "url": "https://www.wisdomlib.org/hinduism/book/hayanaratna-the-jewel-of-annual-astrology/d/doc1501006.html"},
-  "valm-ayodhya": {"type": "primary-text", "check": "web", "citation": "Valmiki Ramayana, Ayodhyakanda sarga 69 (Bharata's ominous dream). Sanskrit with word-by-word translation, sanskritdocuments.org / valmikiramayan.net.", "url": "https://sanskritdocuments.org/sites/valmikiramayan/ayodhya/sarga69/ayodhyaroman69.htm"},
-  "valm-sundara": {"type": "primary-text", "check": "web", "citation": "Valmiki Ramayana, Sundarakanda sarga 27 (Trijata's dream). Sanskrit with word-by-word translation, sanskritdocuments.org.", "url": "https://sanskritdocuments.org/sites/valmikiramayan/sundara/sarga27/sundarasans27.htm"},
-  "rv-10-164": {"type": "primary-text", "check": "web", "citation": "Rigveda 10.164 (the duhsvapna-ghna 'bad-dream-destroying' hymn, five verses; seer Pracetas Angirasa). Text and notes at vishvasa.github.io (Rigveda with Sayana) and Hindu Blog survey.", "url": "https://vishvasa.github.io/vedAH_Rk/shAkalam/saMhitA/sarva-prastutiH/10/164"},
-  "rv-8-47": {"type": "primary-text", "check": "web", "citation": "Rigveda 8.47.14-18 (Usas asked to pass the ill-omened dream to Trita Aptya and Dvita). English translation with Sayana's commentary, wisdomlib.org.", "url": "https://www.wisdomlib.org/hinduism/book/rig-veda-english-translation/d/doc836532.html"},
-  "av-dreams": {"type": "scholarly-survey", "check": "web", "citation": "Survey of dream hymns of the Atharvaveda (AV 6.45-46, 7.100-101, 4.17.7, 16.1.11; Kausika Sutra usage), International Journal of Sanskrit Research 2024; 10(1): 214-216 (read through the available extract).", "url": "https://www.anantaajournal.com/archives/2024/vol10issue1/PartD/10-2-3-385.pdf"},
-  "yoga-sutra": {"type": "primary-text", "check": "web", "citation": "Patanjali, Yoga Sutra 1.38 'svapna-nidra-jnana-alambanam va'. Commentary survey: Yoga-sutras (Ancient and Modern Interpretations), wisdomlib.org.", "url": "https://www.wisdomlib.org/hinduism/book/yoga-sutras-study/d/doc628856.html"},
-  "jain-14": {"type": "overview", "check": "web", "citation": "'Auspicious dreams in Jainism' (overview citing the Kalpa Sutra, Balbir 2020 on Jainpedia, Natubhai Shah 1998, Jain & Fischer 1978, Hemachandra's Trishashtishalakapurusha).", "url": "https://en.wikipedia.org/wiki/Auspicious_dreams_in_Jainism"},
-  "ibn-majah": {"type": "primary-text", "check": "web", "citation": "Sunan Ibn Majah 3906-3907 (Book 35, 'Dreams are of three types'), sunnah.com.", "url": "https://sunnah.com/ibnmajah:3907"},
-  "islamqa": {"type": "overview", "check": "web", "citation": "IslamQA no. 6537 'Dreams and Dream Interpretation' (summarises Ibn Hajar and the Bukhari / Muslim reports; notes scholarly doubt that the book 'attributed to Ibn Sirin' is his).", "url": "https://islamqa.info/en/answers/6537/dreams-and-dream-interpretation"},
-  "vasn-sushruta": {"type": "scholarly-survey", "check": "web", "citation": "'Vipareeta Avipareeta Swapna Nidarshaneeyam chapter of Sushruta Sutra Sthana - an explorative study' (abstract; also describes Harita Samhita's 29-verse Swapnadhyaya). Authors not recorded in the extract read.", "url": "https://www.researchgate.net/publication/370843110_Vipareeta_Avipareeta_Swapna_Nidarshaneeyam_chapter_of_Sushruta_Sutra_Sthana_-_an_explorative_study"},
-  "tendulkar2010": {"type": "journal", "check": "registry", "citation": "Tendulkar, S. & Dwivedi, R. (2010). 'Swapna' in the Indian classics: Mythology or science? AYU 31(2): 170. doi:10.4103/0974-8520.72380", "url": "https://doi.org/10.4103/0974-8520.72380"},
-  "iyer2024": {"type": "journal", "check": "registry", "citation": "Iyer, A. K. & Upadhyaya, W. (2024). Exploration of dreams in Charaka Samhita - an Ayurveda text and their content analysis of prodromal dreams in various conditions. European Psychiatry 67(S1): S828. doi:10.1192/j.eurpsy.2024.1728", "url": "https://doi.org/10.1192/j.eurpsy.2024.1728"},
-  "dream-yoga-mdpi": {"type": "journal", "check": "web", "citation": "Review of contemplative sleep and dream practices (Yoganidra, Tibetan dream yoga, Six Yogas of Naropa), Religions 17(?): 279 (open-access PDF read in part).", "url": "https://mdpi-res.com/d_attachment/religions/religions-17-00279/article_deploy/religions-17-00279.pdf"},
-  "tenzin-wangyal": {"type": "book", "check": "web", "citation": "Tenzin Wangyal Rinpoche (1998). Tibetan Yogas of Dream and Sleep (ed. M. Dahlby). Snow Lion. (Table of contents seen online.)"},
-  "tele-manas": {"type": "government", "check": "web", "citation": "Tele-MANAS national tele mental-health helpline, Ministry of Health & Family Welfare, India: 14416 or 1-800-89-14416, free, 24x7, many languages (PIB releases, DGHS NMHP page).", "url": "https://dghs.mohfw.gov.in/national-mental-health-programme.php"},
-
-  "hobson-mccarley1977": {"type": "journal", "check": "registry", "citation": "Hobson, J. A. & McCarley, R. W. (1977). The brain as a dream state generator: an activation-synthesis hypothesis of the dream process. American Journal of Psychiatry 134(12): 1335-1348. doi:10.1176/ajp.134.12.1335", "url": "https://doi.org/10.1176/ajp.134.12.1335"},
-  "hobson2000": {"type": "journal", "check": "registry", "citation": "Hobson, J. A., Pace-Schott, E. F. & Stickgold, R. (2000). Dreaming and the brain: Toward a cognitive neuroscience of conscious states. Behavioral and Brain Sciences 23(6): 793-842. doi:10.1017/S0140525X00003976", "url": "https://doi.org/10.1017/S0140525X00003976"},
-  "revonsuo2000": {"type": "journal", "check": "registry", "citation": "Revonsuo, A. (2000). The reinterpretation of dreams: An evolutionary hypothesis of the function of dreaming. Behavioral and Brain Sciences 23(6): 877-901. doi:10.1017/S0140525X00004015", "url": "https://doi.org/10.1017/S0140525X00004015"},
-  "siclari2017": {"type": "journal", "check": "registry", "citation": "Siclari, F. et al. (2017). The neural correlates of dreaming. Nature Neuroscience 20: 872-878. doi:10.1038/nn.4545", "url": "https://doi.org/10.1038/nn.4545"},
-  "walker2009": {"type": "journal", "check": "registry", "citation": "Walker, M. P. & van der Helm, E. (2009). Overnight therapy? The role of sleep in emotional brain processing. Psychological Bulletin 135(5): 731-748. doi:10.1037/a0016570", "url": "https://doi.org/10.1037/a0016570"},
-  "schredl2003": {"type": "journal", "check": "registry", "citation": "Schredl, M. & Hofmann, F. (2003). Continuity between waking activities and dream activities. Consciousness and Cognition 12(2): 298-308. doi:10.1016/S1053-8100(02)00072-7", "url": "https://doi.org/10.1016/S1053-8100(02)00072-7"},
-  "hoel2021": {"type": "journal", "check": "registry", "citation": "Hoel, E. (2021). The overfitted brain: Dreams evolved to assist generalization. Patterns 2(5): 100244. doi:10.1016/j.patter.2021.100244", "url": "https://doi.org/10.1016/j.patter.2021.100244"},
-  "stumbrys2012": {"type": "journal", "check": "registry", "citation": "Stumbrys, T., Erlacher, D., Schadlich, M. & Schredl, M. (2012). Induction of lucid dreams: A systematic review of evidence. Consciousness and Cognition 21(3): 1456-1475. doi:10.1016/j.concog.2012.07.003", "url": "https://doi.org/10.1016/j.concog.2012.07.003"},
-  "baird2019": {"type": "journal", "check": "registry", "citation": "Baird, B., Mota-Rolim, S. A. & Dresler, M. (2019). The cognitive neuroscience of lucid dreaming. Neuroscience & Biobehavioral Reviews 100: 305-323. doi:10.1016/j.neubiorev.2019.03.008", "url": "https://doi.org/10.1016/j.neubiorev.2019.03.008"},
-  "morgenthaler2018": {"type": "journal", "check": "registry", "citation": "Morgenthaler, T. I. et al. (2018). Position paper for the treatment of nightmare disorder in adults: An American Academy of Sleep Medicine position paper. Journal of Clinical Sleep Medicine 14(6): 1041-1055. doi:10.5664/jcsm.7178", "url": "https://doi.org/10.5664/jcsm.7178"},
-  "casement2012": {"type": "journal", "check": "registry", "citation": "Casement, M. D. & Swanson, L. M. (2012). A meta-analysis of imagery rehearsal for post-trauma nightmares: Effects on nightmare frequency, sleep quality, and posttraumatic stress. Clinical Psychology Review 32(6): 566-574. doi:10.1016/j.cpr.2012.06.002", "url": "https://doi.org/10.1016/j.cpr.2012.06.002"},
-  "sandman2013": {"type": "journal", "check": "registry", "citation": "Sandman, N., Valli, K., Kronholm, E. et al. (2013). Nightmares: Prevalence among the Finnish general adult population and war veterans during 1972-2007. Sleep 36(7): 1041-1050. doi:10.5665/sleep.2806", "url": "https://doi.org/10.5665/sleep.2806"},
-  "sharpless2011": {"type": "journal", "check": "registry", "citation": "Sharpless, B. A. & Barber, J. P. (2011). Lifetime prevalence rates of sleep paralysis: A systematic review. Sleep Medicine Reviews 15(5): 311-315. doi:10.1016/j.smrv.2011.01.007", "url": "https://doi.org/10.1016/j.smrv.2011.01.007"},
-  "spoormaker2006": {"type": "journal", "check": "registry", "citation": "Spoormaker, V. I. & van den Bout, J. (2006). Lucid dreaming treatment for nightmares: A pilot study. Psychotherapy and Psychosomatics 75(6): 389-394. doi:10.1159/000095446", "url": "https://doi.org/10.1159/000095446"},
-
-  "freud1900": {"type": "book", "check": "reference", "citation": "Freud, S. (1900). Die Traumdeutung (The Interpretation of Dreams). Leipzig & Vienna: Franz Deuticke (title page dated 1900, published November 1899)."},
-  "jung1964": {"type": "book", "check": "reference", "citation": "Jung, C. G. et al. (1964). Man and His Symbols. Doubleday. Also Jung, Dreams (Collected Works vol. 4, 8, 12, 16 extracts; Princeton/Bollingen)."},
-  "hall-vdc1966": {"type": "book", "check": "reference", "citation": "Hall, C. S. & Van de Castle, R. L. (1966). The Content Analysis of Dreams. New York: Appleton-Century-Crofts."},
-  "domhoff2003": {"type": "book", "check": "reference", "citation": "Domhoff, G. W. (2003). The Scientific Study of Dreams: Neural Networks, Cognitive Development, and Content Analysis. Washington, DC: American Psychological Association."},
-  "hartmann2011": {"type": "book", "check": "reference", "citation": "Hartmann, E. (2011). The Nature and Functions of Dreaming. Oxford University Press."},
-  "laberge1985": {"type": "book", "check": "reference", "citation": "LaBerge, S. (1985). Lucid Dreaming: The Power of Being Awake and Aware in Your Dreams. Los Angeles: J. P. Tarcher."},
-  "artemidorus": {"type": "primary-text", "check": "reference", "citation": "Artemidorus of Daldis (2nd century CE). Oneirocritica (The Interpretation of Dreams), five books. Translation: R. J. White (1975), Noyes Press; also Harris-McCoy (2012), Oxford University Press."},
-  "talmud-berakhot": {"type": "primary-text", "check": "reference", "citation": "Babylonian Talmud, Berakhot 55a-57b (the longest rabbinic discussion of dreams and their interpretation)."},
-  "ibn-sirin": {"type": "primary-text", "check": "reference", "citation": "Dream-interpretation manual traditionally attributed to Muhammad ibn Sirin (d. 728 CE), Ta'bir al-Ru'ya / Muntakhab al-Kalam fi Tafsir al-Ahlam. Attribution is doubted by many scholars."},
-  "zhou-gong": {"type": "primary-text", "check": "reference", "citation": "Zhou Gong Jie Meng (Duke of Zhou's Dream Interpretation): Chinese folk dream-interpretation manual traditionally attributed to the Duke of Zhou (11th century BCE); present forms are much later."},
-  "mahasupina-jataka": {"type": "primary-text", "check": "reference", "citation": "Mahasupina Jataka (Jataka no. 77): the sixteen dreams of King Pasenadi of Kosala interpreted by the Buddha. Also Anguttara Nikaya 5.196, the Buddha's five great dreams."},
-  "mandukya": {"type": "primary-text", "check": "reference", "citation": "Mandukya Upanishad verses 3-7 (the four quarters: waking / vaishvanara, dream / taijasa, deep sleep / prajna, turiya) with Gaudapada's Karika."},
-  "brihadaranyaka": {"type": "primary-text", "check": "reference", "citation": "Brihadaranyaka Upanishad 4.3 (the self in the dream state: 'a person has two abodes, this world and the other world, and a third, the junction, dream')."},
-  "chandogya": {"type": "primary-text", "check": "reference", "citation": "Chandogya Upanishad 5.2.8-9 (seeing a woman in a dream during a rite for a wish is a sign of success)."},
-  "yoga-vasishtha": {"type": "primary-text", "check": "reference", "citation": "Yoga Vasishtha, Nirvana-prakarana (uttarardha): chapters on the nature of dreams and the similarity of waking and dreaming."},
-  "gaudapada": {"type": "primary-text", "check": "reference", "citation": "Gaudapada, Mandukya Karika, chapter 2 (Vaitathya-prakarana): the unreality of dream objects and the comparison of waking to dream."},
-  "kalpa-sutra": {"type": "primary-text", "check": "reference", "citation": "Kalpa Sutra of Bhadrabahu (Svetambara Jain): the fourteen great dreams of Queen Trishala before the birth of Mahavira."},
-  "nielsen-zadra": {"type": "scholarly-survey", "check": "reference", "citation": "Typical-dream research summarised in Nielsen, T. & Zadra, A. chapters in Principles and Practice of Sleep Medicine (Kryger, Roth, Dement eds.); Domhoff (2003)."},
-  "bhasa-svapna": {"type": "primary-text", "check": "reference", "citation": "Bhasa, Svapnavasavadatta ('Vasavadatta in a Dream'), Sanskrit play (c. 2nd-3rd century CE, dating uncertain)."},
-  "ramanujan-namagiri": {"type": "biography", "check": "reference", "citation": "Kanigel, R. (1991). The Man Who Knew Infinity: A Life of the Genius Ramanujan. Scribner's. (Reports Ramanujan's attribution of his results to the goddess Namagiri of Namakkal.)"}
+ "_checks": {
+  "registry": "DOI resolved against Crossref (or PubMed) while building, and title / authors / year / journal matched",
+  "web": "The page, text or translation was opened and read while building (or the abstract/snippet was read when the full text was blocked)",
+  "reference": "Standard reference from background knowledge; NOT re-checked online while building. Treat details (dates, page numbers) as approximate"
+ },
+ "agni": {
+  "type": "primary-text",
+  "check": "web",
+  "citation": "Agni Purana, ch. 229 'The significance of Dreams (svapna-adhyaya)'. English translation by N. Gangadharan (1954), via wisdomlib.org. Some editions number the dream chapter 228.",
+  "url": "https://www.wisdomlib.org/hinduism/book/the-agni-purana/d/doc1083458.html",
+  "short": "Agni Purana 229"
+ },
+ "charaka": {
+  "type": "primary-text",
+  "check": "web",
+  "citation": "Charaka Samhita, Indriyasthana ch. 5 'Prognosis from premonitory symptoms (purvarupa)', verses 8-46. English translation by Shree Gulabkunverba Ayurvedic Society (1949), via wisdomlib.org.",
+  "url": "https://www.wisdomlib.org/hinduism/book/charaka-samhita-english/d/doc1083015.html",
+  "short": "Charaka, Indriyasthana 5"
+ },
+ "sushruta": {
+  "type": "primary-text",
+  "check": "web",
+  "citation": "Sushruta Samhita, Sutrasthana ch. 29 'Viparitaviparita-duta-shakuna-svapna-nidarshaniya'. English translation by K. L. Bhishagratna (1907), via wisdomlib.org.",
+  "url": "https://www.wisdomlib.org/hinduism/book/sushruta-samhita-volume-1-sutrasthana/d/doc122928.html",
+  "short": "Sushruta, Sutrasthana 29"
+ },
+ "bvp": {
+  "type": "primary-text",
+  "check": "web",
+  "citation": "Brahmavaivarta Purana, Sri-Krishna-janma-khanda, Krishna's teaching to Nanda on auspicious and inauspicious dreams (Samaveda / Kanva tradition). English extract as reproduced on srath.com; translator not named on the page used.",
+  "url": "https://srath.com/misc/k%e1%b9%9b%e1%b9%a3%e1%b9%87a-teachings-dreams/",
+  "short": "Brahmavaivarta Purana (Krishna-janma-khanda)"
+ },
+ "padma": {
+  "type": "primary-text",
+  "check": "web",
+  "citation": "Padma Purana, Bhumi-khanda ch. 120 'Narada on Dreams'. English translation by N. A. Deshpande (1951), via wisdomlib.org.",
+  "url": "https://www.wisdomlib.org/hinduism/book/the-padma-purana/d/doc365213.html",
+  "short": "Padma Purana, Bhumi-khanda 120"
+ },
+ "hayanaratna": {
+  "type": "primary-text",
+  "check": "web",
+  "citation": "Balabhadra, Hayanaratna 8.14 'The Judgement of Dreams (svapna-vicara)', quoting Varshatantra 18.48-50 and Candesvara. Translated by Martin Gansten, Hayanaratna: The Jewel of Annual Astrology (2020), via wisdomlib.org.",
+  "url": "https://www.wisdomlib.org/hinduism/book/hayanaratna-the-jewel-of-annual-astrology/d/doc1501006.html",
+  "short": "Hayanaratna 8.14 (Tajika)"
+ },
+ "valm-ayodhya": {
+  "type": "primary-text",
+  "check": "web",
+  "citation": "Valmiki Ramayana, Ayodhyakanda sarga 69 (Bharata's ominous dream). Sanskrit with word-by-word translation, sanskritdocuments.org / valmikiramayan.net.",
+  "url": "https://sanskritdocuments.org/sites/valmikiramayan/ayodhya/sarga69/ayodhyaroman69.htm",
+  "short": "Ramayana, Ayodhya Kanda 69"
+ },
+ "valm-sundara": {
+  "type": "primary-text",
+  "check": "web",
+  "citation": "Valmiki Ramayana, Sundarakanda sarga 27 (Trijata's dream). Sanskrit with word-by-word translation, sanskritdocuments.org.",
+  "url": "https://sanskritdocuments.org/sites/valmikiramayan/sundara/sarga27/sundarasans27.htm",
+  "short": "Ramayana, Sundara Kanda 27"
+ },
+ "rv-10-164": {
+  "type": "primary-text",
+  "check": "web",
+  "citation": "Rigveda 10.164 (the duhsvapna-ghna 'bad-dream-destroying' hymn, five verses; seer Pracetas Angirasa). Text and notes at vishvasa.github.io (Rigveda with Sayana) and Hindu Blog survey.",
+  "url": "https://vishvasa.github.io/vedAH_Rk/shAkalam/saMhitA/sarva-prastutiH/10/164",
+  "short": "Rigveda 10.164"
+ },
+ "rv-8-47": {
+  "type": "primary-text",
+  "check": "web",
+  "citation": "Rigveda 8.47.14-18 (Usas asked to pass the ill-omened dream to Trita Aptya and Dvita). English translation with Sayana's commentary, wisdomlib.org.",
+  "url": "https://www.wisdomlib.org/hinduism/book/rig-veda-english-translation/d/doc836532.html",
+  "short": "Rigveda 8.47"
+ },
+ "av-dreams": {
+  "type": "scholarly-survey",
+  "check": "web",
+  "citation": "Survey of dream hymns of the Atharvaveda (AV 6.45-46, 7.100-101, 4.17.7, 16.1.11; Kausika Sutra usage), International Journal of Sanskrit Research 2024; 10(1): 214-216 (read through the available extract).",
+  "url": "https://www.anantaajournal.com/archives/2024/vol10issue1/PartD/10-2-3-385.pdf",
+  "short": "Atharvaveda dream hymns"
+ },
+ "yoga-sutra": {
+  "type": "primary-text",
+  "check": "web",
+  "citation": "Patanjali, Yoga Sutra 1.38 'svapna-nidra-jnana-alambanam va'. Commentary survey: Yoga-sutras (Ancient and Modern Interpretations), wisdomlib.org.",
+  "url": "https://www.wisdomlib.org/hinduism/book/yoga-sutras-study/d/doc628856.html"
+ },
+ "jain-14": {
+  "type": "overview",
+  "check": "web",
+  "citation": "'Auspicious dreams in Jainism' (overview citing the Kalpa Sutra, Balbir 2020 on Jainpedia, Natubhai Shah 1998, Jain & Fischer 1978, Hemachandra's Trishashtishalakapurusha).",
+  "url": "https://en.wikipedia.org/wiki/Auspicious_dreams_in_Jainism",
+  "short": "Jain great dreams (Kalpa Sutra tradition)"
+ },
+ "ibn-majah": {
+  "type": "primary-text",
+  "check": "web",
+  "citation": "Sunan Ibn Majah 3906-3907 (Book 35, 'Dreams are of three types'), sunnah.com.",
+  "url": "https://sunnah.com/ibnmajah:3907",
+  "short": "Sunan Ibn Majah 3906-3907"
+ },
+ "islamqa": {
+  "type": "overview",
+  "check": "web",
+  "citation": "IslamQA no. 6537 'Dreams and Dream Interpretation' (summarises Ibn Hajar and the Bukhari / Muslim reports; notes scholarly doubt that the book 'attributed to Ibn Sirin' is his).",
+  "url": "https://islamqa.info/en/answers/6537/dreams-and-dream-interpretation",
+  "short": "IslamQA 6537"
+ },
+ "vasn-sushruta": {
+  "type": "scholarly-survey",
+  "check": "web",
+  "citation": "'Vipareeta Avipareeta Swapna Nidarshaneeyam chapter of Sushruta Sutra Sthana - an explorative study' (abstract; also describes Harita Samhita's 29-verse Swapnadhyaya). Authors not recorded in the extract read.",
+  "url": "https://www.researchgate.net/publication/370843110_Vipareeta_Avipareeta_Swapna_Nidarshaneeyam_chapter_of_Sushruta_Sutra_Sthana_-_an_explorative_study"
+ },
+ "tendulkar2010": {
+  "type": "journal",
+  "check": "registry",
+  "citation": "Tendulkar, S. & Dwivedi, R. (2010). 'Swapna' in the Indian classics: Mythology or science? AYU 31(2): 170. doi:10.4103/0974-8520.72380",
+  "url": "https://doi.org/10.4103/0974-8520.72380"
+ },
+ "iyer2024": {
+  "type": "journal",
+  "check": "registry",
+  "citation": "Iyer, A. K. & Upadhyaya, W. (2024). Exploration of dreams in Charaka Samhita - an Ayurveda text and their content analysis of prodromal dreams in various conditions. European Psychiatry 67(S1): S828. doi:10.1192/j.eurpsy.2024.1728",
+  "url": "https://doi.org/10.1192/j.eurpsy.2024.1728"
+ },
+ "dream-yoga-mdpi": {
+  "type": "journal",
+  "check": "web",
+  "citation": "Review of contemplative sleep and dream practices (Yoganidra, Tibetan dream yoga, Six Yogas of Naropa), Religions, vol. 17, article 279 (volume and article number taken from the PDF address; open-access PDF read in part).",
+  "url": "https://mdpi-res.com/d_attachment/religions/religions-17-00279/article_deploy/religions-17-00279.pdf"
+ },
+ "tenzin-wangyal": {
+  "type": "book",
+  "check": "web",
+  "citation": "Tenzin Wangyal Rinpoche (1998). Tibetan Yogas of Dream and Sleep (ed. M. Dahlby). Snow Lion. (Table of contents seen online.)"
+ },
+ "tele-manas": {
+  "type": "government",
+  "check": "web",
+  "citation": "Tele-MANAS national tele mental-health helpline, Ministry of Health & Family Welfare, India: 14416 or 1-800-89-14416, free, 24x7, many languages (PIB releases, DGHS NMHP page).",
+  "url": "https://dghs.mohfw.gov.in/national-mental-health-programme.php"
+ },
+ "hobson-mccarley1977": {
+  "type": "journal",
+  "check": "registry",
+  "citation": "Hobson, J. A. & McCarley, R. W. (1977). The brain as a dream state generator: an activation-synthesis hypothesis of the dream process. American Journal of Psychiatry 134(12): 1335-1348. doi:10.1176/ajp.134.12.1335",
+  "url": "https://doi.org/10.1176/ajp.134.12.1335"
+ },
+ "hobson2000": {
+  "type": "journal",
+  "check": "registry",
+  "citation": "Hobson, J. A., Pace-Schott, E. F. & Stickgold, R. (2000). Dreaming and the brain: Toward a cognitive neuroscience of conscious states. Behavioral and Brain Sciences 23(6): 793-842. doi:10.1017/S0140525X00003976",
+  "url": "https://doi.org/10.1017/S0140525X00003976"
+ },
+ "revonsuo2000": {
+  "type": "journal",
+  "check": "registry",
+  "citation": "Revonsuo, A. (2000). The reinterpretation of dreams: An evolutionary hypothesis of the function of dreaming. Behavioral and Brain Sciences 23(6): 877-901. doi:10.1017/S0140525X00004015",
+  "url": "https://doi.org/10.1017/S0140525X00004015"
+ },
+ "siclari2017": {
+  "type": "journal",
+  "check": "registry",
+  "citation": "Siclari, F. et al. (2017). The neural correlates of dreaming. Nature Neuroscience 20: 872-878. doi:10.1038/nn.4545",
+  "url": "https://doi.org/10.1038/nn.4545"
+ },
+ "walker2009": {
+  "type": "journal",
+  "check": "registry",
+  "citation": "Walker, M. P. & van der Helm, E. (2009). Overnight therapy? The role of sleep in emotional brain processing. Psychological Bulletin 135(5): 731-748. doi:10.1037/a0016570",
+  "url": "https://doi.org/10.1037/a0016570"
+ },
+ "schredl2003": {
+  "type": "journal",
+  "check": "registry",
+  "citation": "Schredl, M. & Hofmann, F. (2003). Continuity between waking activities and dream activities. Consciousness and Cognition 12(2): 298-308. doi:10.1016/S1053-8100(02)00072-7",
+  "url": "https://doi.org/10.1016/S1053-8100(02)00072-7"
+ },
+ "hoel2021": {
+  "type": "journal",
+  "check": "registry",
+  "citation": "Hoel, E. (2021). The overfitted brain: Dreams evolved to assist generalization. Patterns 2(5): 100244. doi:10.1016/j.patter.2021.100244",
+  "url": "https://doi.org/10.1016/j.patter.2021.100244"
+ },
+ "stumbrys2012": {
+  "type": "journal",
+  "check": "registry",
+  "citation": "Stumbrys, T., Erlacher, D., Schadlich, M. & Schredl, M. (2012). Induction of lucid dreams: A systematic review of evidence. Consciousness and Cognition 21(3): 1456-1475. doi:10.1016/j.concog.2012.07.003",
+  "url": "https://doi.org/10.1016/j.concog.2012.07.003"
+ },
+ "baird2019": {
+  "type": "journal",
+  "check": "registry",
+  "citation": "Baird, B., Mota-Rolim, S. A. & Dresler, M. (2019). The cognitive neuroscience of lucid dreaming. Neuroscience & Biobehavioral Reviews 100: 305-323. doi:10.1016/j.neubiorev.2019.03.008",
+  "url": "https://doi.org/10.1016/j.neubiorev.2019.03.008"
+ },
+ "morgenthaler2018": {
+  "type": "journal",
+  "check": "registry",
+  "citation": "Morgenthaler, T. I. et al. (2018). Position paper for the treatment of nightmare disorder in adults: An American Academy of Sleep Medicine position paper. Journal of Clinical Sleep Medicine 14(6): 1041-1055. doi:10.5664/jcsm.7178",
+  "url": "https://doi.org/10.5664/jcsm.7178"
+ },
+ "casement2012": {
+  "type": "journal",
+  "check": "registry",
+  "citation": "Casement, M. D. & Swanson, L. M. (2012). A meta-analysis of imagery rehearsal for post-trauma nightmares: Effects on nightmare frequency, sleep quality, and posttraumatic stress. Clinical Psychology Review 32(6): 566-574. doi:10.1016/j.cpr.2012.06.002",
+  "url": "https://doi.org/10.1016/j.cpr.2012.06.002"
+ },
+ "sandman2013": {
+  "type": "journal",
+  "check": "registry",
+  "citation": "Sandman, N., Valli, K., Kronholm, E. et al. (2013). Nightmares: Prevalence among the Finnish general adult population and war veterans during 1972-2007. Sleep 36(7): 1041-1050. doi:10.5665/sleep.2806",
+  "url": "https://doi.org/10.5665/sleep.2806"
+ },
+ "sharpless2011": {
+  "type": "journal",
+  "check": "registry",
+  "citation": "Sharpless, B. A. & Barber, J. P. (2011). Lifetime prevalence rates of sleep paralysis: A systematic review. Sleep Medicine Reviews 15(5): 311-315. doi:10.1016/j.smrv.2011.01.007",
+  "url": "https://doi.org/10.1016/j.smrv.2011.01.007"
+ },
+ "spoormaker2006": {
+  "type": "journal",
+  "check": "registry",
+  "citation": "Spoormaker, V. I. & van den Bout, J. (2006). Lucid dreaming treatment for nightmares: A pilot study. Psychotherapy and Psychosomatics 75(6): 389-394. doi:10.1159/000095446",
+  "url": "https://doi.org/10.1159/000095446"
+ },
+ "freud1900": {
+  "type": "book",
+  "check": "reference",
+  "citation": "Freud, S. (1900). Die Traumdeutung (The Interpretation of Dreams). Leipzig & Vienna: Franz Deuticke (title page dated 1900, published November 1899)."
+ },
+ "jung1964": {
+  "type": "book",
+  "check": "reference",
+  "citation": "Jung, C. G. et al. (1964). Man and His Symbols. Doubleday. Also Jung, Dreams (Collected Works vol. 4, 8, 12, 16 extracts; Princeton/Bollingen)."
+ },
+ "hall-vdc1966": {
+  "type": "book",
+  "check": "reference",
+  "citation": "Hall, C. S. & Van de Castle, R. L. (1966). The Content Analysis of Dreams. New York: Appleton-Century-Crofts."
+ },
+ "domhoff2003": {
+  "type": "book",
+  "check": "reference",
+  "citation": "Domhoff, G. W. (2003). The Scientific Study of Dreams: Neural Networks, Cognitive Development, and Content Analysis. Washington, DC: American Psychological Association."
+ },
+ "hartmann2011": {
+  "type": "book",
+  "check": "reference",
+  "citation": "Hartmann, E. (2011). The Nature and Functions of Dreaming. Oxford University Press."
+ },
+ "laberge1985": {
+  "type": "book",
+  "check": "reference",
+  "citation": "LaBerge, S. (1985). Lucid Dreaming: The Power of Being Awake and Aware in Your Dreams. Los Angeles: J. P. Tarcher."
+ },
+ "artemidorus": {
+  "type": "primary-text",
+  "check": "reference",
+  "citation": "Artemidorus of Daldis (2nd century CE). Oneirocritica (The Interpretation of Dreams), five books. Translation: R. J. White (1975), Noyes Press; also Harris-McCoy (2012), Oxford University Press."
+ },
+ "talmud-berakhot": {
+  "type": "primary-text",
+  "check": "reference",
+  "citation": "Babylonian Talmud, Berakhot 55a-57b (the longest rabbinic discussion of dreams and their interpretation)."
+ },
+ "ibn-sirin": {
+  "type": "primary-text",
+  "check": "reference",
+  "citation": "Dream-interpretation manual traditionally attributed to Muhammad ibn Sirin (d. 728 CE), Ta'bir al-Ru'ya / Muntakhab al-Kalam fi Tafsir al-Ahlam. Attribution is doubted by many scholars."
+ },
+ "zhou-gong": {
+  "type": "primary-text",
+  "check": "reference",
+  "citation": "Zhou Gong Jie Meng (Duke of Zhou's Dream Interpretation): Chinese folk dream-interpretation manual traditionally attributed to the Duke of Zhou (11th century BCE); present forms are much later."
+ },
+ "mahasupina-jataka": {
+  "type": "primary-text",
+  "check": "reference",
+  "citation": "Mahasupina Jataka (Jataka no. 77): the sixteen dreams of King Pasenadi of Kosala interpreted by the Buddha. Also Anguttara Nikaya 5.196, the Buddha's five great dreams."
+ },
+ "mandukya": {
+  "type": "primary-text",
+  "check": "reference",
+  "citation": "Mandukya Upanishad verses 3-7 (the four quarters: waking / vaishvanara, dream / taijasa, deep sleep / prajna, turiya) with Gaudapada's Karika."
+ },
+ "brihadaranyaka": {
+  "type": "primary-text",
+  "check": "reference",
+  "citation": "Brihadaranyaka Upanishad 4.3 (the self in the dream state: 'a person has two abodes, this world and the other world, and a third, the junction, dream')."
+ },
+ "chandogya": {
+  "type": "primary-text",
+  "check": "reference",
+  "citation": "Chandogya Upanishad 5.2.8-9 (seeing a woman in a dream during a rite for a wish is a sign of success)."
+ },
+ "yoga-vasishtha": {
+  "type": "primary-text",
+  "check": "reference",
+  "citation": "Yoga Vasishtha, Nirvana-prakarana (uttarardha): chapters on the nature of dreams and the similarity of waking and dreaming."
+ },
+ "gaudapada": {
+  "type": "primary-text",
+  "check": "reference",
+  "citation": "Gaudapada, Mandukya Karika, chapter 2 (Vaitathya-prakarana): the unreality of dream objects and the comparison of waking to dream."
+ },
+ "kalpa-sutra": {
+  "type": "primary-text",
+  "check": "reference",
+  "citation": "Kalpa Sutra of Bhadrabahu (Svetambara Jain): the fourteen great dreams of Queen Trishala before the birth of Mahavira."
+ },
+ "nielsen-zadra": {
+  "type": "scholarly-survey",
+  "check": "reference",
+  "citation": "Typical-dream research summarised in Nielsen, T. & Zadra, A. chapters in Principles and Practice of Sleep Medicine (Kryger, Roth, Dement eds.); Domhoff (2003)."
+ },
+ "bhasa-svapna": {
+  "type": "primary-text",
+  "check": "reference",
+  "citation": "Bhasa, Svapnavasavadatta ('Vasavadatta in a Dream'), Sanskrit play (c. 2nd-3rd century CE, dating uncertain)."
+ },
+ "ramanujan-namagiri": {
+  "type": "biography",
+  "check": "reference",
+  "citation": "Kanigel, R. (1991). The Man Who Knew Infinity: A Life of the Genius Ramanujan. Scribner's. (Reports Ramanujan's attribution of his results to the goddess Namagiri of Namakkal.)"
+ },
+ "bphs": {
+  "type": "primary-text",
+  "check": "reference",
+  "citation": "Brihat Parashara Hora Shastra (classical Parashari astrology): significations of the twelve houses, the twelfth including expenses, loss and bed pleasures (shayana-sukha)."
+ },
+ "carlson1985": {
+  "type": "journal",
+  "check": "registry",
+  "citation": "Carlson, S. (1985). A double-blind test of astrology. Nature 318: 419-425. doi:10.1038/318419a0",
+  "url": "https://doi.org/10.1038/318419a0"
+ },
+ "purana-index": {
+  "type": "reference-work",
+  "check": "web",
+  "citation": "Purana Index (Vettam Mani), entry 'svapna' (Matsya Purana 242.1-19 listed under dreams), as reproduced in the Wisdomlib definition page for svapna.",
+  "url": "https://www.wisdomlib.org/definition/svapna"
+ },
+ "study-notes": {
+  "type": "secondary",
+  "check": "web",
+  "citation": "Study notes on the Samhitas (issuu, 'Paper IV ... Samhitas'): weak secondary source, used only to report that a Purana is said to give a recitation remedy; verify in the Purana itself.",
+  "url": "https://issuu.com/sreenivasdesabhatla3/docs/dreams.docx"
+ },
+ "dreaming-editorial2024": {
+  "type": "journal",
+  "check": "web",
+  "citation": "'In the Arms of Morpheus: Recent Advances in Dreaming and in Other Sleep-Related Metacognitions' (editorial), Brain Sciences, 2024, PMC11506218 (summarises a scoping review of incorporation of pre-sleep visual media into dreams).",
+  "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11506218/"
+ },
+ "creative-anecdotes": {
+  "type": "anecdotes",
+  "check": "reference",
+  "citation": "Widely retold creative-dream anecdotes: Kekule (1890 speech), Loewi (1921 account), McCartney (interviews), Descartes (1619 dreams). Details are disputed or rest on the dreamer's own later account; not re-checked while building."
+ }
 }

@@ -13,6 +13,7 @@ from mcp.server.fastmcp import FastMCP
 import av_astro as A
 import av_data as D
 import av_engine as E
+import av_events as EV
 import av_knowledge as K
 import av_transit as T
 from av_core import AshtakavargaError
@@ -45,8 +46,8 @@ GROUPS: dict[str, list[str]] = {
                "get_lagna_ashtakavarga"],
     "reductions_and_pindas": ["get_trikona_shodhana", "get_ekadhipatya_shodhana", "get_shodhita_ashtakavarga", "get_sodhya_pinda",
                               "get_pinda_nakshatra_rasi"],
-    "natal_analysis": ["get_sav_analysis", "get_planet_analysis", "get_bhava_report", "get_karaka_readings", "get_full_report"],
-    "transits_and_timing": ["get_transit_ashtakavarga", "get_kakshya_for_position", "get_planet_transit_timeline", "get_strong_transit_windows",
+    "natal_analysis": ["get_special_points_sav", "get_sav_analysis", "get_planet_analysis", "get_bhava_report", "get_karaka_readings", "get_full_report"],
+    "transits_and_timing": ["get_event_timing", "get_transit_ashtakavarga", "get_kakshya_for_position", "get_planet_transit_timeline", "get_strong_transit_windows",
                             "get_slow_planet_outlook", "get_sade_sati_ashtakavarga", "get_dasha_ashtakavarga"],
     "muhurta": ["get_muhurta_support", "get_muhurta_windows", "get_sun_month_ratings", "get_moon_day_ratings"],
     "validation": ["compare_variants", "verify_tables"],
@@ -344,6 +345,22 @@ def get_dasha_ashtakavarga(state: ChartState, when: Optional[str] = None, depth:
     where it stands, the SAV of its sign, the houses it rules with SAV and bindus, Sodhya Pinda, and the Antardasha lord's sign bindus in the Mahadasha
     lord's BAV. Needs birth data."""
     return T.dasha_overlay(state, when, depth, list_mahadashas, year_days)
+
+
+@tool
+def get_event_timing(state: ChartState, topic: str, start: Optional[str] = None, end: Optional[str] = None,
+                     planets: Optional[list[str]] = None, min_bindus: int = 4, min_sav: int = 0) -> dict[str, Any]:
+    """Ashtakavarga-filtered transit windows for a life topic (marriage, career, children, wealth, property, education, foreign_travel): stretches when
+    Jupiter/Saturn (or `planets`) transit over or aspect the topic's natal significator signs (house signs, house lords' signs, karakas) while their own
+    BAV bindus >= min_bindus (and sign SAV >= min_sav), plus Jupiter-Saturn 'double transit' overlaps. Each window lists its reasons. Defaults: next 3 years."""
+    return EV.event_timing(state, topic, start, end, planets, min_bindus, min_sav)
+
+
+@tool
+def get_special_points_sav(state: ChartState) -> dict[str, Any]:
+    """Sarvashtakavarga of special points: Arudha Lagna, A2, A7, A10, A11, Upapada Lagna (A12), Moon and Sun signs and, with birth data, the Karakamsa
+    (Navamsa sign of the Atmakaraka), each with SAV, band, house from Lagna and the usual SAV level of that house."""
+    return EV.special_points_sav(state)
 
 
 # =============================================================================================== muhurta

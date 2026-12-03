@@ -116,7 +116,7 @@ not yet verified. Start it with `python mcp/DBA/main.py --http` (env `DBA_MCP_HO
 connected to the orchestrator. Options, limits and what it does not claim: `mcp/DBA/Readme.md`.
 
 ## Chakra server: chakra science knowledge base
-`mcp/chakra/` is a local MCP server (22 tools, port 8040) on chakra science: the classical Ṣaṭ-cakra-nirūpaṇa system, parallels in other traditions,
+`mcp/chakra/` is a local MCP server (25 tools, port 8040) on chakra science: the classical Ṣaṭ-cakra-nirūpaṇa system, parallels in other traditions,
 the modern Western layer (kept separate and labelled), nāḍīs/prāṇa/kuṇḍalinī, practices, history, myth checks and a graded evidence map. Its bibliography
 DOIs are checked against Crossref. It gives no medical advice and does not "read" a user's chakras. Start it with `python mcp/chakra/main.py --http`
 (env `CHAKRA_MCP_HOST` / `CHAKRA_MCP_PORT`); tests: `python mcp/chakra/test/run_all.py [--online]`. It is not connected to the orchestrator. Details: `mcp/chakra/Readme.md`.

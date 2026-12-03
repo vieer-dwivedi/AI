@@ -1557,4 +1557,39 @@ _s0 = {h["start"] for h in bn0["matching"]}
 check("node agents: turning them on never loses a matching stretch (it only adds)", _s0 <= {h["start"] for h in bn1["matching"]}
       and bn1["scan"]["matching_stretches"] >= bn0["scan"]["matching_stretches"])
 
+
+# ---------------------------------------------------------------------------------- research round 6: new event groups (House Grouping table, horary lists)
+_NEW_EVENTS = {
+    "signing_contract": (3, [3, 6, 9, 11], []), "bank_overdraft": (3, [3, 6, 9, 11], []), "filing_court_case": (3, [3, 6, 11], []),
+    "passport_or_visa": (3, [3, 9, 11, 12], []), "start_of_journey": (3, [3, 5, 9, 11], []), "transfer_of_place": (3, [3, 10, 11], []),
+    "publication_profession": (3, [2, 3, 11], []), "possession_of_flat": (4, [4, 9, 11], []), "foundation_of_house": (4, [4, 11], []),
+    "occupying_new_house": (4, [4, 11], []), "inherited_property": (8, [4, 8, 11], []), "surgery": (8, [6, 8, 12], []),
+    "imprisonment": (12, [3, 8, 12], []), "release_from_confinement": (4, [2, 4, 11], []), "good_health": (1, [1, 11], []),
+    "success_by_own_effort": (1, [1, 11], []), "lost_property_recovery": (11, [2, 6, 11], [8, 12]), "missing_person_return": (11, [2, 8, 11], []),
+    "missing_person_return_alt": (11, [2, 4, 6, 11], []), "arrival_of_person": (7, [3, 7, 9, 11], [4, 8, 10, 12]),
+}
+check("events: 20 new groups encoded, 53 in all", all(k in kt.EVENTS for k in _NEW_EVENTS) and len(kt.EVENTS) == 53)
+check("events: primary cusp, favourable and denial houses as in the sources", all(
+    (kt.EVENTS[k]["primary_cusp"], kt.EVENTS[k]["favourable"], kt.EVENTS[k]["denial"]) == v for k, v in _NEW_EVENTS.items()))
+check("events: every new group's primary cusp is among its favourable houses (KP: primary + supporting) and every note names its source",
+      all(v[0] in v[1] for v in _NEW_EVENTS.values()) and all(kt.EVENTS[k]["note"] for k in _NEW_EVENTS))
+check("events: conflicting sources both kept (missing person: 2-8-11 and 2-4-6-11)", "conflict" in kt.EVENTS["missing_person_return"]["note"]
+      and kt.EVENTS["missing_person_return"]["favourable"] != kt.EVENTS["missing_person_return_alt"]["favourable"])
+_cl = call("list_event_types", {})
+check("events: list_event_types shows the new groups", _cl["count"] == 53 and {"surgery", "arrival_of_person", "lost_property_recovery"} <= {e["event"] for e in _cl["events"]})
+_okj = True
+for _k, (_pc, _fv, _dn) in _NEW_EVENTS.items():
+    _j = call("judge_event", {"state": S, "event": _k})
+    _csl = kt.kp_lords(_gn.cusps[_pc - 1])["sub_lord"]
+    _sig = set(ch.signified(_gn, _csl))
+    _okj &= (_j["primary_cusp"] == _pc and _j["csl"]["sub_lord"] == _csl and set(_j["favourable_signified_by_csl"]) == (_sig & set(_fv))
+             and set(_j["denial_signified_by_csl"]) == (_sig & set(_dn)))
+check("events: judge_event on all 20 new groups reads the right cusp and recomputes the favourable / denial houses signified", _okj)
+_pt = call("get_promise_table", {"state": S})
+check("events: promise table now covers all 53 matters", len(_pt["matters"]) == 53)
+_jh = call("judge_horary", {"moment": M, "number": 100, "event": "lost_property_recovery"})
+check("events: horary judgement works for a lost-property question (11th CSL, 2-6-11)", _jh["judgment"]["primary_cusp"] == 11 and _jh["judgment"]["favourable_houses"] == [2, 6, 11] and _jh["judgment"]["denial_houses"] == [8, 12])
+_jf = call("find_event_periods", {"state": S, "event": "surgery", "start": "2026-01-01", "end": "2026-12-31", "limit": 3})
+check("events: find_event_periods accepts a new group (surgery)", "periods" in _jf or "results" in _jf or "event" in _jf)
+
 print(f"\nAll {passed} checks passed")

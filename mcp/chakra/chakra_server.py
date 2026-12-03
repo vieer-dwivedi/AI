@@ -177,9 +177,29 @@ def chakra_reflect(chakra: ChakraName) -> dict:
 
 
 @tool
-def chakra_correspondences(topic: Annotated[Literal["planets", "frequencies"], Field(description="which popular correspondence table to compare")]) -> dict:
-    """Popular planet and Hz/Solfeggio attributions for chakras, with several published tables compared side by side and their agreement computed. Shows how little consensus exists; all are modern and absent from the classical texts."""
+def chakra_correspondences(topic: Annotated[Literal["planets", "frequencies", "crystals", "notes", "oils"], Field(description="which popular correspondence table to compare")]) -> dict:
+    """Popular planet, Hz/Solfeggio, crystal, musical-note and essential-oil attributions for chakras, with several published tables compared side by side and agreement computed. Planets disagree widely; crystals agree mostly because they follow the modern rainbow colours. All are modern, absent from the classical texts, and graded unsupported."""
     return E.correspondences(topic)
+
+
+@tool
+def chakra_diagram(chakra: ChakraName, style: Literal["traditional", "modern"] = "traditional",
+                   size: Annotated[int, Field(ge=240, le=1200)] = 480) -> dict:
+    """Schematic SVG of a chakra's lotus with the classical petal count, Devanagari petal letters, bīja and a simplified yantra; traditional colours from the Ṣaṭ-cakra-nirūpaṇa or the modern rainbow palette. Returns the SVG markup (save it as .svg)."""
+    return E.diagram(chakra, style, size)
+
+
+@tool
+def chakra_topics(topic: Annotated[Optional[Literal["yoga_sutra", "upanishads", "how_many_chakras", "classical_uses", "sri_chakra", "ayurveda_marma", "reich_bioenergetics", "modern_schools"]], Field(description="omit to list all topics")] = None) -> dict:
+    """Often-missed topics: whether the Yoga Sūtras mention chakras (once: nābhicakra 3.29), chakras in the Upaniṣads, how many chakras different sources count, classical uses (ṣaṭ-cakra-bheda, nyāsa, bhūta-śuddhi), Śrī Cakra versus body chakras, Āyurveda/marma, Reich and body psychotherapy, and the modern schools."""
+    return E.topics(topic)
+
+
+@tool
+def chakra_primary_audit(chakra: Annotated[Optional[ChakraName], Field(description="optional chakra to filter")] = None,
+                         status: Annotated[Optional[Literal["confirmed", "corrected", "commentary", "later"]], Field(description="optional status filter")] = None) -> dict:
+    """What was verified against the full text of Avalon's 1919 translation of the Ṣaṭ-cakra-nirūpaṇa: confirmed verses, corrections made to this knowledge base, commentary-only claims, and later additions not in the text."""
+    return E.primary_audit(chakra, status)
 
 
 @tool

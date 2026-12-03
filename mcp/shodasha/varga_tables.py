@@ -130,8 +130,26 @@ VARGAS = {
              bphs="All indications (sarva) from Shashtiamsa; a bhava whose lord is in a malefic Shashtiamsa diminishes.",
              themes="Past-life karma, root cause of events, the finest check of any placement"),
 }
+# Extended divisions beyond the classical sixteen (Jagannatha Hora supports all of these); research use, not in BPHS ch.6
+VARGAS.update({
+    81: dict(name="Nava-Navamsa", sanskrit="Nava-Navamsa", chart="D81", core=False, arc="0°22'13.33\"",
+             bphs="Not in BPHS's sixteen; Navamsa of the Navamsa.",
+             themes="Subtle strength of the Navamsa, finer fruition and spiritual refinement (research chart)"),
+    108: dict(name="Ashtottaramsa", sanskrit="Ashtottaramsa", chart="D108", core=False, arc="0°16'40\"",
+              bphs="Not in BPHS's sixteen; 108 parts echoing the 108 nakshatra padas.",
+              themes="Spiritual inclination and deep planetary strength (research chart)"),
+    144: dict(name="Dwadas-Dwadasamsa", sanskrit="Dvadasha-Dvadashamsa", chart="D144", core=False, arc="0°12'30\"",
+              bphs="Not in BPHS's sixteen; Dwadasamsa of the Dwadasamsa.",
+              themes="Finer ancestry/lineage and karmic detail (research chart)"),
+    150: dict(name="Nadiamsa", sanskrit="Nadiamsa", chart="D150", core=False, arc="0°12'",
+              bphs="Not in BPHS; from the Nadi tradition. Only the uniform Jagannatha Hora version is implemented.",
+              themes="Nadi-style fine analysis, extremely birth-time sensitive (research chart)"),
+})
+for _n, _v in VARGAS.items():
+    _v["tier"] = "classical-16" if _v["core"] else ("extra" if _n in (5, 6, 8, 11) else "extended")
 CORE_VARGAS = [n for n, v in VARGAS.items() if v["core"]]
-EXTRA_VARGAS = [n for n, v in VARGAS.items() if not v["core"]]
+EXTRA_VARGAS = [n for n, v in VARGAS.items() if v["tier"] == "extra"]
+EXTENDED_VARGAS = [n for n, v in VARGAS.items() if v["tier"] == "extended"]
 assert len(CORE_VARGAS) == 16
 
 # --- Presiding deities per varga (BPHS ch.6) -----------------------------------------------------------------------
@@ -220,3 +238,25 @@ PRINCIPLES = [
     "sensitive to birth time (half a degree is about 2 minutes of time for the Lagna), so rectify the birth time before relying on D60, D40, D45.",
     "The Moon and fast bodies move through varga signs quickly; verify birth time to the minute for D16 and finer.",
 ]
+
+
+# --- Pushkara Navamsa / Pushkara Bhaga (Jataka Parijata 1.58 and later texts) --------------------------------------
+# Two navamsas (0-based part index of the 9 parts of a sign) per sign, chosen by element: those whose navamsa signs are Venus/Jupiter's
+# (18 of 24) or Moon's/Mercury's (6 of 24). fire 7th & 9th, earth 3rd & 5th, air 6th & 8th, water 1st & 3rd.
+PUSHKARA_PARTS = {0: (6, 8), 1: (2, 4), 2: (5, 7), 3: (0, 2)}   # keyed by element index: fire, earth, air, water
+# Pushkara Bhaga: the degree (the arc ending at this degree) in each sign
+PUSHKARA_BHAGA = {
+    "element": [21, 14, 24, 7, 21, 14, 24, 7, 21, 14, 24, 7],                      # Aries .. Pisces
+    "jataka_parijata": [21, 14, 18, 8, 19, 9, 24, 11, 23, 14, 19, 9],
+}
+
+
+# --- Jaimini Chara Karakas ---------------------------------------------------------------------------------------------
+KARAKA_ROLES = [("AK", "Atmakaraka"), ("AmK", "Amatyakaraka"), ("BK", "Bhratrikaraka"), ("MK", "Matrikaraka"), ("PiK", "Pitrikaraka"),
+                ("PuK", "Putrakaraka"), ("GK", "Gnatikaraka"), ("DK", "Darakaraka")]
+KARAKA_SCHEMES = {
+    "eight": "Parashari 8-karaka (BPHS): Rahu competes, counted as 30° minus its degree. Default.",
+    "seven": "7-karaka (Jaimini Upadesa Sutras, K.N. Rao): Sun to Saturn only, no Pitrikaraka.",
+    "seven_pk_merged_mk": "7 grahas filling 8 roles: Putrakaraka is the same graha as Matrikaraka (Jagannatha Hora option).",
+    "mixed": "Parashara mixed rule: the 8-karaka scheme if any two of the seven grahas share a whole degree, otherwise the merged 7-karaka scheme.",
+}

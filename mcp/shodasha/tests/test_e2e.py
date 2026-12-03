@@ -79,8 +79,11 @@ async def run_all():
             out["bad_varga"] = (bad.isError, bad.content[0].text)
             bad = await call("get_varga_chart", {"state": {"date": "1990-05-15"}, "varga": 9})
             out["bad_state"] = bad.isError
-            bad = await call("get_varga_chart", {"state": STATE, "varga": 30, "method": "cyclic"})
+            bad = await call("get_varga_chart", {"state": STATE, "varga": 9, "method": "jagannatha"})
             out["bad_method"] = (bad.isError, bad.content[0].text)
+            out["d81"] = payload(await call("get_varga_chart", {"state": STATE, "varga": "D81"}))
+            out["d108"] = payload(await call("get_varga_chart", {"state": STATE, "varga": 108}))
+            out["d3j"] = payload(await call("get_varga_chart", {"state": STATE, "varga": 3, "method": "jagannatha"}))
             bad = await call("get_vimshopaka_bala", {"state": STATE, "scheme": "nope"})
             out["bad_scheme"] = bad.isError
             # server still alive after errors
@@ -98,7 +101,8 @@ def test_tool_registry(res):
 
 
 def test_knowledge(res):
-    assert len(res["list"]["vargas"]) == 20 and res["list"]["count_core"] == 16
+    assert len(res["list"]["vargas"]) == 24 and res["list"]["count_core"] == 16
+    assert {v["tier"] for v in res["list"]["vargas"]} == {"classical-16", "extra", "extended"}
     assert len(res["after"]["vargas"]) == 16
     assert res["explain9"]["divisions_per_sign"] == 9 and "Capricorn" in res["explain9"]["calculation"]
     assert res["explain9"]["vimshopaka_weights"] == {"shadvarga": 5, "saptavarga": 2.5, "dashavarga": 1.5, "shodashavarga": 3}
@@ -149,7 +153,7 @@ def test_analysis_tools(res):
     assert len(res["d30"]["bodies"]) == 10 and len(res["hora"]["planets"]) == 7
     assert res["prep"]["body"] == "Venus" and len(res["prep"]["vargas"]) == 16
     assert len(res["bhava"]["houses"]) == 12
-    assert set(res["cmp"]["methods"]) == {"parashara", "cyclic", "even_reversed", "somanatha"}
+    assert {"parashara", "cyclic", "even_reversed", "somanatha", "jagannatha"} == set(res["cmp"]["methods"])
     assert "vimshopaka_scores" in res["full"] and res["full"]["shodashavarga_table"]["Sun"]["D9"] == "Capricorn"
 
 
@@ -161,5 +165,12 @@ def test_manual_state(res):
 def test_errors_are_clean(res):
     assert res["bad_varga"][0] and "not supported" in res["bad_varga"][1]
     assert res["bad_state"]
-    assert res["bad_method"][0] and "D30" in res["bad_method"][1]
+    assert res["bad_method"][0] and "D3" in res["bad_method"][1]
     assert res["bad_scheme"]
+
+
+def test_extended_and_variants(res):
+    for k in ("d81", "d108"):
+        assert len(res[k]["bodies"]) == 10 and all(f"d{res[k]['varga'][1:]}_sign" in b for b in res[k]["bodies"])
+    assert res["d3j"]["method"] == "jagannatha"
+    assert "methods_available" in res["explain9"] and "krishna_mishra" in res["explain9"]["methods_available"]

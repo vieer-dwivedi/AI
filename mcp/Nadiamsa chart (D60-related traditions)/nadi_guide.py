@@ -45,6 +45,21 @@ GUIDE: dict = {
         "hence Mercury, Jupiter, Venus in dual signs (counted from the middle), giving each graha exactly 100 parts across a triplet. The source text gives "
         "the movable and fixed starts; the dual start is inferred from the 100-each rule. For fixed signs two orderings fit the wording, selectable "
         "as fixed_reading: forward_from_saturn (default) or reverse_from_ketu."),
+    "d60_traditions": (
+        "(1) BPHS/Santhanam: D60 sign = natal sign + floor(degrees x 2); names forward in odd signs, reversed in even signs. (2) 'Even signs reversed': in even signs "
+        "the calculation as well as the deities are reversed, so the sign follows the deity's serial number (JHora option; reading of user descriptions). (3) Literal "
+        "'remainder + 1' counted from Aries (not usual practice). The graha ruling a Shashtiamsa is the lord of its D60 sign (BPHS). Recensions differ: other lists "
+        "name parts 5, 12-14, 16-19, 21-25 and 39 differently, and natures of #16 (Sarpa/Ahibhaga), #26 (Ardra) and #27 (Kalinasa) are given as benefic in some "
+        "sources and malefic in the table used here; #36 Kantaka and #41 Kulanasa are disputed. These show as recension_notes. Jaimini practice reads the D60 through "
+        "the Atmakaraka (tool get_karaka_nadiamsa)."),
+    "special_lagnas": (
+        "BPHS ch.4: Bhava Lagna = Sun at sunrise + elapsed ghatis/5 signs; Hora Lagna = + elapsed ghatis/2.5 signs; Ghati Lagna = + one sign per ghati and half a degree "
+        "per vighati (0.25, 0.5 and 1.25 deg/min). Santhanam's example (Sun 132 deg at sunrise, birth 12 gh 30 vi) gives 207 deg and 282 deg for BL and HL and is a test. "
+        "Chandra Kala Nadi's contents also treat Chandra Lagna, Hora and Ghatika Lagnas. The sunrise convention (upper limb with refraction by default) is selectable."),
+    "deva_keralam_lookup": (
+        "Deva Keralam (Chandra Kala Nadi, R. Santhanam, Ranjan Publications 2004, three volumes) lists Lagna-nadiamsa effects by ascendant class (movable / immovable / "
+        "common, with separate rules for some signs) and nadiamsa name, with Purva and Uttara halves. get_nadiamsa_chart returns that key for the Lagna "
+        "(deva_keralam_lookup_key). The translated text is copyrighted and is not reproduced."),
     "rectification": (
         "Lagna crosses a uniform nadiamsa in roughly 48 s (varies with sign and latitude; non-uniform ones can be only a few seconds). get_birth_time_sensitivity "
         "scans the real ascendant to give the exact seconds before and after the recorded time at which the rasi, D60, nadiamsa or D300 part changes, "
@@ -85,6 +100,9 @@ GUIDE: dict = {
         "get_d60_nadiamsa_map": "how the 60 D60 parts hold the 150 nadis",
         "get_house_cusp_nadis": "nadi at each bhava cusp",
         "get_birth_time_sensitivity": "seconds either side of birth time before the Lagna part changes",
+        "get_d60_traditions": "D60 under BPHS / even-reversed / from-Aries, with D60 lords and recension notes",
+        "get_karaka_nadiamsa": "Jaimini chara karakas (7/8) with nadi, D60, D300, D150",
+        "get_special_lagna_nadiamsa": "Bhava, Hora, Ghati and Chandra lagna nadiamsa",
         "get_rectification_slots": "candidate birth-time slots (Lagna nadiamsa by clock time) around the recorded time",
         "compare_births": "twin differentiation",
     },

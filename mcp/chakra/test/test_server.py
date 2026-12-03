@@ -33,9 +33,9 @@ def fails(name, **kw):
 
 EXPECTED = {"chakra_about", "chakra_overview", "chakra_get", "chakra_compare", "chakra_matrix", "chakra_find", "chakra_petals", "chakra_petal_audit",
             "chakra_search", "chakra_subtle_anatomy", "chakra_traditions", "chakra_history", "chakra_evidence", "chakra_myths", "chakra_glossary",
-            "chakra_practices", "chakra_correspondences", "chakra_build_session", "chakra_chant_plan", "chakra_reflect", "chakra_references", "chakra_safety"}
+            "chakra_practices", "chakra_correspondences", "chakra_diagram", "chakra_topics", "chakra_primary_audit", "chakra_build_session", "chakra_chant_plan", "chakra_reflect", "chakra_references", "chakra_safety"}
 tools = asyncio.run(s.mcp.list_tools())
-check("22 tools registered", {t.name for t in tools} == EXPECTED, {t.name for t in tools} ^ EXPECTED)
+check("25 tools registered", {t.name for t in tools} == EXPECTED, {t.name for t in tools} ^ EXPECTED)
 check("all tools read-only", all(t.annotations and t.annotations.readOnlyHint for t in tools))
 check("all tools have descriptions", all(len((t.description or "")) > 40 for t in tools))
 check("prompts registered", {p.name for p in asyncio.run(s.mcp.list_prompts())} == {"explain_chakra", "chakra_fact_check", "study_plan"})
@@ -116,7 +116,7 @@ for topic in ("nadis", "vayus", "granthis", "kundalini", "koshas", "bandhas", "m
     check(f"subtle anatomy: {topic}", out["topic"] == topic and out["content"])
 check("subtle anatomy bad topic rejected", fails("chakra_subtle_anatomy", topic="aura") is not None)
 check("kundalini content includes risks", len(call("chakra_subtle_anatomy", topic="kundalini")["content"]["risks"]) >= 3)
-check("traditions list has 6", len(call("chakra_traditions")["traditions"]) == 6)
+check("traditions list has 8", len(call("chakra_traditions")["traditions"]) == 8)
 check("traditions buddhist details", "Hevajra" in json.dumps(call("chakra_traditions", tradition="buddhist_tantra"), ensure_ascii=False))
 check("traditions fuzzy 'sufi'", call("chakra_traditions", tradition="sufi")["tradition"]["id"] == "sufi_lataif")
 check("traditions unknown errors", "unknown tradition" in (fails("chakra_traditions", tradition="martian") or ""))
@@ -182,8 +182,48 @@ check("planets graded X and flagged modern", pl["evidence_grade"].startswith("X"
 fq = call("chakra_correspondences", topic="frequencies")
 check("frequencies: solfeggio table 396..963", list(fq["tables"][0]["hz"].values()) == [396, 417, 528, 639, 741, 852, 963])
 check("frequencies: traditional link is bija", "bīja" in fq["traditional_sound_link"])
-check("correspondences bad topic rejected", fails("chakra_correspondences", topic="crystals") is not None)
+cr = call("chakra_correspondences", topic="crystals")
+check("crystals: 5 systems; heart rose quartz and solar citrine agree 100%", len(cr["systems"]) == 5 and cr["agreement"]["anahata"]["most_common"] == "rose quartz" and cr["agreement"]["anahata"]["share"] == 1.0 and cr["agreement"]["manipura"]["most_common"] == "citrine" and cr["agreement"]["manipura"]["share"] == 1.0, {k: (v["most_common"], v["share"]) for k, v in cr["agreement"].items()})
+check("crystals: note explains colour-following, not evidence", "rainbow" in cr["note"] and cr["evidence_grade"].startswith("X"))
+check("crystals: svadhisthana carnelian most common", cr["agreement"]["svadhisthana"]["most_common"] == "carnelian")
+nt = call("chakra_correspondences", topic="notes")
+check("notes: throat left blank, not assumed", nt["systems"][0]["map"]["vishuddha"] is None and nt["systems"][0]["map"]["muladhara"] == "C")
+check("oils: single source flagged", len(call("chakra_correspondences", topic="oils")["systems"]) == 1)
+check("correspondences bad topic rejected", fails("chakra_correspondences", topic="tarot") is not None)
 check("search finds planet table", any(h["id"] == "planets" for h in call("chakra_search", query="planets astrology correspondences")["results"]))
+
+# ---- diagrams
+import xml.etree.ElementTree as ET
+for _i, _n in enumerate((4, 6, 10, 12, 16, 2, 50), start=1):
+    d = call("chakra_diagram", chakra=_i)
+    root = ET.fromstring(d["svg"])
+    ns = "{http://www.w3.org/2000/svg}"
+    petals = [e for e in root.iter(ns + "ellipse") if e.get("class") == "petal"]
+    check(f"diagram {_i}: {_n} petals drawn, valid SVG", len(petals) == _n and d["petals_drawn"] == _n and root.tag == ns + "svg", (len(petals), _n))
+check("diagram sahasrara notes the 50-letter ring", "fifty" in " ".join(call("chakra_diagram", chakra="crown")["notes"]))
+dm = call("chakra_diagram", chakra="heart", style="modern", size=300)
+check("diagram modern style uses rainbow green", "#388E3C" in dm["svg"] and 'width="300"' in dm["svg"])
+dt = call("chakra_diagram", chakra="throat")
+check("diagram traditional uses SCN purple and vowels", "#7B5C8E" in dt["svg"] and "अः" in dt["svg"])
+check("diagram has no scripts or external refs", all(b not in dt["svg"].lower() for b in ("<script", "href=", "http://www.w3.org/1999/xlink")))
+check("diagram bad style/size rejected", fails("chakra_diagram", chakra=1, style="neon") is not None and fails("chakra_diagram", chakra=1, size=50) is not None)
+
+# ---- topics / primary audit
+tl = call("chakra_topics")
+check("topics: 8 listed", len(tl["topics"]) == 8)
+ys = call("chakra_topics", topic="yoga_sutra")
+check("topics: yoga sutra mentions navel wheel once", "nābhicakra" in ys["summary"] and "3.29" in ys["summary"] and ys["confidence"] == "high")
+check("topics: how_many_chakras lists four, five, six, nine, twelve", all(w in json.dumps(call("chakra_topics", topic="how_many_chakras"), ensure_ascii=False) for w in ("Four", "Five", "Six", "Nine", "Twelve")))
+check("topics: sri chakra distinguished", "ritual diagram" in call("chakra_topics", topic="sri_chakra")["summary"])
+check("topics bad id rejected", fails("chakra_topics", topic="crystals") is not None)
+au = call("chakra_primary_audit")
+check("audit: has confirmed, corrected, commentary, later items", set(au["summary"]["counts"]) == {"confirmed", "corrected", "commentary", "later"}, au["summary"]["counts"])
+check("audit: 30+ items", au["count"] >= 30)
+check("audit: filter by chakra and status", all(a["chakra"] in ("ajna", "all") for a in call("chakra_primary_audit", chakra="third eye")["items"]) and all(a["status"] == "corrected" for a in call("chakra_primary_audit", status="corrected")["items"]))
+check("audit: records the manipura ram correction", any("ram" in a.get("note", "") and a["status"] == "corrected" for a in call("chakra_primary_audit", chakra="manipura")["items"]))
+check("audit: records Gorakṣaśataka dating correction", any("Gorakṣa-paddhati" in a.get("note", "") for a in call("chakra_primary_audit", chakra="muladhara")["items"]))
+check("search finds nabhicakra topic", any(h["id"] == "yoga_sutra" for h in call("chakra_search", query="Yoga Sutra navel wheel")["results"]), [(h["type"], h["id"]) for h in call("chakra_search", query="Yoga Sutra navel wheel")["results"][:4]])
+check("search finds audit items", any(h["type"] == "audit" for h in call("chakra_search", query="ram Rudra ashes")["results"]))
 
 # ---- references / safety
 check("references list", call("chakra_references")["count"] >= 50)

@@ -421,12 +421,111 @@ def topic_vargas(topic: str) -> Dict[str, Any]:
 
 def compare_methods(chart: Chart, n: int) -> Dict[str, Any]:
     out = {}
-    for m in C.METHODS:
-        if m != "parashara" and n not in C.PARIVRITTI_SUPPORTED[m]:
-            continue
-        if n == 30 and m != "parashara":
-            continue
+    for m in C.methods_for(n):
         out[m] = {b: T.SIGNS[divide_body(chart, b, n, m).sign] for b in bodies(chart)}
-    return {"varga": f"D{n}", "methods": out,
-            "note": ("parashara = BPHS (default, used by most software). cyclic / even_reversed / somanatha are Parivritti (Jaimini-school) schemes "
-                     "per PyJHora / Jagannatha Hora; D11 parashara uses the Sanjay Rath rule.")}
+    differing = [m for m in out if m != "parashara" and out[m] != out["parashara"]]
+    return {"varga": f"D{n}", "methods": out, "method_notes": {m: C.SPECIAL[m][n] for m in out if m in C.SPECIAL},
+            "methods_that_differ_from_parashara": differing,
+            "note": ("parashara = BPHS rule (default; for D81/D108/D144 the nested Jagannatha Hora rule). cyclic / even_reversed / somanatha are "
+                     "Parivritti (Jaimini-school) schemes; the other names are single-division variants from Jagannatha Hora. D11 parashara "
+                     "uses the Sanjay Rath rule.")}
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# Pushkara Navamsa and Pushkara Bhaga
+# --------------------------------------------------------------------------------------------------------------------
+def pushkara_arcs() -> List[Dict[str, Any]]:
+    """The 24 Pushkara Navamsa arcs."""
+    out = []
+    for s in range(12):
+        for part in T.PUSHKARA_PARTS[C.element(s)]:
+            lo = part * 30 / 9
+            nav = C.divide(s * 30 + lo + 0.01, 9)
+            out.append({"sign": T.SIGNS[s], "from": r(lo, 4), "to": r(lo + 30 / 9, 4), "from_dms": f"{int(lo)}°{round((lo % 1) * 60):02d}'",
+                        "to_dms": f"{int(lo + 30 / 9)}°{round(((lo + 30 / 9) % 1) * 60):02d}'", "navamsa_number": part + 1,
+                        "navamsa_sign": T.SIGNS[nav.sign], "navamsa_lord": T.SIGN_LORDS[nav.sign], "vargottama": nav.sign == s})
+    return out
+
+
+def pushkara_analysis(chart: Chart, bhaga_scheme: str = "element") -> Dict[str, Any]:
+    if bhaga_scheme not in T.PUSHKARA_BHAGA:
+        raise C.VargaError(f"bhaga_scheme must be one of {list(T.PUSHKARA_BHAGA)}")
+    rows = []
+    for b in bodies(chart):
+        lon = chart.lon[b]
+        s = C.sign_of(lon)
+        d = lon - 30 * s
+        nav = C.divide(lon, 9)
+        in_nav = nav.part in T.PUSHKARA_PARTS[C.element(s)]
+        schemes = {}
+        for name, tbl in T.PUSHKARA_BHAGA.items():
+            bh = tbl[s]
+            schemes[name] = {"bhaga_degree": bh, "arc": f"{bh - 1}°-{bh}°", "in_bhaga": bh - 1 <= d < bh, "distance_deg": r(abs(d - (bh - 0.5)), 3)}
+        rows.append({"body": b, "natal": dms(lon), "navamsa_sign": T.SIGNS[nav.sign], "navamsa_part": nav.part + 1,
+                     "in_pushkara_navamsa": in_nav, "pushkara_navamsa_lord": T.SIGN_LORDS[nav.sign] if in_nav else None,
+                     "pushkara_and_vargottama": bool(in_nav and nav.sign == s), "in_pushkara_bhaga": schemes[bhaga_scheme]["in_bhaga"],
+                     "bhaga": schemes[bhaga_scheme], "other_scheme_in_bhaga": {k: v["in_bhaga"] for k, v in schemes.items()}})
+    return {"bhaga_scheme": bhaga_scheme,
+            "rule": ("Each sign has two Pushkara Navamsas (24 in all): fire signs 7th and 9th navamsa, earth 3rd and 5th, air 6th and 8th, water 1st "
+                     "and 3rd. Eighteen are in Venus/Jupiter navamsa signs, six in Moon/Mercury ones; three are also vargottama (Taurus in Taurus, "
+                     "Cancer in Cancer, Sagittarius in Sagittarius). Pushkara Bhaga is a single degree (the arc ending at the listed degree); two "
+                     "tables exist: 'element' (21/14/24/7 by element) and 'jataka_parijata' (per sign)."),
+            "in_pushkara_navamsa": [x["body"] for x in rows if x["in_pushkara_navamsa"]],
+            "in_pushkara_bhaga": [x["body"] for x in rows if x["in_pushkara_bhaga"]], "bodies": rows}
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# Jaimini Chara Karakas, Karakamsa and Swamsa
+# --------------------------------------------------------------------------------------------------------------------
+def _karaka_order(chart: Chart, scheme: str):
+    """Returns (list of (role index, planet|None, value used), notes)."""
+    seven = [(p, chart.lon[p] % 30) for p in T.SEVEN]
+    s7 = sorted(seven, key=lambda x: x[1], reverse=True)
+    eight = list(seven) + [("Rahu", 30.0 - chart.lon["Rahu"] % 30)]
+    s8 = sorted(eight, key=lambda x: x[1], reverse=True)
+    notes = []
+    if scheme == "mixed":
+        degs = [int(v) for _, v in seven]
+        scheme = "eight" if len(set(degs)) != len(degs) else "seven_pk_merged_mk"
+        notes.append(f"mixed rule resolved to the '{scheme}' scheme ({'a shared whole degree exists' if scheme == 'eight' else 'no shared whole degree'}).")
+    if scheme == "eight":
+        order = s8
+    elif scheme == "seven":
+        order = s7[:4] + [None] + s7[4:]
+    elif scheme == "seven_pk_merged_mk":
+        order = s7[:5] + [s7[3]] + s7[5:]
+    else:
+        raise C.VargaError(f"scheme must be one of {list(T.KARAKA_SCHEMES)}")
+    return order, scheme, notes
+
+
+def chara_karakas(chart: Chart, scheme: str = "eight") -> Dict[str, Any]:
+    scheme = scheme.lower()
+    order, used, notes = _karaka_order(chart, scheme)
+    roles = []
+    for (abbr, name), item in zip(T.KARAKA_ROLES, order):
+        if item is None:
+            roles.append({"role": abbr, "name": name, "planet": None, "note": "not used in this scheme"})
+            continue
+        p, v = item
+        roles.append({"role": abbr, "name": name, "planet": p, "degree_in_sign": r(chart.lon[p] % 30, 4),
+                      "value_used": r(v, 4), "natal": dms(chart.lon[p])})
+    ak = roles[0]["planet"]
+    d9 = divide_body(chart, ak, 9)
+    kara_sign = d9.sign
+    in_d9 = {b: C.divide(chart.lon[b], 9).sign for b in bodies(chart)}
+    from_k_d9 = {b: (in_d9[b] - kara_sign) % 12 + 1 for b in T.PLANETS}
+    from_k_d1 = {b: (C.sign_of(chart.lon[b]) - kara_sign) % 12 + 1 for b in T.PLANETS}
+    twelfth_sign = (kara_sign + 11) % 12
+    ishta = [b for b in T.PLANETS if in_d9[b] == twelfth_sign]
+    out = {"scheme": used, "scheme_description": T.KARAKA_SCHEMES[used], "notes": notes, "karakas": roles,
+           "atmakaraka": ak, "karakamsa": {"sign": T.SIGNS[kara_sign], "lord": T.SIGN_LORDS[kara_sign], "definition":
+           "Karakamsa = the Navamsa sign of the Atmakaraka; Swamsa is the same sign read in the Rasi chart."},
+           "houses_from_karakamsa_in_navamsa": {h + 1: [b for b in T.PLANETS if from_k_d9[b] == h + 1] for h in range(12)},
+           "houses_from_karakamsa_in_rasi": {h + 1: [b for b in T.PLANETS if from_k_d1[b] == h + 1] for h in range(12)},
+           "ishta_devata_indicator": {"twelfth_from_karakamsa_sign": T.SIGNS[twelfth_sign], "grahas_there_in_navamsa": ishta,
+                                      "else_lord_of_that_sign": T.SIGN_LORDS[twelfth_sign] if not ishta else None,
+                                      "note": "Jaimini: the graha in the 12th from Karakamsa (else its lord) indicates the Ishta Devata; the deity assigned to each graha varies by school and is not given here."}}
+    if chart.has_lagna:
+        out["lagna_navamsa_sign"] = T.SIGNS[in_d9["Lagna"]]
+    return out

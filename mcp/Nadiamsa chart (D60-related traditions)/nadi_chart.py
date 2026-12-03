@@ -319,3 +319,50 @@ def clock_warning(state: BirthState) -> Optional[str]:
         return (f"The local time {state.time} on {state.date} occurs twice in {state.timezone} (daylight-saving overlap); the first occurrence "
                 "(daylight time) was used. Give utc_offset if it was the second.")
     return None
+
+
+SUNRISE_MODES = {"upper_limb": 0, "disc_center": 256, "geometric_center": 256 | 512}  # swisseph BIT_DISC_CENTER=256, BIT_NO_REFRACTION=512
+
+
+def sunrise_before_birth(state: BirthState, mode: str = "upper_limb") -> dict[str, Any]:
+    """The Hindu-day sunrise governing the birth: the latest sunrise at or before the birth moment. Returns its UTC time, the sidereal Sun there and the
+    minutes elapsed. `mode`: upper_limb (refraction, upper limb: Swiss default), disc_center (refraction, centre of disc), geometric_center (neither)."""
+    if state.manual_longitudes:
+        raise ChartError("Special lagnas need birth date, time and place (not manual_longitudes).")
+    if mode not in SUNRISE_MODES:
+        raise ChartError(f"sunrise mode must be one of {list(SUNRISE_MODES)}")
+    swe = _swe()
+    utc = to_utc(state)
+    with _LOCK:
+        jd = _jd(utc)
+        _set_mode(state)
+        geo = (state.longitude, state.latitude, 0.0)
+        flag = swe.CALC_RISE | SUNRISE_MODES[mode]
+        rise = None
+        for back in (1.0, 2.0):
+            try:
+                res, tret = swe.rise_trans(jd - back, swe.SUN, flag, geo, 1013.25, 15.0)
+            except Exception as exc:
+                raise ChartError(f"Sunrise could not be computed ({exc})") from exc
+            if res != 0:
+                raise ChartError("The Sun does not rise on this date at this latitude (polar day/night): the special lagnas are undefined.")
+            if tret[0] <= jd + 1e-9:
+                # keep the latest rise not after birth: the first search can overshoot, the second is earlier
+                cand = tret[0]
+                try:
+                    res2, t2 = swe.rise_trans(cand + 0.5, swe.SUN, flag, geo, 1013.25, 15.0)
+                    if res2 == 0 and t2[0] <= jd + 1e-9:
+                        cand = t2[0]
+                except Exception:
+                    pass
+                rise = cand
+                break
+        if rise is None:
+            raise ChartError("Could not find the sunrise before the birth time.")
+        xx, _ = swe.calc_ut(rise, swe.SUN, swe.FLG_SWIEPH | swe.FLG_SIDEREAL)
+        sun = xx[0] % 360.0
+    y, mo, d, h = swe.revjul(rise)
+    secs = round(h * 3600)
+    from datetime import datetime as _dt
+    rise_utc = _dt(int(y), int(mo), int(d), tzinfo=timezone.utc) + timedelta(seconds=secs)
+    return {"jd_ut": rise, "sunrise_utc": rise_utc, "sun_longitude": sun, "elapsed_minutes": (jd - rise) * 1440.0}

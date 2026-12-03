@@ -181,6 +181,12 @@ class Sources:
             raise KnowledgeError(f"unknown source key: {key}")
         return {"key": key, **self.items[key], "check_meaning": self.checks.get(self.items[key]["check"], "")}
 
+    def short(self, key: str) -> str:
+        item = self.items.get(key)
+        if not item:
+            return key
+        return item.get("short") or item["citation"][:70]
+
     def cite(self, key: str) -> str:
         return self.items[key]["citation"] if key in self.items else key
 

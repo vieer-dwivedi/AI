@@ -50,7 +50,7 @@ class Symbol:
         if self.outcomes:
             d["outcomes"] = list(self.outcomes)
         d["classical_readings"] = [
-            {"source": k, "source_citation": (sources.cite(k) if sources else k), "reading": t} for k, t in self.classical
+            {"source": (sources.short(k) if sources else k), "source_key": k, "reading": t} for k, t in self.classical
         ]
         if not self.classical:
             d["classical_note"] = "No reading was found in the classical texts read for this server."
@@ -75,7 +75,7 @@ class Combo:
 
 
 def _split(line: str, n: int, origin: str, lineno: int) -> list[str]:
-    parts = [p.strip() for p in line.split(" | ")]
+    parts = [p.strip() for p in re.split(r"(?<=\s)\|(?=\s)", line)]
     if len(parts) != n:
         raise KnowledgeError(f"{origin}:{lineno}: expected {n} fields separated by ' | ', got {len(parts)}: {line[:80]!r}")
     return parts
@@ -241,7 +241,7 @@ class SymbolIndex:
                     found[sid]["count"] += 1
         ordered = sorted(found.values(), key=lambda d: d["position"])
         negated = {k: v for k, v in negated.items() if k not in found}
-        words = set(re.findall(r"[a-z0-9\-]+", norm))
+        words = set(re.findall(r"[a-z0-9\-]+|[\u0900-\u097F]+", norm))
         words |= {w.rstrip("s") for w in words if len(w) > 3}
         ids = {d["id"] for d in ordered}
         return {"symbols": ordered, "negated": [{"id": k, "matched": v} for k, v in negated.items()],

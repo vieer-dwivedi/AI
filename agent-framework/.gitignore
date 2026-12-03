@@ -1,0 +1,9 @@
+# runtime data written by the framework
+sessions/
+memory/
+metrics/
+state/
+logs/
+__pycache__/
+*.tmp
+*.corrupt

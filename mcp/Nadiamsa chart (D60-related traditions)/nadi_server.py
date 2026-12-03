@@ -139,6 +139,28 @@ def compare_births(state_a: BirthState, state_b: BirthState, methods: Optional[l
 
 
 @tool
+def get_d60_traditions(state: BirthState) -> dict[str, Any]:
+    """Every body under each D60 (Shashtiamsa) tradition: BPHS count from the natal sign, even-signs-reversed (JHora option) and the literal from-Aries reading, with the
+    D60 sign, the graha ruling the Shashtiamsa (lord of the D60 sign), deity, nature and notes where recensions disagree (e.g. Sarpa/Ahibhaga, Ardra, Kalinasa)."""
+    return E.d60_traditions(state)
+
+
+@tool
+def get_karaka_nadiamsa(state: BirthState, scheme: int = 7, methods: Optional[list[str]] = None, fixed_reading: str = "forward_from_saturn") -> dict[str, Any]:
+    """Jaimini chara karakas (scheme 7 or 8: Atmakaraka, Amatyakaraka ... Darakaraka) with each karaka's nadiamsa (uniform and Chandra Kala), D60 deity/nature/lord,
+    D300 ruler and D150 signs. D60 is read through the Atmakaraka in Jaimini practice."""
+    return E.karaka_nadiamsa(state, scheme, methods, fixed_reading)
+
+
+@tool
+def get_special_lagna_nadiamsa(state: BirthState, sunrise: str = "upper_limb", methods: Optional[list[str]] = None,
+                               fixed_reading: str = "forward_from_saturn") -> dict[str, Any]:
+    """Nadiamsa of the Bhava, Hora and Ghati Lagnas (BPHS ch.4, from the Sun at the governing sunrise) and the Chandra Lagna. `sunrise`: upper_limb (default),
+    disc_center or geometric_center. Returns the sunrise, elapsed ghatis and each lagna's nadi, D60 and D150 signs."""
+    return E.special_lagna_nadiamsa(state, sunrise, methods, fixed_reading)
+
+
+@tool
 def get_rectification_slots(state: BirthState, minutes_before: float = 5.0, minutes_after: float = 5.0, division: str = "unequal",
                             methods: Optional[list[str]] = None) -> dict[str, Any]:
     """Birth-time rectification slots: every consecutive Lagna nadiamsa (Chandra Kala 'unequal' by default, or 'equal' 12') in the window around the recorded time, with exact

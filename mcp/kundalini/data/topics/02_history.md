@@ -93,14 +93,14 @@ tags: ramakrishna, vivekananda, sivananda, neo-vedanta
 sources: vivekananda1896, avalon1919
 related: ramakrishna, vivekananda, sivananda
 
-Ramakrishna (1836-1886) spoke of his experiences of kundalini rising through the centres. Vivekananda's Raja Yoga (1896) introduced kundalini to an international audience inside a Vedanta-and-Patanjali frame, although the Yoga Sutras do not use the word kundalini (the claim rests on scholars' general statements; not re-checked word by word here). Sivananda and others later wrote practical manuals in English.
+Ramakrishna (1836-1886) is said in later accounts to have spoken of kundalini rising through the centres (not confirmed in the reference summary used here). Vivekananda's Raja Yoga (1896) introduced kundalini to an international audience inside a Vedanta-and-Patanjali frame, although the Yoga Sutras do not use the word kundalini (the claim rests on scholars' general statements; not re-checked word by word here). Sivananda and others later wrote practical manuals in English.
 
 === modern-global-spread
 title: Twentieth-century global spread
 evidence: historical
 tags: gurus, 1960s, new age, shaktipat, movements
 sources: krishna1970, muktananda1978, deslippe2012, satyananda1984, sannella1987
-related: gopi-krishna, muktananda, yogi-bhajan, satyananda, nirmala-devi
+related: gopi-krishna, muktananda, yogi-bhajan, satyananda, nirmala-devi, modern-kundalini-three-trends
 
 From the 1960s kundalini travelled widely through Gopi Krishna's autobiography, Muktananda's mass shaktipat programmes, Yogi Bhajan's 3HO classes, Satyananda's Bihar School publications, Nirmala Devi's Sahaja Yoga, and Western clinicians and writers. It also entered New Age energy healing, bodywork and breathwork.
 
@@ -123,3 +123,12 @@ sources: avalon1919, leadbeater1927, wallis2022
 related: chakras-overview, theosophy-and-western-esotericism, myths-and-misconceptions
 
 Sanskrit traditions teach differing numbers of centres. The six-plus-one scheme of the Sat-cakra-nirupana became dominant through its 1919 translation. Twentieth-century Western writers then added psychological themes, glands, rainbow colours, crystals and similar correspondences. These additions can be meaningful to users, but they should not be attributed to old texts.
+
+=== modern-kundalini-three-trends
+title: How modern kundalini was built: three trends
+evidence: historical
+tags: physicalisation, psychologisation, gopi krishna, bentov, jung, bundling
+sources: foxen2026
+related: modern-global-spread, gopi-krishna, jung-and-kundalini, bentov-model, spiritual-emergence-vs-emergency
+
+A 2026 Harvard Divinity School article by Anya Foxen describes three twentieth-century trends. Physicalisation: writers such as Vasant Rele and Itzhak Bentov tied kundalini to nerves and other bodily mechanisms, and Gopi Krishna's 1967 book framed his 1938 experience as an evolutionary biological process. Psychologisation: Jung, then Lee Sannella and the Grofs, read it as a psychological process and possible spiritual emergency. Bundling: teachers from Vivekananda and Sivananda to Muktananda and Yogi Bhajan treated it as yoga's goal or built methods around it. Foxen argues the term now covers sources that differ and sometimes conflict, so universal claims need care, and that a label can help a distressed person mainly by giving experience a container.

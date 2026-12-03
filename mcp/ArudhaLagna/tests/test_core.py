@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import arudha_core as C  # noqa: E402
 import arudha_dasha as D  # noqa: E402
 import arudha_yogas as Y  # noqa: E402
+import arudha_ashtaka as AV  # noqa: E402
 
 # expected pada house (from the house) for a lord in house k, with exceptions (derived in Jaimini 1.1.28-32 / BPHS 29)
 EXPECTED = {1: 10, 2: 3, 3: 5, 4: 4, 5: 9, 6: 11, 7: 10, 8: 3, 9: 5, 10: 4, 11: 9, 12: 11}
@@ -306,7 +307,7 @@ class AlYogas(unittest.TestCase):
         self.assertEqual(y["AL-11-influence"]["detail"]["means"].split()[0], "fair")
 
     def test_malefic_income(self):
-        ch = chart("Gemini", Mercury="Aries", Saturn="Sagittarius", Jupiter="Gemini", Venus="Gemini", Moon="Gemini")
+        ch = chart("Gemini", Mercury="Aries", Saturn="Sagittarius", Jupiter="Taurus", Venus="Taurus", Moon="Taurus")
         _, y = self.run_y(ch)
         self.assertEqual(y["AL-11-influence"]["detail"]["means"], "questionable means (malefics)")
 
@@ -318,6 +319,20 @@ class AlYogas(unittest.TestCase):
         self.assertEqual(set(res["pada_influences"]), {"A1", "A2", "A7", "A10", "A11", "A12"})
         for v in res["pada_influences"].values():
             self.assertIn(v["reading"], ("benefic-leaning", "malefic-leaning", "balanced"))
+
+
+class Ashtaka(unittest.TestCase):
+    def test_standard_totals_for_any_chart(self):
+        rnd = random.Random(9)
+        for _ in range(50):
+            signs = {n: rnd.randrange(12) + 1 for n in ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu"]}
+            ch = C.chart_from_signs(rnd.randrange(12) + 1, signs)
+            bav = AV.bhinna(ch)
+            self.assertEqual({t: sum(v) for t, v in bav.items()}, AV.STANDARD_TOTALS)
+            self.assertEqual(sum(AV.sarva(bav)), 337)
+            self.assertEqual(sum(AV.lagna_bhinna(ch)), 49)
+        for t in range(7):
+            self.assertEqual(sum(len(x) for x in AV.TABLE[t]), AV.STANDARD_TOTALS[t])
 
 
 if __name__ == "__main__":

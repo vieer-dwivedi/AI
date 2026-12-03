@@ -61,6 +61,8 @@ class ContextManager:
         self.counter = TokenCounter(cfg.token_counter)
         self.messages: list[Message] = []
         self.summary: str = ""
+        self.blocks: dict[str, str] = {}  # dynamic system-prompt sections (plan, memory, ...)
+        self._warned = False
         self.stats = {"summarized_messages": 0, "dropped_messages": 0, "clamped_messages": 0}
 
     # ---- budgeting -------------------------------------------------
@@ -69,13 +71,18 @@ class ContextManager:
         """Max INPUT tokens: window minus room reserved for the reply."""
         return max(self.cfg.max_context_tokens - self.reserve, 256)
 
+    def set_block(self, name: str, text: str) -> None:
+        """Attach (or clear, if text is empty) a named section of the system prompt."""
+        if text:
+            self.blocks[name] = text
+        else:
+            self.blocks.pop(name, None)
+
     def system_text(self) -> str:
-        if not self.summary:
-            return self.system_prompt
-        return (
-            f"{self.system_prompt}\n\n## Summary of earlier conversation\n"
-            f"{self.summary}"
-        )
+        parts = [self.system_prompt, *[b for b in self.blocks.values() if b]]
+        if self.summary:
+            parts.append(f"## Summary of earlier conversation\n{self.summary}")
+        return "\n\n".join(parts)
 
     def _msg_tokens(self, m: Message) -> int:
         return self.counter.count(m.content) + PER_MESSAGE_OVERHEAD
@@ -107,6 +114,7 @@ class ContextManager:
     def reset(self) -> None:
         self.messages.clear()
         self.summary = ""
+        self.blocks.clear()
 
     # ---- fitting ---------------------------------------------------
     def _summarize_old(self, keep: int | None = None) -> None:
@@ -153,11 +161,16 @@ class ContextManager:
         while self.total_tokens() > self.budget and self._drop_oldest():
             pass
         if self.total_tokens() > self.budget:
-            log.warning(
-                "context still over budget (%d > %d): system prompt/latest message too large",
-                self.total_tokens(),
-                self.budget,
-            )
+            if not self._warned:  # once per episode, not on every call
+                log.warning(
+                    "context still over budget (%d > %d): the system prompt/instructions or the latest "
+                    "message are too large for max_context_tokens; raise it or disable features you don't use",
+                    self.total_tokens(),
+                    self.budget,
+                )
+                self._warned = True
+        else:
+            self._warned = False
 
     def build(self) -> list[dict]:
         """Messages ready to send to the LLM (system first), guaranteed to fit if possible."""

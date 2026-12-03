@@ -32,6 +32,7 @@ def test_vimshopaka_scheme_membership():
 def test_core_vargas():
     assert T.CORE_VARGAS == [1, 2, 3, 4, 7, 9, 10, 12, 16, 20, 24, 27, 30, 40, 45, 60]
     assert T.EXTRA_VARGAS == [5, 6, 8, 11]
+    assert T.EXTENDED_VARGAS == [81, 108, 144, 150]
 
 
 def test_named_states_cover_counts():
@@ -227,8 +228,10 @@ def test_bhava_lord_check_and_topics():
 def test_compare_methods_and_errors():
     ch = all_own_chart()
     cm = E.compare_methods(ch, 3)
-    assert set(cm["methods"]) == {"parashara", "cyclic", "even_reversed", "somanatha"}
-    assert set(E.compare_methods(ch, 30)["methods"]) == {"parashara"}
+    assert set(cm["methods"]) == {"parashara", "cyclic", "even_reversed", "somanatha", "jagannatha"}
+    assert "jagannatha" in cm["method_notes"]
+    assert set(E.compare_methods(ch, 30)["methods"]) == {"parashara", "cyclic", "even_reversed", "somanatha", "from_sign"}
+    assert "krishna_mishra" in E.compare_methods(ch, 9)["methods"]
     with pytest.raises(C.VargaError):
         E.basis_signs(ch, "bogus", 9, "parashara")
     with pytest.raises(C.VargaError):

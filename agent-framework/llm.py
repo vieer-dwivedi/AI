@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import time
 import urllib.error
 import urllib.request
@@ -41,7 +42,10 @@ def _post_json(url: str, headers: dict, payload: dict, cfg: LLMConfig) -> dict:
             with urllib.request.urlopen(req, timeout=cfg.timeout) as r:
                 return json.loads(r.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
-            body = e.read().decode("utf-8", errors="replace")[:500]
+            try:
+                body = e.read().decode("utf-8", errors="replace")[:500]
+            finally:
+                e.close()  # release the socket held by the error response
             err = LLMError(f"HTTP {e.code} from {url}: {body}")
             if e.code in (408, 409, 429) or e.code >= 500:
                 last = err  # retryable
@@ -138,20 +142,43 @@ class AnthropicProvider(LLMProvider):
 
 
 class MockProvider(LLMProvider):
-    """Offline provider for tests/demos. Try: 'what time is it', 'calc 2*(3+4)'."""
+    """Offline provider for demos/tests. Try: 'calc 2*(3+4)', 'plan: a; b; c',
+    'remember I like green tea', 'recall tea', 'think about lunch', 'what time is it'."""
+
+    @staticmethod
+    def _tool(name: str, args: dict) -> LLMResponse:
+        return LLMResponse(json.dumps({"tool": name, "args": args}))
 
     def chat(self, messages):
         system = messages[0]["content"] if messages[0]["role"] == "system" else ""
         last = messages[-1]["content"]
         if system.startswith("You compress conversations"):
             return LLMResponse("MOCK SUMMARY: " + last[:300].replace("\n", " "))
-        if last.startswith("[tool_result:"):
+        m = re.match(r"\[tool_result:([^\]]+)\]", last)
+        if m:
+            if m.group(1).startswith("plan_"):  # work through the plan shown in the system prompt
+                nxt = re.search(r"^\[( |~)\] (\d+)\.", system, re.M)
+                if nxt:
+                    return self._tool("plan_update", {"id": int(nxt.group(2)), "status": "done", "note": "done (mock)"})
+                return LLMResponse("All plan steps are complete.")
             return LLMResponse("The tool returned: " + last.split("\n", 1)[-1][:300])
         low = last.lower().strip()
-        if "time" in low:
-            return LLMResponse(json.dumps({"tool": "current_time", "args": {}}))
+        if low.startswith("plan:"):
+            steps = [x.strip() for x in last.split(":", 1)[1].split(";") if x.strip()]
+            return self._tool("plan_create", {"goal": "Mock goal", "steps": steps})
+        if "using plan_create" in low:
+            goal = last.split("Goal:", 1)[-1].strip() or "Mock goal"
+            return self._tool("plan_create", {"goal": goal, "steps": ["Understand the goal", "Do the work", "Review the result"]})
+        if low.startswith("remember "):
+            return self._tool("remember", {"text": last[9:].strip()})
+        if low.startswith("recall "):
+            return self._tool("recall", {"query": last[7:].strip()})
+        if low.startswith("think "):
+            return LLMResponse(f"<think>weighing the options for: {last[6:60]}</think>Here is my answer about: {last[6:80]}")
         if low.startswith("calc "):
-            return LLMResponse(json.dumps({"tool": "calculator", "args": {"expression": last[5:].strip()}}))
+            return self._tool("calculator", {"expression": last[5:].strip()})
+        if "time" in low:
+            return self._tool("current_time", {})
         return LLMResponse(f"[mock:{self.cfg.model}] You said: {last[:200]}")
 
 

@@ -3,8 +3,8 @@
 Local, deterministic MCP server (FastMCP, stdio and `--http` on port 8023). Built 2026-12-02 in one session; no web APIs at runtime.
 
 ## Status: complete and tested
-* 413 knowledge entries (about 147k characters), 34 read-only tools. See `README.md` for the tool table.
-* `python -m pytest mcp/pastlife/test -q` -> 78 passed; `test/try_client.py` -> all 34 tools called through a real stdio MCP client, 0 failures; `test/try_http.py` -> passes over streamable HTTP.
+* 466 knowledge entries, 35 read-only tools (second pass added 53 entries, 7 eras, 30 anachronism rules and `review_transcript`). See `README.md` for the tool table.
+* `python -m pytest mcp/pastlife/test -q` -> 97 passed; `test/try_client.py` -> all 35 tools called through a real stdio MCP client, 0 failures; `test/try_http.py` -> passes over streamable HTTP.
 * Interpreter used for tests: `/workspaces/AI/claude/.venv/bin/python` (has `mcp` and `pytest`).
 
 ## Research log (what was checked against sources)
@@ -26,3 +26,13 @@ Local, deterministic MCP server (FastMCP, stdio and `--http` on port 8023). Buil
 * Per-region cause-of-death and name-pattern data for the plausibility checker.
 * Optional hook to the Jyotish MCP servers (compute Ketu/Rahu house, then call `astro_past_life_indicators`).
 * Register the server in the root Readme command table (left untouched here because Readme.md has uncommitted edits).
+
+## Second pass (more research and missing topics)
+Researched and added: hypnosis theories and scales; Stanford fMRI findings (Hoeft 2012, Jiang 2017); cryptomnesia lab experiments (Brown & Murphy 1989, Marsh & Bower 1993);
+reconstructive-memory basics; proposed (speculative) rebirth mechanisms; xenoglossy cases (Jensen, Gretchen) with Thomason/Samarin critique; Ayurvedic karma-disease note;
+Theravada recollection method (Visuddhimagga XIII); tulku recognition and the 2 July 2025 Dalai Lama statement; 13 people; 8 cases (Imad Elawar, Swarnlata Mishra, Ravi Shankar,
+Jasbir Lal Jat, Ryan Hammons, Cameron Macaulay, Gretchen, Jensen via xenoglossy entry); techniques (SUDS monitoring, ideomotor, ego-state, safe place, regression to cause);
+a regression taxonomy; AI/apps safety; trauma-flashback theme; 8 FAQs; 7 new eras (Byzantine, Ottoman, Joseon Korea, Khmer, Polynesia, Aboriginal Australia, Native North America).
+New tool: `review_transcript`.
+
+Environment note: the file tool's root is `/workspaces/AI` (not `/workspaces/AI/mcp`) in this session; always use `mcp/pastlife/...` paths.

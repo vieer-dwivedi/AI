@@ -159,6 +159,18 @@ class OracleTests(unittest.TestCase):
             self.assertEqual(D._sequence(seed, d), jconst.narayana_dhasa_normal_progression[seed])
             self.assertEqual(D._sequence(seed, -d), jconst.narayana_dhasa_ketu_exception_progression[seed])
 
+    def test_ashtakavarga_matches(self):
+        import arudha_ashtaka as AV
+        from jhora.horoscope.chart import ashtakavarga as jav
+        for dt, lat, lon, tz in random_births(60, seed=41):
+            _, _, pp = jhora_chart(dt, lat, lon, tz)
+            ch = chart_from_jhora(pp)
+            b, s, _ = jav.get_ashtaka_varga(utils.get_house_planet_list_from_planet_positions(pp))
+            mine = AV.bhinna(ch)
+            for t in range(7):
+                self.assertEqual(list(b[t]), mine[t], t)
+            self.assertEqual(list(s), AV.sarva(mine))
+
     def test_special_lagnas(self):
         checked = 0
         for dt, lat, lon, tz in random_births(80, seed=21):

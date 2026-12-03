@@ -105,7 +105,7 @@ title: Remedies in the Puranas
 category: remedy
 stance: text
 tags: agni purana, bathing, sesame, hari, brahma, shiva, surya, ganapati, purusha sukta, gajendra
-sources: agni, bvp, gajendra_remedy_source
+sources: agni, bvp, study-notes
 related: agni_229, do_dont_after_dream, gajendra_remedy
 
 Agni Purana 229 (15-18): after a bad dream, go on sleeping, bathe, worship a Brahmin, make oblations with sesame, worship Hari (Vishnu), Brahma, Shiva, the Sun and Ganapati; recite hymns to the gods and the Purusha Sukta. Brahmavaivarta Purana: sleep again after a bad dream; do not narrate it; in the good case, narrate only to a learned man. For recitation remedies, see gajendra_remedy.

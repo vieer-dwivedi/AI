@@ -317,3 +317,62 @@ def test_parsing():
     with pytest.raises(C.NadiError):
         S("Foo")
     assert C.dms(4.2857142, 0) == "4°17'09\""
+
+
+# ---------------------------------------------------------------- D60 traditions, karakas, special lagnas
+def test_d60_variants_relationships():
+    rnd = random.Random(21)
+    for _ in range(3000):
+        sg, dg = rnd.randrange(12), rnd.uniform(0, 29.9999)
+        part = C.d60_part(dg)
+        par, rev, ari = (C.d60_variant_sign(sg, dg, v) for v in C.D60_VARIANT_ORDER)
+        assert par == (sg + part - 1) % 12 and ari == (part - 1) % 12
+        assert rev == ((sg + part - 1) % 12 if C.is_odd_sign(sg) else (sg + 60 - part) % 12)
+        # the even-reversed D60 is the D60 case of the D150 'self_even_reversed' rule
+        assert rev == C.chart_sign(sg, dg, "self_even_reversed", parts=60)
+        e1, e2 = C.d60_entry(sg, dg, "parashara"), C.d60_entry(sg, dg, "even_reversed")
+        assert (e1["name"], e1["nature"]) == (e2["name"], e2["nature"])
+        assert e1["d60_lord"] == D.SIGN_LORDS[par] and e2["d60_lord"] == D.SIGN_LORDS[rev]
+    with pytest.raises(C.NadiError):
+        C.d60_variant_sign(0, 1.0, "bogus")
+
+
+def test_d60_even_reversed_follows_the_deity_serial_number():
+    for sg in range(12):
+        for part in (1, 17, 60):
+            dg = (part - 0.5) * 0.5
+            serial = C.d60_entry(sg, dg)["shashtiamsa_number"]
+            assert C.d60_variant_sign(sg, dg, "even_reversed") == (sg + serial - 1) % 12
+
+
+def test_d60_recension_notes():
+    notes = lambda number: C.d60_entry(0, (number - 0.5) * 0.5).get("recension_notes", [])  # odd sign: part == deity number
+    assert any("benefic" in n for n in notes(16)) and any("benefic" in n for n in notes(26)) and any("benefic" in n for n in notes(27))
+    assert any("disputed" in n for n in notes(36)) and any("disputed" in n for n in notes(41))
+    assert any("Rakshogana" in n for n in notes(5)) and notes(1) == [] and notes(28) == []
+
+
+def test_chara_karakas():
+    lons = {"Sun": 10.5, "Moon": 50.2, "Mars": 126.55, "Mercury": 125.98, "Jupiter": 302.12, "Venus": 187.07, "Saturn": 353.85, "Rahu": 207.27}
+    k7 = C.chara_karakas(lons, 7)
+    degs = [x["degrees_used"] for x in k7]
+    assert degs == sorted(degs, reverse=True) and k7[0]["karaka"] == "Atmakaraka" and k7[-1]["karaka"] == "Darakaraka" and len(k7) == 7
+    assert k7[0]["graha"] == "Saturn" and "Rahu" not in [x["graha"] for x in k7]
+    k8 = C.chara_karakas(lons, 8)
+    assert len(k8) == 8 and "Rahu" in [x["graha"] for x in k8]
+    rahu = [x for x in k8 if x["graha"] == "Rahu"][0]
+    assert abs(rahu["degrees_used"] - (30 - 27.27)) < 1e-6 and [x["karaka"] for x in k8][4] == "Pitrikaraka"
+    tie = C.chara_karakas({**lons, "Mars": 120.5, "Sun": 0.5 + 30 * 5}, 7)
+    assert any(x["tied_with"] for x in tie)
+    with pytest.raises(C.NadiError):
+        C.chara_karakas(lons, 6)
+
+
+def test_special_lagnas_match_bphs_worked_example():
+    # Santhanam, BPHS ch.4: Sun at sunrise 4s 12 deg = 132 deg, birth at 12 ghatis 30 vighatis = 300 minutes after sunrise
+    r = C.special_lagna_longitudes(132.0, 300.0)
+    assert r["Bhava Lagna"] == 207.0 and C.split_longitude(r["Bhava Lagna"]) == (6, 27.0)       # Libra 27
+    assert r["Hora Lagna"] == 282.0 and C.split_longitude(r["Hora Lagna"]) == (9, 12.0)         # Capricorn 12
+    assert r["Ghati Lagna"] == 147.0                                                            # 12 signs + 30 vighatis/2 = 15 deg
+    # Ghati Lagna: a sign per ghati, half a degree per vighati
+    assert abs(C.special_lagna_longitudes(0.0, 24.0)["Ghati Lagna"] - 30.0) < 1e-9 and abs(C.special_lagna_longitudes(0.0, 0.4)["Ghati Lagna"] - 0.5) < 1e-9

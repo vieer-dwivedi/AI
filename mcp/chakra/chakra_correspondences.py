@@ -40,11 +40,68 @@ FREQUENCY_TABLES: list[dict] = [
          note="Derives pitches from astronomical periods (Sun, Earth year, Mercury, Venus, Platonic year) by octave transposition; only five of seven values captured."),
 ]
 
+# ---- crystals: lists as given by each source (web pages and one book listing, Dec 2026); None = not captured
+CRYSTAL_SYSTEMS: list[dict] = [
+    dict(id="seven_stones_list", label="'Seven chakra crystals' magazine list (one stone each)",
+         map=dict(muladhara=["hematite"], svadhisthana=["tiger's eye"], manipura=["citrine"], anahata=["rose quartz"], vishuddha=["aquamarine"], ajna=["amethyst"], sahasrara=["clear quartz"])),
+    dict(id="chakra_chimes_page", label="Retail page 'What are chakras?'",
+         map=dict(muladhara=None, svadhisthana=["carnelian", "tiger's eye"], manipura=["citrine", "amber"], anahata=["aventurine", "rose quartz"], vishuddha=["turquoise", "aquamarine"], ajna=["lapis lazuli", "amethyst"], sahasrara=["clear quartz", "diamond"])),
+    dict(id="reiki_encyclopedia", label="Reiki-crystal encyclopedia page",
+         map=dict(muladhara=["red jasper", "garnet", "hematite"], svadhisthana=["carnelian", "orange calcite"], manipura=["citrine", "tiger's eye"], anahata=["rose quartz", "green aventurine", "malachite"], vishuddha=["lapis lazuli", "blue lace agate", "sodalite"], ajna=["amethyst", "lapis lazuli"], sahasrara=["amethyst", "clear quartz", "selenite"])),
+    dict(id="retreat_colour_guide", label="Chakra colour guide (retreat-booking blog)",
+         map=dict(muladhara=["red jasper", "hematite"], svadhisthana=["carnelian", "orange calcite"], manipura=["citrine", "yellow jasper"], anahata=["rose quartz", "green aventurine"], vishuddha=["blue lace agate", "aquamarine"], ajna=["amethyst", "lapis lazuli"], sahasrara=["clear quartz", "selenite"])),
+    dict(id="lembo_alignment", label="Margaret Ann Lembo, Chakra Balancing Crystal Alignment (Findhorn Press 2015), publisher's stone list",
+         map=dict(muladhara=["black tourmaline", "hematite", "amethyst"], svadhisthana=["carnelian"], manipura=["citrine", "malachite"], anahata=["rose quartz", "green aventurine"], vishuddha=["angelite", "aquamarine"], ajna=["lapis lazuli"], sahasrara=["clear quartz"])),
+]
+
+# ---- musical notes (single popular C-D-E-F-... table; the captured excerpt gave C, D, E, F, A and B)
+NOTE_SYSTEMS: list[dict] = [
+    dict(id="western_note_table", label="Popular Western note table (retail/health blog excerpt)",
+         map=dict(muladhara="C", svadhisthana="D", manipura="E", anahata="F", vishuddha=None, ajna="A", sahasrara="B"),
+         note="The excerpt captured six of seven notes; the throat note (G in the usual sequence) was not in it and is left blank, not assumed.")
+]
+
+# ---- essential oils (single source, partial)
+OIL_SYSTEMS: list[dict] = [
+    dict(id="retreat_colour_guide_oils", label="Chakra colour guide (retreat-booking blog)",
+         map=dict(muladhara=["patchouli", "cedarwood"], svadhisthana=["ylang ylang", "sweet orange"], manipura=["lemon", "ginger"], anahata=["rose", "bergamot"], vishuddha=["peppermint", "eucalyptus"], ajna=["lavender", "frankincense"], sahasrara=None),
+         note="Crown entry cut off in the captured excerpt.")
+]
+
+CRYSTAL_NOTE = (
+    "Crystal pairings agree with each other far more than planet pairings do, because most simply follow the modern rainbow colour of each chakra "
+    "(red stones for the root, green or pink for the heart, violet or clear for the crown), a convention that itself dates from the 20th century. "
+    "Agreement among sellers and authors is not evidence that stones affect anything; the Sanskrit sources do not mention crystals for chakras.")
+NOTES_NOTE = ("A C-D-E-F-G-A-B note-per-chakra table is a popular modern scheme (the Indian sapta-svara Sa-Re-Ga... mapping is a separate modern convention). "
+              "No classical source ties pitches to chakras; the traditional sound link is the bīja syllable.")
+OILS_NOTE = "Essential-oil pairings come from a single blog and are shown for completeness; there is no classical or empirical basis for chakra-specific oils."
+
 AGREEMENT_NOTE = (
     "Planet and frequency attributions are modern conventions that disagree with each other; the Sanskrit sources assign chakras elements, bīja syllables, "
     "deities and letters, not planets or Hz values. Muladhara-Saturn is the only pairing that is near-universal across the tables above; "
     "treat everything else as one author's scheme."
 )
+
+
+def agreement(systems: list[dict]) -> dict:
+    """For each chakra, how many systems name each item, and the share of naming systems that agree on the most common item."""
+    out = {}
+    for cid in ORDER:
+        counts: dict[str, int] = {}
+        n_named = 0
+        for sys_ in systems:
+            items = sys_["map"].get(cid)
+            if not items:
+                continue
+            if isinstance(items, str):
+                items = [items]
+            n_named += 1
+            for it in items:
+                counts[it] = counts.get(it, 0) + 1
+        top = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+        out[cid] = dict(systems_naming=n_named, counts=dict(top), most_common=top[0][0] if top else None,
+                        share=round(top[0][1] / n_named, 2) if top else 0.0)
+    return out
 
 
 def planet_agreement() -> dict:

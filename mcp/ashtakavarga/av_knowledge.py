@@ -34,7 +34,7 @@ TOPICS: dict[str, dict[str, str]] = {
             "The foundational text is Brihat Parashara Hora Shastra (BPHS), which devotes a run of chapters to Ashtakavarga: the BAV contribution "
             "tables, Trikona Shodhana, Ekadhipatya Shodhana, Pinda Sadhana, the effects chapter, longevity from Ashtakavarga and the Samudaya "
             "(aggregate) Ashtakavarga. Chapter numbers differ between editions (R. Santhanam's translation: roughly ch. 66-72; Girish Chand Sharma's: "
-            "roughly ch. 68-74). B.V. Raman's 'Ashtakavarga System of Prediction' is the standard modern exposition in English; PVR Narasimha Rao "
+            "roughly ch. 68-73; the Ashtakavarga, Trikona, Ekadhipatya, Pinda, Results and Longevity chapters in that order). Mantreswara's Phaladeepika also has a chapter on Ashtakavarga (chapter 23 in Subrahmanya Sastri's edition). B.V. Raman's 'Ashtakavarga System of Prediction' is the standard modern exposition in English; PVR Narasimha Rao "
             "and Jagannatha Hora popularised computational conventions. Translations of BPHS are known to be inconsistent on a few points (the "
             "Rasimana multiplier of Virgo, the Ekadhipatya rule for one occupied and one empty sign, some longevity figures), which is why this "
             "server exposes the documented variants instead of hiding them. Where the English was ambiguous, the Sanskrit verses were consulted."),
@@ -193,6 +193,46 @@ TOPICS: dict[str, dict[str, str]] = {
             "traditions are not additive; prefer the classical rules and state which source a statement rests on. The outputs of this server are computational "
             "aids for study and consultation, not medical, legal or financial predictions."),
     },
+    "gochara_connection": {
+        "title": "Classical gochara and Ashtakavarga are the same table",
+        "body": (
+            "The classical gochara rule (Phaladeepika and BPHS) lists the houses from the natal Moon in which each planet's transit is favourable: Sun 3,6,10,11; "
+            "Moon 1,3,6,7,10,11; Mars 3,6,11; Mercury 2,4,6,8,10,11; Jupiter 2,5,7,9,11; Venus 1,2,3,4,5,8,9,11,12; Saturn 3,6,11. These are exactly the houses "
+            "that the Moon contributes in each planet's Ashtakavarga (the 'Moon row' of the tables), and the Lagna's row gives the same rule counted from the Lagna. "
+            "Ashtakavarga therefore generalises gochara: instead of one reference point (the Moon), it polls all eight, so a transit that is classically "
+            "unfavourable from the Moon can still carry 5+ bindus (supported by the other seven) and vice versa. get_transit_ashtakavarga shows both views side by side."),
+    },
+    "event_timing": {
+        "title": "Timing events with Ashtakavarga-filtered transits",
+        "body": (
+            "Common modern practice: pick the natal significators of the topic (marriage: 7th, 2nd, 11th, Venus, Jupiter; career: 10th, 6th, 11th, Sun, Saturn; "
+            "children: 5th, Jupiter; ...), then look for Jupiter and Saturn transiting over or aspecting those signs while their own bindus in the transit sign "
+            "are 4-5 or more and the sign's SAV is healthy. Jupiter and Saturn influencing the same significator at the same time is the popular 'double transit'. "
+            "get_event_timing automates this and lists the reasons for every window. It must be combined with the natal promise (get_bhava_report) and the running "
+            "dasha (get_dasha_ashtakavarga): transit without dasha support, or against a weak natal promise, is only an indication."),
+    },
+    "special_points": {
+        "title": "Sarvashtakavarga of arudhas and Karakamsa",
+        "body": (
+            "Jaimini-oriented astrologers read the SAV of the Arudha Lagna (status/image), the Upapada Lagna (arudha of the 12th: marriage), A7, A10, A11 and "
+            "the Karakamsa (Navamsa sign of the Atmakaraka) to judge how strongly those matters are supported. This is not part of BPHS's Ashtakavarga chapters; "
+            "treat it as a modern convention and compare each value with the usual SAV level of the house the point falls in (get_special_points_sav)."),
+    },
+    "compatibility": {
+        "title": "Ashtakavarga and compatibility (status)",
+        "body": (
+            "Some modern books compare partners' bindu counts in the 7th house or overlay the two SAV charts. There is no classical method for this in BPHS, so this "
+            "server deliberately offers no compatibility score; use the Upapada/7th-house tools on each chart and the classical matching systems instead."),
+    },
+    "ashtakavarga_dasha_status": {
+        "title": "Ashtakavarga Dasa - status in this server",
+        "body": (
+            "BPHS lists 'Ashtakavarga Dasa' among the many dasa systems Parashara names (it is no. 29 in Santhanam's list and no. 40 in Harihara Majumdar's), but "
+            "the same chapters state a clear preference for Vimshottari, and no reliably transmitted calculation rule for an Ashtakavarga dasa exists in the accessible "
+            "translations. Software that offers one (period lengths weighted by BAV totals, by SAV per sign, or by Sodhya Pinda) labels these as optional variants, "
+            "not classical rules. This server therefore does not compute an Ashtakavarga dasa. What it does offer is the standard, well-attested combination: "
+            "Vimshottari periods read through the lords' bindus, house SAV and Sodhya Pinda (get_dasha_ashtakavarga)."),
+    },
     "workflow": {
         "title": "Suggested reading workflow",
         "body": (
@@ -254,7 +294,7 @@ RULES: list[dict[str, str]] = [
     {"id": "V5", "category": "sav_houses", "rule": "Progressive ordering 11th > 10th > 1st > 12th indicates wealth and growth.", "source": "B.V. Raman / widely taught", "confidence": "modern-classical"},
     {"id": "V6", "category": "sav_houses", "rule": "For the dusthanas 6, 8, 12 fewer than 25 makes their troubles lighter; more than 25 strengthens the trouble.", "source": "commentary on BPHS Samudaya", "confidence": "commentary"},
     {"id": "V7", "category": "sav_houses", "rule": "Divide the houses into 1-4, 5-8, 9-12: the group with more SAV is the better period of life (youth/middle/later).", "source": "BPHS Samudaya chapter", "confidence": "classical"},
-    {"id": "V8", "category": "sav_houses", "rule": "Compare each house with its usual level (11th ~31, 10th ~30, 6th ~30, 7th ~25, 12th ~25), not only with 28.", "source": "sample statistics, Jagannatha Hora article", "confidence": "empirical"},
+    {"id": "V8", "category": "sav_houses", "rule": "Compare each house with its usual level (11th ~31.3, 10th ~30.3, 6th ~30.3, 2nd ~27.3, 7th ~25.3, 12th ~25.3), not only with 28.", "source": "sample statistics, Jagannatha Hora article", "confidence": "empirical"},
     {"id": "V9", "category": "sav_houses", "rule": "Houses 1,4,5,7,9,10 together exceeding 2,3,6,8,11,12 is read as a prosperous chart.", "source": "popular thumb rule", "confidence": "thumb-rule"},
     {"id": "V10", "category": "sav_houses", "rule": "Compare the four purushartha trines (Dharma 1,5,9; Artha 2,6,10; Kama 3,7,11; Moksha 4,8,12): the highest shows where life's effort pays.", "source": "modern convention", "confidence": "modern"},
     # BAV placement
@@ -267,10 +307,15 @@ RULES: list[dict[str, str]] = [
     {"id": "T1", "category": "transit", "rule": "A planet transiting a sign with many of its own bindus gives favourable effects; through a sign with few it gives unfavourable ones.", "source": "BPHS Ashtakavarga + effects chapters", "confidence": "classical"},
     {"id": "T2", "category": "transit", "rule": "Practical bands for the transiting planet's own bindus: 5-8 good, 4 average, 0-3 weak.", "source": "standard practice (e.g. JHora notes)", "confidence": "modern-classical"},
     {"id": "T3", "category": "transit", "rule": "Read the transit sign's SAV as background: low bindus in a high-SAV sign are cushioned, low in both is hardest.", "source": "standard practice", "confidence": "modern-classical"},
-    {"id": "T4", "category": "transit", "rule": "Saturn has only 39 bindus to spread (4+ in under half the signs): its transits are heavy in most signs; the signs with 5+ are noteworthy.", "source": "arithmetic of the tables", "confidence": "arithmetic"},
+    {"id": "T4", "category": "transit", "rule": "Saturn (and Mars) have only 39 bindus to spread: on average only about 5 of the 12 signs carry 4+ bindus, so their transits are heavy in most signs and the signs with 5+ are noteworthy.", "source": "arithmetic of the tables", "confidence": "arithmetic"},
     {"id": "T5", "category": "transit", "rule": "Saturn's results are read from Saturn's own BAV in the transit sign; harm to a significator occurs when Saturn crosses the nakshatra/sign derived by rekhas x Yoga Pinda (mod 27 / mod 12) or its trines.", "source": "BPHS effects chapter", "confidence": "classical"},
     {"id": "T6", "category": "transit", "rule": "Consult the dasha first: favourable dasha softens a bad transit, unfavourable dasha deepens it.", "source": "BPHS effects chapter / standard practice", "confidence": "classical"},
     {"id": "T7", "category": "transit", "rule": "Sade Sati: judge the three Saturn BAV counts in the 12th, 1st and 2nd signs from the natal Moon; 5+ in a phase's sign makes that phase productive.", "source": "modern application of T1", "confidence": "modern"},
+    {"id": "T8", "category": "transit", "rule": "If the sign Saturn transits has more than 30 SAV bindus its harm is negligible; with fewer than 25 the harm is at its greatest.", "source": "Raman's Ashtakavarga practice (widely quoted)", "confidence": "modern-classical"},
+    {"id": "T9", "category": "transit", "rule": "Classical gochara favourable houses from the Moon equal the Moon's contribution houses in each planet's Ashtakavarga; the BAV count refines that rule with the other seven contributors.", "source": "identity of the tables (verified in this server)", "confidence": "arithmetic"},
+    {"id": "T10", "category": "transit", "rule": "Event timing: Jupiter/Saturn transiting over or aspecting the topic's significator signs with 4-5+ own bindus; Jupiter and Saturn together on the same significator is the 'double transit'.", "source": "modern practice", "confidence": "modern"},
+    {"id": "T11", "category": "transit", "rule": "Career context: the SAV of the 10th sign of 32+ is read as a supportive foundation; marriage context: Venus's and Jupiter's BAV in the transit sign take precedence.", "source": "modern practitioner guides", "confidence": "thumb-rule"},
+    {"id": "A1", "category": "special_points", "rule": "Read the SAV of Arudha Lagna, Upapada (A12), A7, A10, A11 and the Karakamsa as the strength of those matters' public image.", "source": "Jaimini + Ashtakavarga convention", "confidence": "modern"},
     # kakshya
     {"id": "K1", "category": "kakshya", "rule": "Kakshya order within every sign: Saturn, Jupiter, Mars, Sun, Venus, Mercury, Moon, Lagna, each 3°45'.", "source": "classical", "confidence": "classical"},
     {"id": "K2", "category": "kakshya", "rule": "A planet transiting a kakshya whose lord gave it a bindu in that sign yields the sign's good results during that stretch; otherwise results are muted.", "source": "classical kakshya method", "confidence": "classical"},
@@ -360,7 +405,7 @@ def interpret_sav(sav: int, house: Optional[int] = None) -> dict[str, Any]:
         out["house_matters"] = HOUSE_MATTERS[house]
         if house in (6, 8, 12):
             out["dusthana_note"] = "For houses 6/8/12 a LOW score eases their troubles; a high score strengthens the house's own (difficult) matters."
-        typical = {1: 29, 2: 29, 3: 29, 4: 29, 5: 26, 6: 30, 7: 25, 8: 26, 9: 26, 10: 30, 11: 31, 12: 25}[house]
+        typical = {1: 29.3, 2: 27.3, 3: 29.3, 4: 29.3, 5: 26.3, 6: 30.3, 7: 25.3, 8: 26.3, 9: 26.3, 10: 30.3, 11: 31.3, 12: 25.3}[house]
         out["typical_level"] = typical
         out["vs_typical"] = sav - typical
     return out

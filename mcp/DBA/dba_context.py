@@ -1,8 +1,12 @@
 """DBA Phase 5, C.11 / C.12 (first version): natal facts about the dasha lords. Pure functions, no ephemeris.
 
 Facts only: every value is a stated rule applied to positions the caller supplies, never a verdict about a period.
-Tables are the standard Parashari ones (BPHS ch.3 as commonly tabulated). They are coded from knowledge and pinned by
-tests; they have NOT yet been checked against the Sanskrit text (see progress.md V4). School-dependent choices are options
+Tables are the standard Parashari ones. Checked against the Devanagari of BPHS ch.3 on 2026-12-02 and pinned by
+test/test_tables_bphs.py: exaltation signs and degrees (3.49-50), debilitation (7th sign), moolatrikona ranges (3.51-54),
+and the natural friend / enemy table, which agrees with the rule of 3.55 for all seven planets. NOT checked against a
+verse: the combustion orbs (they agree with Surya Siddhanta 9.6-9 as quoted by Rath / Larsen, secondary; the Moon's 12 is
+not in that passage), the aspect counts, the compound-relation table and the temporary-friend houses (2, 3, 4, 10, 11, 12).
+School-dependent choices are options
 and are returned with the result:
   compound_relations : dignity in a friend's/enemy's sign uses the five-fold (compound) relation (default) or the natural one
   combust_orbs       : 'common' table (Moon 12, Mars 17, Mercury 14 / 12 retro, Jupiter 11, Venus 10 / 8 retro, Saturn 15)
@@ -26,7 +30,7 @@ NAK_LORDS = ("Ketu", "Venus", "Sun", "Moon", "Mars", "Rahu", "Jupiter", "Saturn"
 EXALT_SIGN = {"Sun": 0, "Moon": 1, "Mars": 9, "Mercury": 5, "Jupiter": 3, "Venus": 11, "Saturn": 6}
 EXALT_DEG = {"Sun": 10, "Moon": 3, "Mars": 28, "Mercury": 15, "Jupiter": 5, "Venus": 27, "Saturn": 20}
 # (sign index, from degree, to degree) inside the sign; to-degree exclusive of the next sign
-MOOLATRIKONA = {"Sun": (4, 0, 20), "Moon": (1, 4, 30), "Mars": (0, 0, 12), "Mercury": (5, 16, 20),
+MOOLATRIKONA = {"Sun": (4, 0, 20), "Moon": (1, 3, 30), "Mars": (0, 0, 12), "Mercury": (5, 16, 20),
                 "Jupiter": (8, 0, 10), "Venus": (6, 0, 15), "Saturn": (10, 0, 20)}
 NAT_FRIENDS = {"Sun": ("Moon", "Mars", "Jupiter"), "Moon": ("Sun", "Mercury"), "Mars": ("Sun", "Moon", "Jupiter"),
                "Mercury": ("Sun", "Venus"), "Jupiter": ("Sun", "Moon", "Mars"), "Venus": ("Mercury", "Saturn"),

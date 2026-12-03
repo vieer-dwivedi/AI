@@ -1,0 +1,40 @@
+"""Mudras: iconographic hand gestures (Hindu, Buddhist), Sri Vidya mudras, and cross-references to puja and hatha mudras."""
+from .base import make
+
+_E = make("mudra")
+
+
+def U(id, title, summary, form=None, meaning=None, used_by=None, aliases=(), related=(), sources=("padoux-2017",), confidence="established", notes=None):
+    facts = {}
+    if form:
+        facts["Form"] = form
+    if meaning:
+        facts["Meaning"] = meaning
+    if used_by:
+        facts["Used in"] = used_by
+    return _E(id, title, summary, facts, aliases=aliases, tags=("mudra",), related=related, sources=sources, confidence=confidence, notes=notes)
+
+
+ENTRIES = [
+    U("mudra-definition", "Mudra (seal, gesture): overview",
+      "A mudra is a symbolic gesture or seal, typically of the hands, used in dance, iconography, worship and meditation; in Tantra, mudras 'seal' a presence or an energy in the body, and the word also refers to the female partner in some Kaula rites and to the 'parched grain' in the five Ms.",
+      "Hasta (hand) mudras, kaya (body) mudras, mana (mind) mudras, and bandha-mudras (see hatha mudras).", "Seal of a deity's presence; expression of an inner attitude; method to shape prana.",
+      "Worship (puja), iconography, classical dance, yoga, Buddhist ritual (e.g., Vajrayana's 'mudras of the five Buddhas').", aliases=["mudra", "hand gesture", "hasta mudra"], related=["mudra-puja-eight", "mudra-hatha"], sources=("padoux-2017", "snellgrove-1987"), notes="Use of 'mudra' for the female partner appears in some Kaula/Buddhist tantras as ritual vocabulary; do not generalise."),
+    U("mudra-chin-jnana", "Chin and Jnana mudra", "Thumb and index finger touch while the other fingers extend: Chin-mudra (palm up, consciousness) and Jnana-mudra (palm down, knowledge); widely used in meditation.",
+      "Tips of thumb and index finger joined; other three fingers extended; palm facing up (chin) or down (jnana).", "Union of individual (index) and universal (thumb) consciousness.", "Meditation, Dakshinamurti, Buddhist Vitarka.", aliases=["chin mudra", "jnana mudra", "gyan mudra", "chinmudra"], related=["dakshinamurti"], confidence="variant", notes="Descriptions of which orientation is 'chin' vs 'jnana' differ between schools."),
+    U("mudra-abhaya", "Abhaya mudra", "Gesture of fearlessness: right palm raised outward at shoulder height with fingers up.", "Right hand raised, palm outward, fingers together.", "Protection, peace, dispelling fear.", "Buddha, Shiva, Durga, Vishnu images.", aliases=["abhaya", "fearlessness gesture"]),
+    U("mudra-varada", "Varada mudra", "Gesture of boon-giving: palm facing outward and downward, fingers extended.", "Hand held down with palm outward.", "Giving, compassion, granting wishes.", "Buddha, Lakshmi, Durga, Tara.", aliases=["varada", "boon gesture"]),
+    U("mudra-dhyana", "Dhyana (Samadhi) mudra", "Meditation gesture: both hands rest in the lap, right over left, palms up, thumbs touching.", "Hands in lap, right on left; thumbs touch forming a triangle.", "Concentration, meditation, the triad of Buddha-Dharma-Sangha.", "Buddha, Amitabha, Medicine Buddha.", aliases=["dhyana mudra", "samadhi mudra", "meditation mudra"]),
+    U("mudra-bhumisparsha", "Bhumisparsha mudra", "'Touching the earth': right hand reaches down to touch the ground, calling the earth to witness the Buddha's awakening.", "Right hand on right knee, fingers pointing to the ground; left hand in lap.", "Witness of enlightenment, steadfastness.", "Shakyamuni Buddha (Akshobhya in Vajrayana).", aliases=["earth touching", "bhumisparsha"]),
+    U("mudra-dharmachakra", "Dharmachakra mudra", "Gesture of turning the wheel of the Dharma: both hands at the chest, thumbs and index fingers forming circles that touch.", "Two hands at heart; circles formed by thumb and index fingers, three fingers extended.", "Teaching the Dharma.", "Buddha at Sarnath; Vairocana; Maitreya.", aliases=["dharma wheel mudra", "dharmachakra"]),
+    U("mudra-vitarka", "Vitarka mudra", "Gesture of discussion/teaching: thumb and index finger touch, other fingers extended; right hand raised.", "Right hand raised; thumb-index touching.", "Intellectual argument, teaching.", "Buddha and bodhisattva images.", aliases=["vitarka", "teaching mudra"]),
+    U("mudra-anjali", "Anjali mudra (Namaskara)", "Palms pressed together at the chest or forehead: the universal gesture of greeting, respect and prayer.", "Both palms joined, fingers pointing upward.", "Namaste: 'I bow to you'; union of duality.", "Worship, greetings, yoga, Tantric invocations.", aliases=["namaskara mudra", "namaste", "prayer pose"]),
+    U("mudra-vajra", "Vajra and Bodhyagri (Chiken-in) mudra", "Gestures of the vajra (thunderbolt-diamond): the Bodhyagri (Knowledge Fist, Chi-ken-in) of Mahavairocana, with the right fist enclosing the left index finger, symbolises the union of the Two Realms.", "Left index finger enclosed by right fist.", "Union of the Womb and Diamond Realms; vajra-nature.", "Shingon (Vairocana images), Vajrayana.", aliases=["bodhyagri", "chiken-in", "knowledge fist", "vajra mudra"], sources=("abe-1999", "orzech-2011"), confidence="variant"),
+    U("mudra-linga-yoni", "Linga and Yoni mudras", "Linga mudra: clasped hands with one thumb raised (Shiva's lingam); Yoni mudra: hands forming a triangle or oval (the Goddess).", "Linga: interlocked fingers with raised thumb; Yoni: fingertips and thumbs joined forming a triangle.", "Shiva and Shakti; creation.", "Shaiva and Shakta worship; yoga.", aliases=["linga mudra", "yoni mudra"], confidence="variant"),
+    U("mudra-srividya-ten", "The ten Sri Chakra mudras (Srividya)",
+      "In Srividya worship, ten mudras (Sarvasamkshobhini, Sarvavidravini, Sarvakarshini, Sarvavashankari, Sarvonmadini, Sarvamahankusha, Sarvakhechari, Sarvabija, Sarvayoni, Sarvatrikhanda) are shown to the Yoginis of the avaranas; each corresponds to an enclosure of the Sri Chakra.",
+      "Ten distinct finger arrangements taught by the guru.", "Each pairs with a Mudra-shakti (outermost line) and an avarana.", "Navavarana puja.", aliases=["sri chakra mudras", "navavarana mudras", "sarvasamkshobhini"], related=["navavarana-puja", "sri-yantra-avarana-1", "sri-yantra-avarana-9"], sources=("brooks-1990", "bhaskararaya-lsn"), confidence="established"),
+    U("mudra-shambhavi-khechari", "Shambhavi and Khechari (inner mudras)", "Inner mudras of Kashmir and Nath tradition: Shambhavi is the gaze fixed at Ajna with open eyes, mind absorbed; Khechari is the 'sky-walking' mudra (tongue turned up into the nasal passage).", "See mudra-hatha for the Hatha forms.", "Absorption in the Self; movement of consciousness in space (kha).", "Kashmir Shaivism (Shambhavi as a state), Nath/Hatha (techniques).", aliases=["shambhavi mudra", "khechari mudra"], related=["mudra-hatha", "four-upayas"], sources=("mallinson-2007", "singh-vbt"), confidence="variant"),
+    U("mudra-buddhist-five-buddhas", "Mudras of the Five Dhyani Buddhas", "Each of the five transcendent Buddhas has a characteristic mudra: Vairocana (dharmachakra or bodhyagri), Akshobhya (bhumisparsha), Ratnasambhava (varada), Amitabha (dhyana), Amoghasiddhi (abhaya).", "See individual mudra entries.", "Five wisdoms.", "Vajrayana iconography, mandalas.", aliases=["five buddha mudras"], related=["five-dhyani-buddhas", "mudra-dharmachakra", "mudra-bhumisparsha", "mudra-varada", "mudra-dhyana", "mudra-abhaya"], sources=("davidson-2002",), confidence="variant"),
+    U("mudra-kuji-in", "Kuji-in (nine-syllable seals) and Shingon", "A set of nine hand seals and nine syllables ('rin pyo to sha kai jin retsu zai zen') associated with Shugendo, Japanese esoteric lore and martial-arts folklore; they are not a core Shingon canon and are often exaggerated in popular literature.", "Nine hand seals with syllables.", "Folk and Shugendo protective practice.", "Shugendo, popular occult literature.", aliases=["kuji in", "kuji kiri", "nine seals"], related=["shingon"], sources=("orzech-2011",), confidence="variant", notes="Popular claims about Kuji-in (e.g. from ninja lore) have little textual basis."),
+]

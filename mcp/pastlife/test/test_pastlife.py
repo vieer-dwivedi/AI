@@ -386,3 +386,121 @@ def test_astro_indicators():
     assert len(ok["readings"]) == 2
     assert all(c in "123456789" or True for c in "1")
     assert "no empirical validation" in ok["tradition_note"]
+
+
+# ------------------------------------------------------------------ second-pass additions
+@pytest.mark.parametrize("query,expected", [
+    ("Gretchen xenoglossy", "sci_xenoglossy_cases"),
+    ("Ryan Hammons", "case_ryan_hammons"),
+    ("Dalai Lama succession", "trad_tulku_recognition"),
+    ("hypnosis brain imaging fMRI", "sci_hypnosis_neuroscience"),
+    ("Visuddhimagga past lives recollection", "trad_buddhist_recollection_method"),
+    ("unconscious plagiarism experiments", "sci_cryptomnesia_experiments"),
+    ("AI chatbot past life reading", "safety_ai_and_apps"),
+    ("Stanford hypnotic susceptibility scale", "sci_hypnosis_theories"),
+    ("Imad Elawar", "case_imad_elawar"),
+    ("Swarnlata Mishra", "case_swarnlata_mishra"),
+    ("trauma flashbacks", "theme_trauma_flashbacks"),
+    ("proposed mechanism psychophore", "sci_proposed_mechanisms"),
+])
+def test_search_golden_extra(query, expected):
+    ids = [h["id"] for h in KB.search(query, limit=3)]
+    assert expected in ids, (query, ids)
+
+
+def test_extra_content_present_and_sourced():
+    assert len(KB) >= 460
+    for i in ("sci_hypnosis_theories", "sci_hypnosis_neuroscience", "sci_cryptomnesia_experiments", "sci_proposed_mechanisms", "sci_xenoglossy_cases",
+              "trad_tulku_recognition", "trad_buddhist_recollection_method", "case_ryan_hammons", "case_imad_elawar", "safety_ai_and_apps"):
+        e = KB.get(i)
+        assert e and e.sources and e.body, i
+    assert KB.categories()["case"] >= 18 and KB.categories()["person"] >= 38
+
+
+def test_dalai_lama_entry_facts():
+    body = " ".join(KB.get("trad_tulku_recognition").body)
+    for fact in ("2 July 2025", "Gaden Phodrang", "2015", "1793", "2007"):
+        assert fact in body, fact
+
+
+def test_more_eras_and_rules():
+    assert len(pl_eras.ERAS) >= 26 and len(pl_eras.ANACHRONISMS) >= 70
+    for e in ("era_byzantine", "era_ottoman", "era_joseon_korea", "era_aboriginal_australia", "era_native_north_america", "era_polynesia_pacific"):
+        assert KB.get(e)
+    r = L.check_era_plausibility("We ate peanuts and sweet potatoes", year=1200, region="india")
+    assert {"Peanut (groundnut) in the Old World", "Sweet potato in Asia"} <= names(r)
+    assert not L.check_era_plausibility("We ate peanuts", year=1200, region="americas")["anachronisms"]
+    assert "Revolver" in names(L.check_era_plausibility("He drew his revolver", year=1700))
+    assert "Revolver" not in names(L.check_era_plausibility("He drew his revolver", year=1900))
+
+
+# ------------------------------------------------------------------ transcript review
+LEADING_T = """Therapist: You are standing in ancient Egypt. Were you a priest there?
+Client: I'm not sure. I see sand.
+Therapist: Come on, look again. You must see the temple.
+Client: Okay, there is a temple. I'm a priest, I think. I'm eating a potato.
+Therapist: What do you notice around you?
+Client: Nothing more."""
+
+NEUTRAL_T = """Therapist: What do you notice around you?
+Client: A dusty road and some goats. I think the year is 1823.
+Therapist: What are you wearing, if anything?
+Client: A rough wool shirt, no shoes. A man called Rafiq is nearby."""
+
+
+def test_transcript_leading_detected():
+    r = L.review_transcript(LEADING_T, year=-1500, region="africa")
+    assert r["suggestion_risk"] == "high suggestion risk"
+    assert r["leading_items"] and r["pressure_after_uncertainty"]
+    assert any(e["term"] == "priest" for e in r["contamination_echoes"])
+    assert any(a["item"] == "Potato" for a in r["anachronism_check"]["anachronisms"])
+
+
+def test_transcript_neutral_passes():
+    r = L.review_transcript(NEUTRAL_T)
+    assert r["suggestion_risk"] == "low suggestion risk"
+    assert not r["leading_items"] and not r["contamination_echoes"] and not r["pressure_after_uncertainty"]
+    assert "1823" in r["client_originated_specifics"] and "Rafiq" in r["client_originated_specifics"]
+    assert isinstance(r["anachronism_check"], str)
+
+
+def test_transcript_formats_and_errors():
+    assert "error" in L.review_transcript("")
+    assert "error" in L.review_transcript("just some text")
+    assert "error" in L.review_transcript("Client: hello\nClient: more")
+    multi = "Hypnotist: What do you see?\nthen what do you feel?\nSubject: Trees.\nand a river."
+    r = L.review_transcript(multi)
+    assert r["turns"] == {"practitioner": 1, "client": 1}
+    assert r["word_counts"]["client"] == 4
+    bad = L.review_transcript(NEUTRAL_T, era_id="atlantis")
+    assert bad["anachronism_check"]["error"].startswith("unknown era_id")
+
+
+def test_transcript_no_false_echo_for_client_first_terms():
+    t = "Therapist: What can you see?\nClient: A priest by the temple.\nTherapist: What is the priest doing?\nClient: Praying. The priest is old."
+    r = L.review_transcript(t)
+    assert not r["contamination_echoes"]
+
+
+# ------------------------------------------------------------------ verification plan
+def test_verification_plan_extracts_and_warns():
+    r = L.build_verification_plan("I was a miller called Henry in a village near Delhi. My wife Anna died in 1823 after the river flooded the mill.", year=1823)
+    assert r["region_used"] == "india"
+    assert {"Henry", "Anna", "Delhi", "1823"} <= set(r["freeze_list"]["specific_checkable"])
+    assert r["freeze_list"]["death_or_injury_event_mentioned"]
+    assert len(r["base_rate_warnings"]) == 2
+    assert any(w["detail"] == "India-specific" for w in r["where_to_search"])
+    assert len(r["protocol"]) == 7 and r["pitfalls"]
+    assert 0 <= r["checkability_score_0_100"] <= 100
+
+
+def test_verification_plan_vague_story_scores_low_and_errors():
+    r = L.build_verification_plan("I was in a village near a river and there was a house with a well.")
+    assert r["checkability_score_0_100"] == 0
+    assert "error" in L.build_verification_plan("  ")
+
+
+def test_shanti_devi_entry_verified_facts():
+    body = " ".join(KB.get("case_shanti_devi").body)
+    for fact in ("11 December 1926", "27 December 1987", "Nahata", "Lala Chand", "1936"):
+        assert fact in body, fact
