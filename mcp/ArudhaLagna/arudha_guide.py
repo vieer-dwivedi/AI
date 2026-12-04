@@ -49,9 +49,10 @@ GUIDE = {
               "Saturn/Ketu exceptions; length = count to lord minus 1, exalted +1, debilitated -1; second cycle = 12 minus first; antardasa seed = stronger of dasa sign and its 7th) "
               "and K.N. Rao's Chara Dasa, each read against Lagna/AL/UL/A7. Other dashas (Vimshottari, Sthira, Mandooka ...) belong to the separate Dasha MCP; feed their signs/lords to analyze_dasha_vs_arudha.",
     "yogas": "get_arudha_yogas lists classical AL conditions (JS 1.3: 11th from AL and means of income, Moon/Jupiter/Venus in the 2nd and 5th from AL, benefics in the 9th, AL-A7 raja yoga, Kemadruma from lagna/AL, argala on AL/lagna/7th, equal-planet pairs) with holds true/false.",
-    "ashtakavarga": "Standard BPHS Bhinna/Sarva tables; bindus in lagna, each pada and the houses from AL.",
+    "ashtakavarga": "Standard BPHS Bhinna/Sarva tables; bindus in lagna, each pada and the houses from AL. shodhana=true adds trikona and ekadhipatya reductions and the rasi/graha/sodhya pindas.",
     "upapada_conditions": "get_upapada also reports BPHS ch. 30 combinations in the 2nd from UL (Saturn+Rahu, Venus+Ketu, Mercury+Rahu, Jupiter+Rahu, Mercury+Mars), Rahu/Ketu in the 2nd from the lord of the 7th from UL, and Ketu linked to UL or its lord (Rath's observation).",
-    "not_included": "Predictions are not generated: outputs are chart facts and attributed classical conditions. Not covered: Karakamsa yoga catalogue, Jaimini rashi-bala tables, Sthira/Mandooka/Vimshottari dashas, shodhana of ashtakavarga.",
+    "sutras": "Yogas follow Jaimini 1.3 and the Upapada 1.4 and Karakamsa 1.2 rules (Suryanarain Rao translation numbering, Rath school where noted); health, bodily-defect and wife-defect sutras are not mechanised. The 1st/7th exception is Rath's reading; the Rao translation of 1.1.30-31 omits it (use_exceptions=false).",
+    "not_included": "Predictions are not generated: outputs are chart facts and attributed classical conditions. Not covered: Jaimini rashi-bala tables, Sthira/Mandooka/Vimshottari dashas.",
     "tools": {
         "calculate_arudhas_from_signs": "No birth time needed: give lagna and planet signs.",
         "get_chart": "Sidereal positions, nakshatras, dignities, karakas, houses.",

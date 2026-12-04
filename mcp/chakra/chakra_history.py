@@ -13,6 +13,8 @@ TIMELINE = [
          confidence="high", sources=["yoga_sutra", "hatley_2025"]),
     dict(period="7th-9th c. CE", strand="A", event="Early Śaiva tantras (e.g. Vīṇāśikhā, Svacchanda) place wheels or lotuses at the heart and navel; Hatley argues the early tantric body closely follows the early medieval medical body.",
          confidence="medium-high", sources=["hatley_2025"]),
+    dict(period="early 9th c. CE", strand="A", event="The Netratantra (chapter 7, with Kṣemarāja's 11th-c. commentary) is the first text to teach a system of six bodily cakras that the yogi pierces with his own śakti, alongside sixteen ādhāras, three lakṣyas, five vyomas and twelve granthis.",
+         confidence="medium-high", sources=["netra_tantra", "enfolding_subtle"]),
     dict(period="c. 8th c. CE", strand="A", event="Buddhist Yoginī tantras (Hevajra Tantra, Caryāgīti) give the earliest explicit accounts of cakras as inner energy centres - four of them (navel, heart, throat, head), per David Gordon White.",
          confidence="medium-high", sources=["white_1996", "hevajra"]),
     dict(period="c. 10th c.", strand="A", event="Kubjikāmata Tantra (Śākta-Śaiva) numbers and names the ādhāra/cakra sequence in a way close to later six-centre systems (Sanderson).",

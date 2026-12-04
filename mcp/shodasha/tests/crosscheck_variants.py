@@ -11,6 +11,7 @@ def ref(lon, n, method):
 
 # (my varga, my method, PyJHora chart_method)
 CASES = [
+    (2, "parashara", 2), (2, "even_reversed", 1), (2, "cyclic", 4), (2, "somanatha", 6),
     (3, "jagannatha", 4), (3, "cyclic", 2), (3, "somanatha", 3),
     (7, "parashara", 1), (7, "even_backward", 2), (7, "even_backward_end_7th", 3), (7, "cyclic", 4), (7, "even_reversed", 5), (7, "somanatha", 6),
     (10, "parashara", 1), (10, "even_backward", 2), (10, "even_reverse_9th", 3), (10, "cyclic", 4), (10, "even_reversed", 5), (10, "somanatha", 6),

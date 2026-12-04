@@ -20,6 +20,7 @@ import chart as CH
 import varga_core as C
 import varga_engine as E
 import varga_knowledge as K
+import upagrahas as U
 import varga_tables as T
 from chart import ChartState, build_chart, dms
 
@@ -30,7 +31,8 @@ mcp = FastMCP(
         "D9 Navamsa, D10 Dasamsa, D12 Dwadasamsa, D16 Shodasamsa, D20 Vimsamsa, D24 Chaturvimsamsa, D27 Saptavimsamsa, D30 Trimsamsa, D40 Khavedamsa, "
         "D45 Akshavedamsa, D60 Shashtiamsa, plus D5, D6, D8, D11 and the extended D81, D108, D144, D150. Sidereal zodiac (default Lahiri). Pass the same birth `state` to every chart tool "
         "(or manual sidereal longitudes). `varga` accepts 9, 'D9' or 'navamsa'. Start with list_vargas / explain_varga for knowledge, "
-        "get_shodashavarga_table for placements, get_vimshopaka_bala for strength, get_vargottama, and get_shashtiamsa_analysis for D60. "
+        "get_shodashavarga_table for placements, get_vimshopaka_bala for strength, get_vargottama, get_shashtiamsa_analysis for D60, get_pushkara_analysis, "
+        "get_chara_karakas (Karakamsa) and get_upagrahas (Gulika/Mandi in the vargas). "
         "Results are rule-based facts from classical rules, not predictions; birth time must be accurate for D16 and finer."
     ),
 )
@@ -349,3 +351,42 @@ def get_full_varga_report(state: ChartState) -> dict:
             "d60": {"benefic": d60["benefic"], "malefic": d60["malefic"]},
             "hora_favourable": [r["planet"] for r in E.hora_analysis(ch)["planets"] if r["in_favourable_hora"]],
             "caveats": K.LIMITS, "notes": ch.notes}
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# Pushkara, Chara Karakas / Karakamsa, Upagrahas
+# --------------------------------------------------------------------------------------------------------------------
+@tool
+def pushkara_reference() -> dict:
+    """The 24 Pushkara Navamsa arcs (degrees, navamsa sign and lord, vargottama flag) and both Pushkara Bhaga degree tables."""
+    return {"arcs": E.pushkara_arcs(), "pushkara_bhaga_tables": T.PUSHKARA_BHAGA,
+            "note": "Pushkara = 'nourishing'. Planets in these navamsas/degrees are traditionally considered strengthened; Pushkara Bhaga is the arc ending at the listed degree."}
+
+
+@tool
+def get_pushkara_analysis(state: ChartState, bhaga_scheme: str = "element") -> dict:
+    """Which of Lagna and the grahas fall in a Pushkara Navamsa and/or Pushkara Bhaga. bhaga_scheme: 'element' (21/14/24/7, default) or 'jataka_parijata' (per-sign list)."""
+    ch = _chart(state)
+    return {**_meta(ch), **E.pushkara_analysis(ch, bhaga_scheme)}
+
+
+@tool
+def get_chara_karakas(state: ChartState, scheme: str = "eight") -> dict:
+    """Jaimini Chara Karakas (AK, AmK, BK, MK, PiK, PuK, GK, DK) by degree within sign, the Karakamsa (Atmakaraka's Navamsa sign), houses from Karakamsa in D9 and D1, and the Ishta Devata indicator.
+    scheme: eight (Parashari, default) | seven | seven_pk_merged_mk | mixed."""
+    ch = _chart(state)
+    return {**_meta(ch), **E.chara_karakas(ch, scheme)}
+
+
+@tool
+def get_upagrahas(state: ChartState, vargas: Optional[List[Union[int, str]]] = None, gulika_part: str = "begin", mandi_part: str = "middle",
+                  sunrise_convention: str = "hindu", include_solar: bool = True, method: str = "parashara") -> dict:
+    """Gulika and Mandi (Saturn's portion of the day/night; needs birth data) plus the Sun-based upagrahas (Dhuma, Vyatipata, Parivesha, Indrachapa, Upaketu), each placed in the vargas (default the 16).
+    gulika_part / mandi_part: begin | middle | end of Saturn's portion (defaults: Gulika begin, Mandi middle). sunrise_convention: hindu (default) | standard."""
+    ch = _chart(state)
+    out: dict = {**_meta(ch)}
+    if ch.source == "ephemeris":
+        out["gulika_mandi_details"] = U.gulika_mandi(ch, gulika_part, mandi_part, sunrise_convention)
+    out.update(U.upagraha_vargas(ch, parse_vargas(vargas), method, gulika_part=gulika_part, mandi_part=mandi_part,
+                                 sunrise_convention=sunrise_convention, include_solar=include_solar))
+    return out

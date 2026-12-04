@@ -48,7 +48,7 @@ TATTVAS = [{"n": n, "name": nm, "group": g, "role": r, "samkhya": s} for n, nm, 
 _TAT_ENTRIES = []
 for t in TATTVAS:
     slug = "tattva-%02d-%s" % (t["n"], t["name"].lower().split()[0].replace("(", "").replace(")", ""))
-    _TAT_ENTRIES.append(E(slug, f"Tattva {t['n']}: {t['name']}", t["role"],
+    _TAT_ENTRIES.append(E(slug, f"Tattva {t['n']}: {t['name']}", f"Tattva {t['n']} of the 36 ({t['group']}): {t['role']}",
         {"Number": str(t["n"]), "Group": t["group"], "Relation to Samkhya": t["samkhya"]},
         aliases=[t["name"]], tags=["tattva", "kashmir-shaivism", "cosmology"], related=["thirty-six-tattvas"],
         sources=["sanderson-1988", "singh-pratyabhijnahrdayam"],
@@ -115,7 +115,7 @@ ENTRIES = _TAT_ENTRIES + [
        "Related": "Matrika-chakra, Matrika-nyasa, 'Varnamala' of Kali's skull garland (50 skulls).",
        "Letter classes": "Vowels = Shiva/bindu aspects (16 'kalas' of moon), consonants = Shakti/bhutas; ka-varga to pa-varga and ya-ra-la-va-sha-sha-sa-ha."},
       aliases=["Matrka", "varnamala", "garland of letters", "Matrika Shakti"], tags=["matrika", "letters", "alphabet", "nyasa"],
-      related=["matrika-nyasa", "chakra-petals-letters", "ashta-matrikas", "malini", "sanskrit-alphabet-tantric", "shabdabrahman"],
+      related=["matrika-nyasa", "chakra-petals-letters", "matrikas-seven", "malini", "sanskrit-alphabet-tantric", "shabdabrahman"],
       sources=["woodroffe-garland", "padoux-1990", "dyczkowski-1987"]),
 
     E("malini", "Malini (the garlanded alphabet; Trika)",

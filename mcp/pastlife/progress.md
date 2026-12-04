@@ -3,8 +3,8 @@
 Local, deterministic MCP server (FastMCP, stdio and `--http` on port 8023). Built 2026-12-02 in one session; no web APIs at runtime.
 
 ## Status: complete and tested
-* 466 knowledge entries, 35 read-only tools (second pass added 53 entries, 7 eras, 30 anachronism rules and `review_transcript`). See `README.md` for the tool table.
-* `python -m pytest mcp/pastlife/test -q` -> 97 passed; `test/try_client.py` -> all 35 tools called through a real stdio MCP client, 0 failures; `test/try_http.py` -> passes over streamable HTTP.
+* 466 knowledge entries, 36 read-only tools, 3 prompts, 3 resources (second pass added 53 entries, 7 eras, 30 anachronism rules and `review_transcript`). See `README.md` for the tool table.
+* `python -m pytest mcp/pastlife/test -q` -> 100 passed; `test/try_client.py` -> all 36 tools called through a real stdio MCP client, 0 failures; `test/try_http.py` -> passes over streamable HTTP.
 * Interpreter used for tests: `/workspaces/AI/claude/.venv/bin/python` (has `mcp` and `pytest`).
 
 ## Research log (what was checked against sources)
@@ -36,3 +36,10 @@ a regression taxonomy; AI/apps safety; trauma-flashback theme; 8 FAQs; 7 new era
 New tool: `review_transcript`.
 
 Environment note: the file tool's root is `/workspaces/AI` (not `/workspaces/AI/mcp`) in this session; always use `mcp/pastlife/...` paths.
+
+## Third pass (final)
+* Shanti Devi entry rewritten from the Psi Encyclopedia and the 1936 reports (verified dates, the 15-member committee, the Nahata dissent, weaknesses).
+* New tool `build_verification_plan`; MCP prompts and resources added; `test/try_prompts.py` added.
+* Katsugoro (Japan) and Victor Vincent (Tlingit) cases were not added because they could not be verified in this session.
+
+## Status: COMPLETE. Nothing pending.

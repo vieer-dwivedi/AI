@@ -1,0 +1,3 @@
+# files the sample agent writes at runtime
+data/
+__pycache__/

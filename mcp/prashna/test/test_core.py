@@ -70,7 +70,7 @@ def test_gulika_saturn_part_wednesday(ch):
 
 def test_panchanga(ch):
     p = A.panchanga(ch)
-    assert p["tithi"]["paksha"].startswith("Krishna") and p["tithi"]["number"] == 24 - 15 + 15 - 0 or True
+    assert p["tithi"]["paksha"].startswith("Krishna") and 16 <= p["tithi"]["number"] <= 30
     assert p["vara"]["weekday"] == "Wednesday"
 
 

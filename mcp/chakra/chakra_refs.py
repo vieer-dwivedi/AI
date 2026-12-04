@@ -62,6 +62,24 @@ REFERENCES: dict[str, dict] = {
         title="Effectiveness of pranayama for mental disorders: a systematic review and meta-analysis of randomized controlled trials",
         venue="Frontiers in Psychiatry 16:1616996", doi="10.3389/fpsyt.2025.1616996",
         note="7 publications on 6 RCTs; symptom severity SMD about -0.27 (intention-to-treat) and -0.35 (per-protocol) versus passive controls; short-term effects only."),
+    "netra_tantra": dict(
+        kind="primary_text", authors="Anon. (with the Uddyota commentary of Kṣemarāja, early 11th c.)", year=850,
+        title="Netratantra, esp. chapter 7 (sūkṣmadhyāna, subtle meditation)", venue="Sanskrit, Kashmir/Nepal; early 9th c. per the Oxford Centre for Hindu Studies seminar abstract",
+        note="First text to teach six bodily cakras that the yogi pierces by his own śakti; also lists sixteen ādhāras, three lakṣyas, five vyomas and twelve granthis."),
+    "mallik_1954": dict(
+        kind="scholarship", authors="Mallik, K. (ed.)", year=1954, title="Siddha-Siddhānta-Paddhati and Other Works of the Nath Yogis",
+        venue="Poona Oriental Book House (1953 in some citations)",
+        note="Edition and summary: nine cakras (the six plus tālu, nirvāṇa, ākāśa), sixteen ādhāras, three lakṣyas, five vyomas (SSP 2.31)."),
+    "jaideva_singh_1979": dict(
+        kind="scholarship", authors="Singh, J.", year=1979, title="Vijñānabhairava or Divine Consciousness: A Treasury of 112 Types of Yoga",
+        venue="Motilal Banarsidass", note="Glossary and commentary list twelve successively higher centres (kramadvādaśaka)."),
+    "enfolding_subtle": dict(
+        kind="web", authors="Enfolding.org", year=2023, title="Tantric Subtle Bodies - I (summary of Netratantra ch. 7 and Kṣemarāja)", venue="enfolding.org/tantric-subtle-bodies-i/",
+        note="Secondary summary naming the six Netratantra cakras and twelve granthis."),
+    "briggs_1938": dict(
+        kind="scholarship", authors="Briggs, G. W.", year=1938, title="Gorakhnath and the Kanphata Yogis",
+        venue="Y.M.C.A. Publishing House, Calcutta (public-domain scan on archive.org)",
+        note="Describes the Śrī Cakra figure (interlocking triangles forming nine cakras, eight- and sixteen-petalled lotuses, a yellow field and four-gated fence) and the separate sense of 'cakra' as a ritual circle (cakra-pūjā); does not itself list the SSP's nine body cakras."),
     "himalayan_institute_web": dict(
         kind="web", authors="Himalayan Institute", year=2024, title="Chakra misconceptions (web article)",
         venue="himalayaninstitute.org/online/", note="Summarises the Gorakṣa-paddhati element map and systems with 3, 4, 5, 9, 11 or 12 centres (Netra Tantra, Abhinavagupta, Siddha-Siddhānta-Paddhati, Vijñāna Bhairava). Secondary source."),

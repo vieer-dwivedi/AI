@@ -87,7 +87,7 @@ ENTRIES = [
       "A Kaula ritual performed by initiates seated in a circle (cakra) in which offerings consecrated as 'tattvas' are shared; Tantraloka 29 describes the Kula ritual; practices vary from symbolic to literal; historical accounts are often sensationalised.",
       {"Structure": "Consecration of the space, invocation of the deities and Yoginis, sharing of consecrated offerings among the circle, concluding with 'Kula-bhojana'.", "Interpretation": "Scholars describe it as ritual communion; Abhinavagupta treats it as a spiritual rite grounded in non-dual awareness.",
        "Substitution": "Many present-day lineages perform symbolic versions; 'Dakshinachara' households avoid literal forms.", "Source": "Tantraloka ch.29 (Dupuche), Kularnava."},
-      aliases=["kula puja", "kula yaga", "cakra yaga", "ganachakra"], tags=["kaula", "ritual"], related=["kaula", "panchamakara", "dupuche-2003"], sources=["dupuche-2003", "white-2003", "muller-ortega-1989"], confidence="established",
+      aliases=["kula puja", "kula yaga", "cakra yaga", "ganachakra"], tags=["kaula", "ritual"], related=["kaula", "panchamakara"], sources=["dupuche-2003", "white-2003", "muller-ortega-1989"], confidence="established",
       notes="Descriptions are scholarly summaries; this entry does not give operational instructions."),
 
     E("panchamakara", "Pañcamakāra (the five 'M's) and their interpretations",

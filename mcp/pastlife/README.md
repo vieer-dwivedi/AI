@@ -31,7 +31,7 @@ history 36 (dated timeline) | people 39 | traditions 21 | techniques 36 | school
 themes 28 (claim / conventional / evidence-based care) | eras 28 (26 eras, 72 anachronism rules, population table) | astrology 7 |
 glossary 89 | books 53 | organisations 16 | FAQ 35.
 
-## Tools (35)
+## Tools (36), 3 prompts, 3 resources
 | purpose | tools |
 |---|---|
 | orientation | `plr_topic_map`, `kb_stats` |
@@ -39,12 +39,15 @@ glossary 89 | books 53 | organisations 16 | FAQ 35.
 | history, people | `get_timeline`, `get_person` |
 | traditions | `get_tradition`, `compare_traditions` |
 | practice | `get_technique`, `list_techniques`, `compare_approaches`, `get_session_scripts`, `get_question_bank`, `analyze_question`, `review_transcript`, `build_session_plan` |
-| evidence | `get_evidence`, `get_hypotheses`, `get_case`, `list_cases`, `assess_claim` |
+| evidence | `get_evidence`, `get_hypotheses`, `get_case`, `list_cases`, `assess_claim`, `build_verification_plan` |
 | plausibility | `list_eras`, `get_era`, `check_era_plausibility`, `population_history` |
 | safety | `screen_client`, `get_safety_guidance`, `get_crisis_resources` |
 | themes | `get_symptom_theme` |
 | astrology | `astro_past_life_indicators` |
 | reading | `get_reading_list`, `get_organizations` |
+
+### Prompts and resources
+Prompts: `evaluate_regression_story`, `plan_ethical_session`, `explain_past_life_regression` (ready-made workflows that call the tools in order). Resources: `plr://topic-map`, `plr://safety/overview`, `plr://glossary`.
 
 ### Computed tools
 * **`screen_client`**: yes/no answers to contraindication items (suicidal thoughts, psychosis, mania, dissociative disorder, unprocessed trauma, intoxication, minors, wanting to prove accusations = red; pregnancy, seizure, depression, grief, ... = amber). Returns green / amber / red with reasons. `{}` returns `not_screened` plus the item list, and missing or unrecognised answers return `incomplete`: a clean result needs every item answered, so absence of answers is never read as safe.
@@ -52,6 +55,7 @@ glossary 89 | books 53 | organisations 16 | FAQ 35.
 * **`build_session_plan`**: approach `standard | affect_bridge | deep_memory | lbl | group | self_guided`, duration 30-360 min, screening level. Produces phases with timings, steps, scripts (original wording, framed as imagery), question banks, consent statement, documentation template. The default `screening_level` is `unscreened` (the plan opens with a warning to run `screen_client` first); red returns a referral, not a plan.
 * **`analyze_question`**: scores a practitioner's question for leading wording (yes/no openers, naming eras/roles/trauma, tag questions, presuppositions) and suggests neutral alternatives.
 * **`check_era_plausibility`**: scans a regression description for anachronisms using 72 rules with region-specific earliest dates (potato, tomato, chilli, tea, coffee, forks, paper, printing, gunpowder, railways in India 1853, AD/BC dating, ...). Exemptions (e.g. potatoes in the Andes) are respected.
+* **`build_verification_plan`**: turns a regression story into a freeze list of specific vs vague details, base-rate warnings for common names, where to search (people, places, dates, roles, death events, objects, language; India/Europe/Americas archives), a 7-step blind protocol and pitfalls. It searches nothing itself.
 * **`assess_claim`**: transparent 0-100 checklist of evidential quality (recorded before verification, specific verified details, misses counted, independent investigator, prior contact/exposure, leading questions, hypnosis, anachronisms). It rates the quality of evidence, not whether reincarnation is true.
 * **`population_history`**: world population (low/high/mid) for any year from 10,000 BCE to 2022, ratio to today and the standard replies to the "where do the souls come from?" objection.
 * **`astro_past_life_indicators`**: traditional Jyotish / Western readings for placements you supply (Ketu or Rahu house, south-node sign, planets by house). Lore only: it does not compute charts, and the entry states that controlled tests of astrologers found chance-level results (Carlson 1985).
@@ -76,9 +80,10 @@ Where sources disagree (Wambach's decimals, Bridey Murphy biographical details, 
 
 ## Tests
 ```
-python -m pytest mcp/pastlife/test -q          # 97 tests: data integrity, search golden set, screening, planner, analyser, anachronisms, claims, astro
-python mcp/pastlife/test/try_client.py         # real MCP client over stdio: lists tools, calls all 35
+python -m pytest mcp/pastlife/test -q          # 100 tests: data integrity, search golden set, screening, planner, analyser, anachronisms, claims, astro
+python mcp/pastlife/test/try_client.py         # real MCP client over stdio: lists tools, calls all 36
 python mcp/pastlife/test/try_http.py           # starts --http on a spare port and calls tools over streamable HTTP
+python mcp/pastlife/test/try_prompts.py        # lists and fetches the prompts and resources
 ```
 
 ## Limits

@@ -71,8 +71,8 @@ check("chart25: Rahu Capricorn / Ketu Cancer opposite (text)", c25.sign("Ketu") 
 check("chart25: Saturn is in Mercury's house (Gemini) (text)", R.read_planet(c25, "Saturn", o)["sign_lord_factor"]["lord"] == "Mercury")
 check("chart25: Mars and Saturn 'inimical to each other' in the same sign: enemies both ways in the Nadi table", D.attitude("Saturn", "Mars") == "enemy" and D.attitude("Mars", "Saturn") == "enemy" and c25.sign("Mars") == c25.sign("Saturn"))
 check("chart25: Virgo (Saturn's transit at 64-65) is the 7th from Jupiter's natal sign (text: 'aspected by Jupiter in Pisces at birth')", D.pos_from(c25.sign("Jupiter"), 5) == 7)
-order = [x["planet"] for x in R.sequence(c25, "Saturn")["ahead_order"]]
-check("chart25: Saturn meets Ketu (Cancer) first, then the Sun, Venus and Mercury (Leo)", order[0] == "Ketu" and set(order[1:4]) == {"Sun", "Venus", "Mercury"}, order)
+ahead = [x["planet"] for x in R.sequence(c25, "Saturn")["ahead_order"] if x["offset_signs"] > 0]
+check("chart25: Saturn (sharing a sign with Mars) next meets Ketu (Cancer), then the Sun, Venus and Mercury (Leo)", ahead[0] == "Ketu" and set(ahead[1:4]) == {"Sun", "Venus", "Mercury"}, ahead)
 
 # ------------------------------------------------------------------ Chart 27 (Mars and Ketu in Gemini is INFERRED from 'nearing debilitation')
 c27 = mk({"Saturn": "Cancer", "Sun": "Leo", "Venus": "Virgo", "Mercury": "Virgo", "Mars": "Gemini", "Ketu": "Gemini", "Rahu": "Sagittarius", "Jupiter": "Sagittarius"})

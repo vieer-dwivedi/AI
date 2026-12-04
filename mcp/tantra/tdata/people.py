@@ -89,7 +89,7 @@ ENTRIES = [
 
     # ---- Scholars
     P("sanderson-person", "Alexis Sanderson", "b. 1948", "Oxford Indologist (formerly Spalding Professor of Eastern Religions and Ethics) whose studies established the chronology and structure of Shaiva Tantra (Mantramarga) and Kashmir Shaivism.", "Scholar",
-      "Śaivism and the Tantric Traditions (1988); The Śaiva Age (2009); Mantramārga articles.", "Academic Indology", None, related=["sanderson-1988"], sources=["sanderson-1988", "sanderson-2009"], tags=["scholar"]),
+      "Śaivism and the Tantric Traditions (1988); The Śaiva Age (2009); Mantramārga articles.", "Academic Indology", None, related=[], sources=["sanderson-1988", "sanderson-2009"], tags=["scholar"]),
     P("padoux-person", "André Padoux", "b. 1926", "French scholar of Tantric Shaivism and mantra; author of Vāc and Tantric Mantras; translator of the Yoginihridaya.", "Scholar", "Vāc (1990); Tantric Mantras (2011); The Hindu Tantric World (2017); Le Cœur de la Yoginī.", "Academic Indology", None, sources=["padoux-1990", "padoux-2011", "padoux-2017"], tags=["scholar"]),
     P("white-person", "David Gordon White", "contemporary scholar", "American historian of religions whose Alchemical Body and Kiss of the Yogini explored Siddha, Rasa and Kaula traditions.", "Scholar", "The Alchemical Body (1996); Tantra in Practice (2000); Kiss of the Yogini (2003).", "Academic", None, sources=["white-1996", "white-2003"], tags=["scholar"]),
     P("flood-person", "Gavin Flood", "contemporary scholar", "British scholar of Hinduism and phenomenology; author of The Tantric Body (2006) and An Introduction to Hinduism (1996).", "Scholar", "The Tantric Body (2006).", "Academic", None, sources=["flood-2006"], tags=["scholar"]),

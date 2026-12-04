@@ -164,14 +164,14 @@ TEXTS: list[dict] = [
      "note": "Only the opening was seen quoted in a list discussion (Advaita-L, 2010); the rest of the sentence continues with the potter's-wheel image."},
     # ======================= UPANISHADS =======================
     {"id": "chandogya-6-14-2", "work": "chandogya-up", "ref": "6.14.2", "language": "sanskrit",
-     "original": "tasya tāvad eva ciraṃ yāvan na vimokṣye 'tha sampatsye |",
-     "paraphrase": "For him there is delay only so long as I am not freed; then I shall be merged.",
+     "original": "tasya tāvad eva ciraṃ yāvan na vimokṣye 'tha saṃpatsya iti ||",
+     "paraphrase": "For him there is delay only so long as 'I am not freed'; then 'I shall be merged' (the text speaks of the knower like a blindfolded man led home from Gandhāra).",
      "topics": ["prarabdha", "jnani", "videha-mukti"], "school": "vedanta", "verification": "verified_online",
      "note": "Śaṅkara's commentary (in Jha's English translation online) reads the delay as lasting only while the karmic residue that produced the body is not exhausted by experience, and cites the Gītā's fire-of-knowledge verse for the rest of the karmas. The line is also quoted in Advaita-L discussions of ārabdha-bhoga-kṣaya."},
     {"id": "chandogya-5-10-7", "work": "chandogya-up", "ref": "5.10.7", "language": "sanskrit",
      "original": "tad ya iha ramaṇīyacaraṇā … ramaṇīyāṃ yonim āpadyeran … atha ya iha kapūyacaraṇā … kapūyāṃ yonim āpadyeran …",
      "paraphrase": "Those of pleasant conduct here attain a pleasant birth; those of foul conduct attain a foul one.",
-     "topics": ["rebirth", "conduct", "sancita"], "school": "vedanta", "verification": "recalled_standard",
+     "topics": ["rebirth", "conduct", "sancita"], "school": "vedanta", "verification": "verified_online",
      "note": "Abridged. Earliest compact statement that conduct (caraṇa) determines the next birth; later tradition reads the births in terms of social class, which modern readers often contest."},
     {"id": "brihad-4-4-5", "work": "brihadaranyaka-up", "ref": "4.4.5", "language": "sanskrit",
      "original": "yathākārī yathācārī tathā bhavati | sādhukārī sādhur bhavati | pāpakārī pāpo bhavati | puṇyaḥ puṇyena karmaṇā pāpaḥ pāpena |",
@@ -185,7 +185,7 @@ TEXTS: list[dict] = [
     {"id": "brihad-3-2-13", "work": "brihadaranyaka-up", "ref": "3.2.13", "language": "sanskrit",
      "original": "puṇyo vai puṇyena karmaṇā bhavati pāpaḥ pāpeneti |",
      "paraphrase": "One becomes good by good action, bad by bad action.",
-     "topics": ["karma", "history"], "school": "vedanta", "verification": "recalled_standard",
+     "topics": ["karma", "history"], "school": "vedanta", "verification": "verified_online",
      "note": "In this passage Yājñavalkya takes Ārtabhāga aside to discuss karma in private — an index of how new and weighty the doctrine was."},
     {"id": "mundaka-2-2-8", "work": "mundaka-up", "ref": "2.2.8", "language": "sanskrit",
      "original": "bhidyate hṛdayagranthiś chidyante sarvasaṃśayāḥ | kṣīyante cāsya karmāṇi tasmin dṛṣṭe parāvare ||",
@@ -248,4 +248,7 @@ TEXTS: list[dict] = [
      "topics": ["prarabdha", "arrow", "videha-mukti"], "school": "advaita", "verification": "verified_online", "note": ""},
 ]
 
+from karma_extra1 import EXTRA_TEXTS  # noqa: E402
+
+TEXTS.extend(EXTRA_TEXTS)
 TEXT_BY_ID = {t["id"]: t for t in TEXTS}

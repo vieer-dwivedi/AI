@@ -1568,7 +1568,7 @@ _NEW_EVENTS = {
     "success_by_own_effort": (1, [1, 11], []), "lost_property_recovery": (11, [2, 6, 11], [8, 12]), "missing_person_return": (11, [2, 8, 11], []),
     "missing_person_return_alt": (11, [2, 4, 6, 11], []), "arrival_of_person": (7, [3, 7, 9, 11], [4, 8, 10, 12]),
 }
-check("events: 20 new groups encoded, 53 in all", all(k in kt.EVENTS for k in _NEW_EVENTS) and len(kt.EVENTS) == 53)
+check("events: 20 new groups encoded (100 in all with the 47 below)", all(k in kt.EVENTS for k in _NEW_EVENTS) and len(kt.EVENTS) == 100)
 check("events: primary cusp, favourable and denial houses as in the sources", all(
     (kt.EVENTS[k]["primary_cusp"], kt.EVENTS[k]["favourable"], kt.EVENTS[k]["denial"]) == v for k, v in _NEW_EVENTS.items()))
 check("events: every new group's primary cusp is among its favourable houses (KP: primary + supporting) and every note names its source",
@@ -1576,7 +1576,7 @@ check("events: every new group's primary cusp is among its favourable houses (KP
 check("events: conflicting sources both kept (missing person: 2-8-11 and 2-4-6-11)", "conflict" in kt.EVENTS["missing_person_return"]["note"]
       and kt.EVENTS["missing_person_return"]["favourable"] != kt.EVENTS["missing_person_return_alt"]["favourable"])
 _cl = call("list_event_types", {})
-check("events: list_event_types shows the new groups", _cl["count"] == 53 and {"surgery", "arrival_of_person", "lost_property_recovery"} <= {e["event"] for e in _cl["events"]})
+check("events: list_event_types shows the new groups", _cl["count"] == 100 and {"surgery", "arrival_of_person", "lost_property_recovery"} <= {e["event"] for e in _cl["events"]})
 _okj = True
 for _k, (_pc, _fv, _dn) in _NEW_EVENTS.items():
     _j = call("judge_event", {"state": S, "event": _k})
@@ -1586,10 +1586,70 @@ for _k, (_pc, _fv, _dn) in _NEW_EVENTS.items():
              and set(_j["denial_signified_by_csl"]) == (_sig & set(_dn)))
 check("events: judge_event on all 20 new groups reads the right cusp and recomputes the favourable / denial houses signified", _okj)
 _pt = call("get_promise_table", {"state": S})
-check("events: promise table now covers all 53 matters", len(_pt["matters"]) == 53)
+check("events: promise table now covers all 100 matters", len(_pt["matters"]) == 100)
 _jh = call("judge_horary", {"moment": M, "number": 100, "event": "lost_property_recovery"})
 check("events: horary judgement works for a lost-property question (11th CSL, 2-6-11)", _jh["judgment"]["primary_cusp"] == 11 and _jh["judgment"]["favourable_houses"] == [2, 6, 11] and _jh["judgment"]["denial_houses"] == [8, 12])
 _jf = call("find_event_periods", {"state": S, "event": "surgery", "start": "2026-01-01", "end": "2026-12-31", "limit": 3})
 check("events: find_event_periods accepts a new group (surgery)", "periods" in _jf or "results" in _jf or "event" in _jf)
+
+
+# remaining House Grouping rows
+_HG2 = {"financial_status": (2, [2, 6, 11]), "obtaining_jewellery": (2, [2, 11]), "insurance_claims": (2, [2, 8, 11]), "medical_claims": (2, [2, 6, 8, 11]),
+        "opening_bank_account": (2, [2, 6, 11]), "younger_sibling_illness": (3, [2, 3, 8, 10]), "mother_illness": (4, [3, 4, 9, 11]),
+        "father_illness": (9, [2, 4, 8, 9]), "study_engineering": (4, [4, 10]), "study_medicine": (4, [4, 6]), "study_fine_arts": (4, [4, 5]),
+        "caesarean_delivery": (5, [2, 5, 8]), "sports_success": (5, [5, 6, 11]), "partner_secret_activities": (6, [5, 6]), "theft_loss": (7, [2, 7, 12]),
+        "danger_from_opponents": (7, [7, 8, 12]), "unexpected_gain": (8, [2, 8, 11]), "unexpected_loss": (8, [5, 8, 12]), "gift_received": (8, [6, 8, 11]),
+        "inherited_cash": (8, [2, 8, 11]), "lost_property_recovery_8th": (8, [2, 6, 8, 11]), "lost_property_recovery_12th": (12, [2, 6, 11, 12]),
+        "commission_business": (10, [3, 10, 11]), "retirement": (10, [5, 9, 10]), "break_in_service": (10, [5, 9, 10]),
+        "trouble_in_job_or_business": (10, [5, 8, 10]), "suspension_in_service": (10, [5, 6, 10]), "compulsory_retirement": (10, [5, 9, 10]),
+        "voluntary_retirement": (10, [1, 5, 9, 10]), "removal_from_service": (10, [5, 9, 10]), "export_business": (10, [2, 6, 10, 11]),
+        "profession_medical": (10, [2, 6, 10, 11]), "profession_publishing": (10, [2, 3, 10, 11]), "profession_legal": (10, [2, 6, 10, 11]),
+        "profession_politics": (10, [2, 6, 9, 10, 11]), "profession_teaching": (10, [2, 4, 6, 10]), "profession_computer": (10, [2, 3, 6, 10, 11]),
+        "profession_sports_arts": (5, [2, 5, 10, 11]), "winning_in_love": (11, [5, 7, 11]), "loan_repayment": (12, [5, 8, 12]),
+        "investment_gain": (12, [2, 6, 11, 12]), "investment_loss": (12, [5, 8, 12]), "secret_activities_profession": (12, [2, 11, 12]),
+        "danger_from_secret_activities": (12, [7, 8, 12]), "receipt_of_secret_documents": (12, [4, 11, 12]), "absconding": (12, [3, 8, 12]),
+        "success_in_research": (12, [6, 11, 12])}
+check("events: 47 more House Grouping rows encoded with primary and supporting houses as in the table", len(_HG2) == 47 and all(
+    (kt.EVENTS[k]["primary_cusp"], kt.EVENTS[k]["favourable"], kt.EVENTS[k]["denial"]) == (v[0], v[1], []) and kt.EVENTS[k]["note"].startswith("House Grouping table")
+    for k, v in _HG2.items()))
+check("events: death, suicide and rape groups deliberately not encoded", not any(w in k for k in kt.EVENTS for w in ("suicide", "rape", "unnatural_death", "death_by")))
+_okj2 = True
+for _k, (_pc, _fv) in _HG2.items():
+    _j = call("judge_event", {"state": S, "event": _k})
+    _csl = kt.kp_lords(_gn.cusps[_pc - 1])["sub_lord"]
+    _okj2 &= _j["primary_cusp"] == _pc and _j["csl"]["sub_lord"] == _csl and set(_j["favourable_signified_by_csl"]) == (set(ch.signified(_gn, _csl)) & set(_fv))
+check("events: judge_event on all 47 reads the right cusp and recomputes the favourable houses signified", _okj2)
+check("events: the three lost-property readings stay separate variants (11th, 8th, 12th cusp)", {kt.EVENTS[k]["primary_cusp"] for k in ("lost_property_recovery", "lost_property_recovery_8th", "lost_property_recovery_12th")} == {11, 8, 12})
+
+
+# ---------------------------------------------------------------------------------- partnership facts (research round 6)
+import kp_partnership as kpp  # noqa: E402
+
+pf = call("get_partnership_facts", {"state": S})
+_c7 = kt.kp_lords(_gn.cusps[6])
+_csl7 = _c7["sub_lord"]
+_sig7 = set(ch.signified(_gn, _csl7))
+_st7 = _gn.planets[_csl7]["star_lord"]
+_sst7 = set(ch.signified(_gn, _st7))
+check("partnership: 7th cusp lords and CSL equal the chart's", (pf["seventh_cusp"]["sign_lord"], pf["seventh_cusp"]["star_lord"], pf["seventh_cusp"]["sub_lord"],
+                                                              pf["seventh_cusp"]["sub_sub_lord"]) == (_c7["sign_lord"], _c7["star_lord"], _csl7, _c7["sub_sub_lord"]) and pf["csl"]["signifies"] == sorted(_sig7))
+check("partnership: promise block recomputed (2-7-11 hits, 1-6-10-12 against)", pf["promise_2_7_11"]["signified"] == sorted(_sig7 & {2, 7, 11})
+      and pf["promise_2_7_11"]["against_signified"] == sorted(_sig7 & {1, 6, 10, 12}) and pf["promise_2_7_11"]["all_three_for"] == ({2, 7, 11} <= _sig7))
+check("partnership: happy-marriage rule = CSL Venus / Jupiter and 2 and 11", pf["happy_marital_life"]["rule_met"] == (_csl7 in ("Venus", "Jupiter") and {2, 11} <= _sig7)
+      and pf["happy_marital_life"]["csl_is_venus_or_jupiter"] == (_csl7 in ("Venus", "Jupiter")))
+_dual = _gn.planets[_csl7]["sign_index"] in (2, 5, 8, 11)
+_mm = pf["more_than_one_marriage_or_partner"]
+check("partnership: more-than-one rule recomputed (Mercury, dual sign, star of Mercury in dual sign, with 2 and 11)", _mm["csl_in_dual_sign"] == _dual
+      and _mm["csl_is_mercury"] == (_csl7 == "Mercury") and _mm["csl_in_star_of_mercury_and_in_dual_sign"] == (_st7 == "Mercury" and _dual)
+      and _mm["rule_met"] == ((_csl7 == "Mercury" or _dual or (_st7 == "Mercury" and _dual)) and {2, 11} <= _sig7))
+_bp = pf["business_partnership"]
+check("partnership: business-partnership flags recomputed from the CSL and its star lord", _bp["star_lord"] == _st7 and _bp["star_lord_signifies"] == sorted(_sst7)
+      and _bp["partnership_indicated_star_lord_6_and_11"] == ({6, 11} <= _sst7) and _bp["breaks_star_lord_6_and_12"] == ({6, 12} <= _sst7)
+      and _bp["one_sided_benefit_csl_5_8_12"] == ({5, 8, 12} <= _sig7) and _bp["powerful_opponent_csl_7_8_12_5"] == ({7, 8, 12, 5} <= _sig7))
+check("partnership: direction by element of the 7th cusp sign (fire east, earth south, air west, water north)", {kpp.ELEMENT_DIRECTION[i] for i in range(4)} == {"east", "south", "west", "north"}
+      and pf["partner_direction"]["direction"] == kpp.ELEMENT_DIRECTION[_c7["sign_index"] % 4] and "less reliable" in pf["partner_direction"]["note"])
+check("partnership: dual signs are Gemini, Virgo, Sagittarius, Pisces", kpp.DUAL == {2, 5, 8, 11})
+check("partnership: appearance / profession tables declared not included; facts-only note", "not_included" in pf and "no prediction" in pf["note"] and pf["birth"]["ayanamsa"] == "KP_NEW")
+check("partnership: `levels` narrows the CSL signification", set(call("get_partnership_facts", {"state": S, "levels": "AB"})["csl"]["signifies"]) <= set(pf["csl"]["signifies"]))
 
 print(f"\nAll {passed} checks passed")

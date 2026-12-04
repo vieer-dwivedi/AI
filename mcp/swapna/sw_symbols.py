@@ -231,7 +231,7 @@ class SymbolIndex:
                     continue
                 for i in range(a, b):
                     mask[i] = True
-                before = norm[max(0, a - 40):a]
+                before = re.split(r"\b(?:but|however|though|although|yet|instead)\b|[,;.!?]", norm[max(0, a - 40):a])[-1]
                 if _NEGATORS.search(before):
                     negated.setdefault(sid, alias)
                     continue

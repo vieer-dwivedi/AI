@@ -215,9 +215,31 @@ class Invariants(unittest.TestCase):
         self.assertEqual(a["sav_total"], 337)
         self.assertEqual(set(a["at_padas"]), {f"A{i}" for i in range(1, 13)})
         self.assertEqual(sum(h["sav"] for h in a["houses_from_AL"]), 337)
+        sh = E.get_arudha_ashtakavarga(st(), True)["shodhana"]
+        self.assertEqual(set(sh["pindas"]), {"Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"})
+        for v in sh["after_ekadhipatya_sodhita"].values():
+            self.assertLessEqual(v["total"], 56)
+        with self.assertRaises(C.ArudhaError):
+            E.get_arudha_ashtakavarga(st(), True, "nope")
         u = E.get_upapada(st())
         self.assertIn("bphs_ch30_and_rath_conditions", u)
         self.assertIn("7th from UL", u["planets_7th_12th_from_UL"])
+
+    def test_sutra_additions(self):
+        y = E.get_arudha_yogas(st())
+        ids = {x["id"] for x in y["yogas"]}
+        for k in ("12th-from-Lagna-AL-detail", "exalted-in-2nd-from-AL", "AL-kendra-trikona-from-Lagna-Karakamsa", "A7-kendra-trikona-upachaya", "padas-in-6-8-12",
+                  "planet-aspects-Lagna-Hora-Ghati", "planet-aspects-5-or-6-of-six-lagnas", "Venus-Moon-mutual"):
+            self.assertIn(k, ids)
+        u = E.get_upapada(st())
+        self.assertGreater(len(u["jaimini_1_4_conditions"]), 8)
+        k = E.get_chara_karakas(st())
+        self.assertGreater(len(k["karakamsa_readings"]), 5)
+        json.dumps([y, u, k], default=str)
+        # varga != 1 and polar charts must still work
+        E.get_arudha_yogas(st(options={"varga": 9}))
+        polar = BirthState(date_of_birth="2000-06-21", time_of_birth="12:00", latitude=78.2, longitude=15.6, timezone_offset_hours=2)
+        self.assertGreater(len(E.get_arudha_yogas(polar)["yogas"]), 10)
 
     def test_relationships_facts(self):
         r = E.get_arudha_relationships(st())

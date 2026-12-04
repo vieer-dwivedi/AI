@@ -224,7 +224,7 @@ ENTRIES = [
       "A 55-verse description of the six chakras, the Sahasrara and the awakening of Kundalini by Purnananda (1577 CE, Bengal), from his Shri-tattva-chintamani; it is the source of the standard Western chakra model through Woodroffe's The Serpent Power (1919).",
       "Describes the Muladhara and Kundalini, then Svadhisthana, Manipura, Anahata, Vishuddha, Ajna and the Sahasrara, ending with the soul's union with Shiva; each chakra is given its lotus, petals, letters, bija, deity and Shakti.",
       "Woodroffe (Avalon), The Serpent Power (1919), with Kalicarana's commentary and Paduka-panchaka.", "The classic of chakra-yoga; basis of the 'seven chakra' system familiar worldwide.",
-      aliases=["Shat Chakra Nirupana", "Sat-cakra-nirupana"], related=["chakra-system-overview", "woodroffe-serpent", "kundalini"], sources=["woodroffe-serpent", "flood-2006"], tags=["chakra"]),
+      aliases=["Shat Chakra Nirupana", "Sat-cakra-nirupana"], related=["chakra-system-overview", "kundalini"], sources=["woodroffe-serpent", "flood-2006"], tags=["chakra"]),
 
     T("tantrasamuccaya", "Tantrasamuccaya (Nārāyaṇa)", "Kerala Tantric ritual", "c. 1427-1432 CE",
       "A Sanskrit manual of temple ritual composed by Chennas Narayanan Namboodiri, with ritual for Shiva, Vishnu, Ganapati, Shasta, Durga and Bhagavati; it is the basis of Kerala's Tantri tradition.",
@@ -304,7 +304,7 @@ ENTRIES = [
       related=["vajrayana"], sources=["84000", "bdrc"], tags=["buddhist", "canon"]),
 
     T("nyingma-gyubum", "Nyingma Gyübum (Collected Tantras of the Nyingma)", "Vajrayana (Nyingma)", "compiled 8th-17th c.", "The collection of Nyingma tantras (Mahayoga, Anuyoga, Atiyoga/Dzogchen) compiled by Ratna Lingpa (1403-1479) and later; includes the Guhyagarbha Tantra.", None, None, None,
-      related=["dzogchen", "vajrayana", "guhyagarbha"], sources=["snellgrove-1987"], tags=["buddhist", "nyingma"], confidence="variant"),
+      related=["dzogchen", "vajrayana", "guhyagarbha-tantra"], sources=["snellgrove-1987"], tags=["buddhist", "nyingma"], confidence="variant"),
 
     T("guhyagarbha-tantra", "Guhyagarbha Tantra", "Vajrayana (Nyingma Mahayoga)", "c. 8th c. (Indian), Tibetan trans. Vairotsana/Padmasambhava period",
       "The principal Mahayoga tantra of the Nyingma, presenting the mandala of the 42 peaceful and 58 wrathful deities; Longchenpa and Mipham wrote major commentaries.", None, "Dorje, Gyurme. The Guhyagarbha Tantra and its commentary Phyogs bcu mun sel (translation with Longchenpa's commentary).", None,

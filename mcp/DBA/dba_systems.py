@@ -2,7 +2,13 @@
 
 Native timelines only for systems where each birth star gives one lord, so the balance is the unelapsed share of that
 nakshatra (same rule of three as Vimshottari). Sources: progress.md V3b / V3d (BPHS, Sanskrit numbering).
-NOT native: Ashtottari and Shashtihayani (multi-star blocks with an Abhijit slot; birth-balance rule not verified).
+Ashtottari and Shashtihayani are native too since 2026-12-02: each lord owns a BLOCK of consecutive stars (BPHS 46.17-20 and
+46.40-42, Devanagari read), the balance is the unelapsed share of the BLOCK, and the sub-periods are proportional.
+Ashtottari: from Ardra, blocks of 4,3,4,3,... stars in the lord order Sun, Moon, Mars, Mercury, Saturn, Jupiter, Rahu, Venus
+(years 6,15,8,17,10,19,12,21). That is 28 stars (Abhijit counted); with the usual 27 stars (Abhijit absorbed into
+Uttarashadha / Shravana) Saturn's block has 3 stars: 20-22 in 1-based numbering, which is what PyJHora uses and what is coded.
+The 28-star variant (Abhijit as its own slot) is NOT built. Shashtihayani: from Ashwini, blocks 3,4,3,3,4,3,3,4 = 27 stars
+in the lord order Jupiter, Sun, Mars, Moon, Mercury, Venus, Saturn, Rahu (years 10,10,10,6,6,6,6,6).
 Sub-periods are proportional (parent x child years / total). Which lord opens the sub-periods is NOT verified in the
 notes, so it is the option `sub_start` ('own' = parent's lord, default; 'next' = the lord after it).
 """
@@ -26,6 +32,13 @@ def _system(pairs, anchor, direction, verses, note=None):
             "source": "BPHS ch.46 (Sanskrit numbering) " + verses, "note": note}
 
 
+def _blocks_system(pairs, blocks, verses, note=None):
+    """Systems in which each lord owns a block of consecutive stars: blocks = [(lord, first star 0..26, number of stars)]."""
+    lords, years = _table(pairs)
+    return {"lords": lords, "years": years, "total": sum(years.values()), "anchor": None, "direction": None,
+            "blocks": tuple(blocks), "source": "BPHS ch.46 (Sanskrit numbering) " + verses, "note": note}
+
+
 # direction: 'from' = count from the anchor star to the birth star; 'to' = from the birth star forward to the anchor
 SYSTEMS = {
     "yogini": _system([("Moon", 1), ("Sun", 2), ("Jupiter", 3), ("Mars", 4), ("Mercury", 5), ("Saturn", 6),
@@ -46,8 +59,25 @@ SYSTEMS = {
     "shat_trimsha_sama": _system([("Moon", 1), ("Sun", 2), ("Jupiter", 3), ("Mars", 4), ("Mercury", 5), ("Saturn", 6),
                                   ("Venus", 7), ("Rahu", 8)], SHRAVANA, "from", "v.42-43"),
 }
-NOT_NATIVE = {"ashtottari": "multi-star lord blocks with Abhijit; birth-balance rule not verified",
-              "shashtihayani": "multi-star lord blocks; Abhijit slot position and birth-balance rule not verified"}
+ARDRA, ASHWINI_ = 5, 0
+
+
+def _consecutive(first, sizes, lords):
+    out, st = [], first
+    for lord, n in zip(lords, sizes):
+        out.append((lord, st % 27, n))
+        st += n
+    return out
+
+
+_ASHT_LORDS = ("Sun", "Moon", "Mars", "Mercury", "Saturn", "Jupiter", "Rahu", "Venus")
+SYSTEMS["ashtottari"] = _blocks_system(
+    list(zip(_ASHT_LORDS, (6, 15, 8, 17, 10, 19, 12, 21))), _consecutive(ARDRA, (4, 3, 4, 3, 3, 3, 4, 3), _ASHT_LORDS),
+    "v.17-20", "27-star form: Saturn's block of 4 loses Abhijit (see module docstring); Rahu's block is Uttarabhadra, Revati, Ashwini, Bharani")
+_SHASH_LORDS = ("Jupiter", "Sun", "Mars", "Moon", "Mercury", "Venus", "Saturn", "Rahu")
+SYSTEMS["shashtihayani"] = _blocks_system(
+    list(zip(_SHASH_LORDS, (10, 10, 10, 6, 6, 6, 6, 6))), _consecutive(ASHWINI_, (3, 4, 3, 3, 4, 3, 3, 4), _SHASH_LORDS), "v.40-42")
+NOT_NATIVE = {}
 SUB_STARTS = ("own", "next")
 
 
@@ -68,6 +98,13 @@ def start_lord(system, moon_deg):
     if s is None:
         return nak, nak % 9, frac
     n = len(s["lords"])
+    if s.get("blocks"):
+        star = Fraction(360, 27)
+        for i, (_, first, size) in enumerate(s["blocks"]):
+            if (nak - first) % 27 < size:
+                elapsed = (Fraction(moon_deg) - first * star) % 360
+                return nak, i, elapsed / (size * star)
+        raise AssertionError("blocks must cover all 27 stars")
     if system == "yogini":
         idx = (nak + 1 + 3 - 1) % n      # remainder of (1-based star + 3) / 8; remainder 1 = first, 0 = last
     else:

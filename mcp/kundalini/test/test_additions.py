@@ -91,3 +91,19 @@ def test_vivekananda_and_ramakrishna(kb):
     r = kb.topics["ramakrishna"].body
     assert "18 February 1836" in r and "should be checked" in r
     assert kb.sources["vivekananda1896"]["check"] == "web"
+
+
+def test_last_thin_topics_enriched(kb):
+    assert "over 3,000 verses" in kb.topics["tirumantiram"].body
+    assert "22 chapters" in kb.topics["netra-tantra"].body and "700-850" in kb.topics["netra-tantra"].body
+    y = kb.topics["yogayajnavalkya"].body
+    assert "504 verses" in y and "David Gordon White" in y
+    assert "eighteen" in kb.topics["tamil-siddha"].body
+
+
+def test_final_enrichments(kb):
+    assert "15 December 1865" in kb.topics["john-woodroffe"].body
+    m = kb.topics["muktananda"].body
+    assert "allegations, not adjudicated findings" in m and "1983" in m and "1994" in m
+    assert "Subhash Shetty" in kb.topics["siddha-yoga"].body
+    assert "Bhaskararaya" in kb.topics["shri-vidya"].body

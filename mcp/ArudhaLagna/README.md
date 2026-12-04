@@ -1,7 +1,7 @@
 # Arudha Lagna MCP (Jaimini padas)
 
 An MCP server for Arudha Lagna and the whole Jaimini pada system. 21 tools, sidereal, built on pyswisseph; the logic is
-pure Python (`arudha_core.py`) and is covered by 66 tests, including cross-checks against PyJHora as an independent oracle.
+pure Python (`arudha_core.py`) and is covered by 70 tests, including cross-checks against PyJHora as an independent oracle.
 
 ## Run
 
@@ -83,6 +83,10 @@ Dashas: Narayana and K.N. Rao Chara are built in; with Mars/Saturn forced as Sco
 
 Also: `get_upapada` reports the BPHS ch. 30 combinations in the 2nd from UL and Rath's Ketu-on-UL observation. Ashtakavarga uses the standard BPHS tables (SAV 337; identical to PyJHora in all tested charts).
 
-Not included: Karakamsa yoga catalogue, Jaimini rashi-bala tables, Sthira/Mandooka/Vimshottari dashas, ashtakavarga shodhana.
+Sutra coverage: `get_arudha_yogas` now follows Jaimini 1.3 (Suryanarain Rao translation: 12th from Lagna/AL by planet, 2nd/6th from AL, AL and A7 position, padas in 6/8/12, rashi drishti to Hora/Ghati/Chandra/Navamsa/Drekkana lagnas, Venus-Moon and Venus-Mars-Ketu links, Rahu in the 5th from AL); `get_upapada` adds the Jaimini 1.4 conditions; `get_chara_karakas` adds curated Karakamsa readings (1.2: livelihood, ishta devata, learning, homes, character, courage, liberation). Health, bodily-defect and wife-defect sutras are left to the source text.
+
+On the 1st/7th exception: the Suryanarain Rao translation of Jaimini 1.1.30-31 reads lord in the 4th = 7th, lord in the 7th = the lagna itself (no exception), while Rath's reading applies the exceptions. Both are supported: `use_exceptions` true (default, Rath) or false (Rao translation).
+
+Not included: Jaimini rashi-bala tables, Sthira/Mandooka/Vimshottari dashas.
 
 Files are written under `/workspaces/AI/mcp/ArudhaLagna/` (module list: `arudha_core`, `arudha_astro`, `arudha_state`, `arudha_engine`, `arudha_dasha`, `arudha_yogas`, `arudha_ashtaka`, `arudha_guide`, `arudha_server`, `main`).

@@ -19,6 +19,7 @@ from config import DEFAULT_CONFIG, ConfigError, load_config
 from evals import format_report, load_cases, run_cases
 from llm import LLMError
 from metrics import format_metrics, to_prometheus
+from monitor import Monitor
 
 HELP = """Commands:
   /plan [goal]     show the plan; with a goal, ask the agent to plan it and carry it out
@@ -27,6 +28,7 @@ HELP = """Commands:
   /memory          list long-term memories      /remember <text>   save one
   /forget <id>     delete a memory
   /metrics [json|prom]   show metrics           /export [path]     write metrics file
+  /monitor         dashboard URL + health (needs --monitor)
   /stats           context-window usage         /reset             clear chat + plan (memory kept)
   /help  /quit"""
 
@@ -91,7 +93,7 @@ def _approve(name: str, args: dict) -> bool:
     return ans.strip().lower() in ("y", "yes")
 
 
-def _handle_command(agent: Agent, cfg, line: str) -> bool:
+def _handle_command(agent: Agent, cfg, line: str, monitor=None) -> bool:
     """Returns True if the line was a command."""
     cmd, _, rest = line.partition(" ")
     rest = rest.strip()
@@ -147,6 +149,14 @@ def _handle_command(agent: Agent, cfg, line: str) -> bool:
             print(to_prometheus(snap), end="")
         else:
             print(format_metrics(snap))
+    elif cmd == "/monitor":
+        if monitor is None:
+            print("monitoring is off - start with --monitor or set [monitor] enabled = true")
+        else:
+            h = monitor.health()
+            print(f"dashboard: {monitor.url}\nstatus: {h['status']} | healthy: {h['healthy']} | alerts: {h['alerts_total']}")
+            for reason in h["reasons"]:
+                print(f"  ! {reason}")
     elif cmd == "/export":
         try:
             print(f"metrics written to {agent.export_metrics(rest or None)}")
@@ -164,6 +174,8 @@ def main(argv=None) -> int:
     ap.add_argument("--session", help="session name; saved & resumed from [memory] session_dir")
     ap.add_argument("--once", metavar="MESSAGE", help="send one message, print reply, exit")
     ap.add_argument("--quiet", action="store_true", help="hide progress/thinking/tool output")
+    ap.add_argument("--monitor", action="store_true", help="start the live monitor (dashboard, /health, /metrics, alerts)")
+    ap.add_argument("--monitor-port", type=int, metavar="PORT", help="monitor port (default from [monitor] port; 0 = any free port)")
     ap.add_argument("--eval", metavar="CASES.json", help="run eval cases against the agent, print a report, exit 0 if all pass")
     ap.add_argument("--eval-report", metavar="PATH", help="also write the eval report as JSON")
     ap.add_argument("--metrics-out", metavar="PATH", help="write metrics here after each run")
@@ -202,6 +214,19 @@ def main(argv=None) -> int:
     if not args.quiet:
         agent.on(ConsoleReporter(agent))
 
+    monitor = None
+    if cfg.monitor.enabled or args.monitor:
+        if args.monitor_port is not None:
+            cfg.monitor.port = args.monitor_port
+        try:
+            monitor = Monitor(agent, cfg.monitor)
+            print(f"[monitor] dashboard: {monitor.start()}", file=sys.stderr)
+        except (OSError, ConfigError, ValueError) as e:
+            print(f"[monitor] could not start: {e}", file=sys.stderr)
+            if monitor is not None:
+                monitor.close()
+                monitor = None
+
     try:
         if args.once:
             print(agent.run(args.once))
@@ -218,7 +243,7 @@ def main(argv=None) -> int:
             if line in ("/quit", "/exit"):
                 return 0
             try:
-                if line.startswith("/") and _handle_command(agent, cfg, line):
+                if line.startswith("/") and _handle_command(agent, cfg, line, monitor):
                     continue
                 if line.startswith("/") and line.split()[0] not in ("/plan",):
                     print("unknown command - /help")
@@ -229,6 +254,9 @@ def main(argv=None) -> int:
     except LLMError as e:
         print(f"LLM error: {e}", file=sys.stderr)
         return 1
+    finally:
+        if monitor is not None:
+            monitor.close()
 
 
 if __name__ == "__main__":

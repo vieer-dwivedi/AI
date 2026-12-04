@@ -17,12 +17,13 @@ Config and prompt live in your existing `/agents` folder; the code is flat in `/
   memory.py         long-term memory (remember / recall / forget)
   context.py        context-window manager (budget, clamp, summarize, truncate, pin)
   metrics.py        counters + JSON / JSONL / Prometheus export
+  monitor.py        live monitoring: health, alerts, HTTP dashboard, /metrics endpoint
   safety.py         secret redaction, tool timeout, loop guard
   llm.py            providers: openai_compatible, anthropic, mock (+ retries/backoff)
   tools.py          tool registry + built-ins (current_time, calculator, read_file, list_files)
   config.py session.py  config loader, saved conversations
   evals.py evals/   eval harness + sample cases  (python agent-framework/run.py --eval agent-framework/evals/sample_evals.json)
-  tests/            69 tests, all in temp folders  (python -m unittest discover -s agent-framework/tests)
+  tests/            103 tests, all in temp folders  (python -m unittest discover -s agent-framework/tests)
 ```
 
 ## Quick start (from /workspaces/AI)
@@ -31,6 +32,7 @@ python agent-framework/run.py                                  # interactive (of
 python agent-framework/run.py --once "plan: research; draft; review"
 python agent-framework/run.py --session work                   # resume this conversation next time
 python agent-framework/run.py --once "hi" --metrics-out m.prom --metrics-format prometheus
+python agent-framework/run.py --monitor                        # live dashboard at http://127.0.0.1:8765/
 ```
 Progress, thinking and tool activity print to **stderr**; the final answer prints to **stdout**
 (`--quiet` hides the former). Chat commands:
@@ -42,6 +44,7 @@ Progress, thinking and tool activity print to **stderr**; the final answer print
 | `/think [on\|off]` | show/hide the agent's thinking |
 | `/memory`, `/remember <text>`, `/forget <id>` | manage long-term memory |
 | `/metrics [json\|prom]`, `/export [path]` | show / write metrics |
+| `/monitor` | dashboard URL + health (when started with `--monitor`) |
 | `/stats`, `/reset`, `/help`, `/quit` | context usage, clear chat+plan (memory kept) |
 
 ## Use a real LLM (edit `/agents/configfile.config`)
@@ -92,6 +95,44 @@ window, switch features off in the config.
 input/output tokens (estimated when a provider reports none), latency avg/p50/p95/max, per-tool calls/errors/avg ms,
 runs, steps, failures, cost (set `price_*_per_1k`), context usage, plan progress, memory size.
 Formats: `json`, `jsonl` (append per run), `prometheus` (text exposition).
+
+## Monitoring
+Live visibility into a running agent. Off by default; start it with `--monitor` (or `[monitor] enabled = true`):
+```bash
+python agent-framework/run.py --monitor            # prints  [monitor] dashboard: http://127.0.0.1:8765/
+```
+| endpoint | what |
+|---|---|
+| `/` | live dashboard: health, current step/phase, plan checklist + progress bar, metrics tiles, alerts, recent runs, event log (refreshes every 2 s, works offline) |
+| `/health` | `200` healthy / `503` unhealthy + reasons, for liveness/readiness probes |
+| `/status` | everything in one JSON document (agent, health, current run, plan, metrics, alerts) |
+| `/metrics` | Prometheus text: all agent metrics plus `agentfw_up`, `agentfw_healthy`, `agentfw_run_in_progress`, `agentfw_seconds_since_activity`, `agentfw_consecutive_run_failures`, `agentfw_alerts_total` |
+| `/events?n=50`, `/runs`, `/alerts` | recent events, finished runs (steps, tokens, tools, error), alerts |
+
+**Health** is `idle`, `running` or `stuck` (a run with no activity for `stall_seconds`, e.g. a hung model call).
+It turns unhealthy when stuck or after `alert_consecutive_failures` failed runs in a row.
+
+**Alerts** (each throttled by `alert_cooldown_seconds`): `stall`, `long_run`, `consecutive_failures`, `error_rate`,
+`cost`, `context` (window nearly full), plus the agent's own `loop`/`limit` guards. They go to the log, the event
+stream (so also the trace file), and optionally `[monitor] alert_file` (JSONL) and `alert_webhook` (JSON POST; a
+failing webhook never affects the agent).
+
+**Security**: read-only (GET only); binds to loopback by default and refuses any other host unless `token_env` names
+an env var holding a bearer token (`Authorization: Bearer ...` or `?token=...`; a token in the URL can end up in
+browser history, so prefer the header for scripts). The dashboard inserts data as text (no markup injection), sends a
+strict CSP and loads nothing external. Events, runs and alerts are secret-redacted and clipped. There is no TLS: for
+remote access put it behind a reverse proxy.
+
+```python
+from monitor import Monitor
+mon = Monitor(agent, cfg.monitor)      # attaches to the agent's event stream
+print(mon.start())                     # watcher thread + HTTP server; mon.start(serve=False) for alerts only
+mon.health(); mon.status(); mon.alerts(); mon.runs()
+mon.close()
+```
+Prometheus: `scrape_configs: [{job_name: agentfw, static_configs: [{targets: ["127.0.0.1:8765"]}]}]`.
+One monitor watches one agent object. Stall detection is event-based, so keep `stall_seconds` above
+`[safety] tool_timeout` and your slowest model call.
 
 ## Safety
 `[safety]`: `require_approval` (tools that need your y/n; denied when no approver is set), `tool_timeout`,

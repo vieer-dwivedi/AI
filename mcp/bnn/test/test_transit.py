@@ -172,5 +172,62 @@ check("sensitivity: Sun at 0.4 deg Taurus is flagged fragile (sign edge)", "Sun"
 raises("sensitivity needs birth data", lambda: G.sign_sensitivity(C.build_manual({"Sun": "Aries"})), "birth data")
 check("ephemeris name recorded", ch.meta["ephemeris"] in ("moshier", "swieph", "jpl"))
 
+# ---------------- round 4: retrograde episodes, exchange triggers, macro/micro progression
+def eps(planet, a, b):
+    return T.retro_episodes(ctx, planet, jd(*a), jd(*b))
+def ep_dates(e): return T.jd_date(e["start"]), T.jd_date(e["end"])
+def close(date_s, y, m, d, tol=2): return abs(A.jd_ut(datetime.strptime(date_s, "%Y-%m-%d")) - jd(y, m, d)) <= tol
+je = eps("Jupiter", (2024, 1, 1), (2027, 12, 31))
+check("Jupiter retro 9 Oct 2024 - 4 Feb 2025 (published station dates)", close(ep_dates(je[0])[0], 2024, 10, 9) and close(ep_dates(je[0])[1], 2025, 2, 4), [ep_dates(e) for e in je])
+check("Jupiter retro 11 Nov 2025 - 11 Mar 2026", close(ep_dates(je[1])[0], 2025, 11, 11) and close(ep_dates(je[1])[1], 2026, 3, 11), [ep_dates(e) for e in je])
+check("Jupiter episodes last 110-130 days and go backward by 8-13 degrees", all(110 < e["end"] - e["start"] < 130 and 8 < e["arc_deg"] < 13.5 for e in je), [(round(e["end"] - e["start"]), round(e["arc_deg"], 1)) for e in je])
+check("Jupiter 2024-25 episode stays in Taurus; 2025-26 crosses back from Cancer into Gemini", je[0]["kind"] == "within one sign" and je[1]["kind"] == "crosses back into the previous sign" and D.SIGNS[je[1]["start_sign"]] == "Cancer" and D.SIGNS[je[1]["end_sign"]] == "Gemini")
+me = eps("Mars", (2024, 6, 1), (2025, 12, 31))
+check("Mars retro about 6 Dec 2024 - 23 Feb 2025", len(me) == 1 and close(ep_dates(me[0])[0], 2024, 12, 6) and close(ep_dates(me[0])[1], 2025, 2, 24), [ep_dates(e) for e in me])
+ve = eps("Venus", (2025, 1, 1), (2025, 12, 31))
+check("Venus retro about 2 Mar - 13 Apr 2025", len(ve) == 1 and close(ep_dates(ve[0])[0], 2025, 3, 2) and close(ep_dates(ve[0])[1], 2025, 4, 13), [ep_dates(e) for e in ve])
+mer = eps("Mercury", (2025, 1, 1), (2025, 12, 31))
+check("Mercury has three retro episodes in 2025 starting about 15 Mar, 18 Jul, 9 Nov", len(mer) == 3 and close(ep_dates(mer[0])[0], 2025, 3, 15) and close(ep_dates(mer[1])[0], 2025, 7, 18) and close(ep_dates(mer[2])[0], 2025, 11, 9), [ep_dates(e) for e in mer])
+check("Mercury episodes last 18-26 days", all(17 < e["end"] - e["start"] < 27 for e in mer))
+se = eps("Saturn", (2020, 1, 1), (2027, 12, 31))
+check("Saturn episodes last 125-150 days, about one a year", 7 <= len(se) <= 9 and all(125 < e["end"] - e["start"] < 150 for e in se[1:-1]), [round(e["end"] - e["start"]) for e in se])
+check("episodes in range: began_before/ended_after flags are set only at the edges", T.retro_episodes(ctx, "Jupiter", jd(2024, 12, 1), jd(2025, 1, 10))[0]["began_before_range"] and T.retro_episodes(ctx, "Jupiter", jd(2024, 12, 1), jd(2025, 1, 10))[0]["ended_after_range"])
+raises("retro episodes: Rahu refused", lambda: T.retro_episodes(ctx, "Rahu", jd(2024, 1, 1), jd(2025, 1, 1)), "always retrograde")
+raises("retro episodes: Sun refused", lambda: T.retro_episodes(ctx, "Sun", jd(2024, 1, 1), jd(2025, 1, 1)), "never")
+rr = G.retrograde_episodes(ch, "Jupiter", *T.resolve_range(ch, None, None, 0, 60))
+flagged = 0; consistent = True
+for row, e in zip(rr["episodes"], T.retro_episodes(ctx, "Jupiter", *T.resolve_range(ch, None, None, 0, 60))):
+    inside = {x["natal_planet"] for x in row["natal_planets_inside_the_retro_arc"]}
+    for q in ch.planets:
+        if q == "Jupiter":
+            continue
+        crossed = any(e["start"] - 1e-6 <= c["jd"] <= e["end"] + 1e-6 for c in T.exact_crossings(ctx, "Jupiter", ch.lon(q), e["start"] - 1, e["end"] + 1))
+        consistent &= (q in inside) == crossed
+    flagged += len(inside)
+check("natal planets 'inside the retro arc' agree with an independent exact-crossing search (50+ episodes)", consistent and flagged >= 3, (consistent, flagged))
+check("retro episode rows carry stations, arc and kind", rr["count"] >= 45 and all("retro_starts_at" in r and r["arc_deg"] > 0 for r in rr["episodes"]))
+
+# exchange triggers: find a birth date whose chart has a sign exchange
+found = None
+for i in range(0, 1500, 3):
+    cand = C.build(C.ChartInput(birth=(datetime(1985, 1, 1, 12, 0) + __import__("datetime").timedelta(days=i)).isoformat(), timezone="UTC", gender="male"))
+    if R.parivartana(cand):
+        found = cand; break
+check("a birth chart with a sign exchange exists in the search window", found is not None)
+if found:
+    ex = G.exchange_triggers(found, R.Opt(), *T.resolve_range(found, None, None, 0, 60))
+    pair = ex["exchanges"][0]
+    signs_ok = all(w["transit_sign"] == D.SIGNS[found.sign(w["in_the_sign_of_natal"])] for w in pair["transit_windows"])
+    check("exchange triggers: every window is Jupiter/Saturn in the natal sign of a partner", ex["has_exchange"] and pair["transit_windows"] and signs_ok)
+    check("exchange triggers: windows ordered, both-planet overlaps lie inside the listed windows", [w["from"] for w in pair["transit_windows"]] == sorted(w["from"] for w in pair["transit_windows"]) and all(any(w["from"] <= b["from"] and b["to"] <= w["to"] for w in pair["transit_windows"]) for b in pair["both_transit_planets_in_exchange_signs"]))
+check("exchange triggers: has_exchange false for a chart without one", G.exchange_triggers(ch, R.Opt(), *T.resolve_range(ch, None, None, 0, 30))["has_exchange"] is False)
+a_mean = G.progression(ch, [13.2], R.Opt(), ("Jupiter",), 15.0, "mean_motion")["progression"][0]["progressed"][0]["sign"]
+a_mm = G.progression(ch, [13.2], R.Opt(), ("Jupiter",), 15.0, "macro_micro")["progression"][0]["progressed"][0]["micro_sign"]
+check("progression methods differ at age 13.2 by one sign (DIFF-15)", (D.SIGNS.index(a_mm) - D.SIGNS.index(a_mean)) % 12 == 1, (a_mean, a_mm))
+raises("progression bad method", lambda: G.progression(ch, [5], R.Opt(), ("Jupiter",), 15.0, "zzz"), "method")
+cdesc = R.describe_chart(ch, R.Opt())["planets"]
+check("birth chart rows carry combust/stationary/sign gender; Sun has none of combust", all("sign_gender" in r for r in cdesc) and "combust" not in cdesc[0] and any("combust" in r for r in cdesc))
+check("1990 chart: Mercury is retrograde and flagged stationary-or-slow only if the speed is tiny", next(r for r in cdesc if r["planet"] == "Mercury")["retrograde"])
+
 print("ALL PASSED" if not F else "FAILED %d" % len(F))
 sys.exit(1 if F else 0)

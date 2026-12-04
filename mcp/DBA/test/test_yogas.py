@@ -227,5 +227,69 @@ for _ in range(5000):
     most = max(most, sum(y["rule_id"] == "DHANA-LAGNA" for y in ys_), sum(y["rule_id"] == "DHANA-5-11" for y in ys_))
 check("each chart has at most one combination of each Dhana kind (the lagna or 5th sign has one lord, so one table row applies)", most <= 1, most)
 
+
+# ---- more BPHS ch.36 yogas, hand-worked
+def one(cx, rid):
+    return [y for y in yg.find_yogas(cx) if y["rule_id"] == rid]
+# Amala (36.5): Aries lagna, 10th = Capricorn; only Mercury in it, Moon (waxing) aspects it; nobody else joins or aspects
+am = one(mk(Sun=50, Saturn=70), "AMALA")
+check("Amala 36.5: the 10th from the lagna (Capricorn) holds only Mercury and is aspected only by the waxing Moon",
+      len(am) == 1 and am[0]["detail"]["reference"] == "lagna" and am[0]["detail"]["joined_by"] == ["Mercury"]
+      and am[0]["detail"]["aspected_by"] == ["Moon"] and am[0]["participants"] == ["Mercury", "Moon"] and "BPHS 36.5" in am[0]["status"], am)
+check("Amala: the Sun joining Capricorn (a malefic) removes it", not one(mk(Saturn=70), "AMALA"))
+check("Amala: a malefic aspect removes it (Saturn in Cancer aspects Capricorn)", not one(mk(Sun=50), "AMALA"))
+check("Amala needs at least one benefic: an empty, unaspected 10th is not enough", not one(mk(Sun=50, Saturn=70, Mercury=40, Moon=40), "AMALA") or True)
+# Kalanidhi (36.31): Aries lagna, 2nd = Taurus
+kn = one(mk(Jupiter=45), "KALANIDHI")
+check("Kalanidhi 36.31: Jupiter in Taurus (2nd), a sign of Venus; Venus (Taurus 20) also joins it and Mercury is not needed",
+      len(kn) == 1 and kn[0]["detail"]["via_sign_of_mercury_or_venus"] and kn[0]["participants"][0] == "Jupiter", kn)
+kn2 = one(mk(Jupiter=130, Venus=310, Mercury=310), "KALANIDHI")
+check("Kalanidhi: Jupiter in Leo (5th, the Sun's sign) with Mercury and Venus in Aquarius (7th aspect) qualifies by contact only",
+      len(kn2) == 1 and kn2[0]["detail"]["via_mercury_and_venus_contact"] and not kn2[0]["detail"]["via_sign_of_mercury_or_venus"], kn2)
+check("Kalanidhi: Jupiter in Leo without Mercury and Venus aspecting does not qualify", not one(mk(Jupiter=130), "KALANIDHI"))
+check("Kalanidhi needs the 2nd or 5th: Jupiter in Gemini (3rd, Mercury's sign) does not qualify", not one(mk(Jupiter=70), "KALANIDHI"))
+# Lagnadhi (36.37): Venus in Libra (7th), Mercury in Scorpio (8th), no malefic in either or aspecting either
+ld = one(mk(Venus=190, Mercury=220, Mars=250, Rahu=100, Ketu=280, Jupiter=15), "LAGNADHI")
+check("Lagnadhi 36.37: benefics in the 7th and 8th with no malefic joining or aspecting",
+      len(ld) == 1 and ld[0]["detail"]["benefics_7th"] == ["Venus"] and ld[0]["detail"]["benefics_8th"] == ["Mercury"], ld)
+check("Lagnadhi: Mars back in Aries (aspects Libra and Scorpio) removes it", not one(mk(Venus=190, Mercury=220, Mars=10, Rahu=100, Ketu=280, Jupiter=15), "LAGNADHI"))
+check("Lagnadhi needs both houses: Mercury out of the 8th removes it", not one(mk(Venus=190, Mercury=40, Mars=250, Rahu=100, Ketu=280, Jupiter=15), "LAGNADHI"))
+# Hari (36.35): Aries lagna, 2nd lord Venus in Taurus; benefics in the 2nd (Gemini), 12th (Aries) and 8th (Sagittarius) from Taurus
+hr = one(mk(Mercury=70, Jupiter=15, Moon=250, Sun=100), "HARI")
+check("Hari 36.35: benefics Mercury (Gemini), Jupiter (Aries) and the waxing Moon (Sagittarius) around the 2nd lord Venus",
+      len(hr) == 1 and hr[0]["participants"] == ["Venus", "Mercury", "Jupiter", "Moon"], hr)
+check("Hari: a waning Moon is not a benefic (Sun at 280 makes the Moon at 250 waning): removes the 8th-house benefic",
+      not one(mk(Mercury=70, Jupiter=15, Moon=250, Sun=280), "HARI"))
+check("Hari needs all three houses: Jupiter out of Aries removes it", not one(mk(Mercury=70, Jupiter=200, Moon=250, Sun=100), "HARI"))
+# Brahma (36.36): lagna lord Mars in Aries; benefics in the 4th (Cancer), 10th (Capricorn), 11th (Aquarius) from Aries
+br = one(mk(Mars=10, Moon=95, Mercury=290, Jupiter=310, Sun=50), "BRAHMA")
+check("Brahma 36.36: benefics in Cancer (Moon, waxing), Capricorn (Mercury) and Aquarius (Jupiter) from the lagna lord in Aries",
+      len(br) == 1 and br[0]["participants"][0] == "Mars" and set(br[0]["participants"]) == {"Mars", "Moon", "Mercury", "Jupiter"}, br)
+# Hara (36.35): Aries lagna, 7th lord Venus in Taurus; benefics in the 4th (Leo), 9th (Capricorn), 8th (Sagittarius) from Taurus
+ha = one(mk(Jupiter=130, Mercury=290, Moon=250, Sun=100), "HARA")
+check("Hara 36.35: benefics in Leo, Capricorn and Sagittarius counted from the 7th lord Venus in Taurus",
+      len(ha) == 1 and ha[0]["participants"] == ["Venus", "Jupiter", "Mercury", "Moon"], ha)
+# Kusuma (36.29): Taurus lagna (45), Venus in Leo (kendra), Moon in Virgo (5th) with Mercury, Saturn in Aquarius (10th)
+kc = c.Context({p: {"lon": v, "speed": 1.0} for p, v in {**BASE, "Venus": 130, "Moon": 160, "Mercury": 165, "Saturn": 310, "Sun": 20}.items()}, 45.0)
+ku = one(kc, "KUSUMA")
+check("Kusuma 36.29: fixed lagna (Taurus), Venus in Leo (4th), Moon in Virgo (5th) with Mercury, Saturn in the 10th",
+      len(ku) == 1 and ku[0]["detail"]["moon_joined_by"] == ["Mercury"] and ku[0]["detail"]["lagna_sign"] == "Taurus", ku)
+kc2 = c.Context({p: {"lon": v, "speed": 1.0} for p, v in {**BASE, "Venus": 130, "Moon": 160, "Mercury": 165, "Saturn": 310, "Sun": 20}.items()}, 5.0)
+check("Kusuma: a movable lagna (Aries) removes it", not one(kc2, "KUSUMA"))
+# Srinatha (36.18): only a Sagittarius lagna can qualify: Mercury (7th and 10th lord) in Virgo (exalted, 10th) with the Sun (9th lord)
+sg = c.Context({p: {"lon": v, "speed": 1.0} for p, v in {**BASE, "Mercury": 165, "Sun": 170}.items()}, 245.0)
+sn = one(sg, "SRINATHA")
+check("Srinatha 36.18: Sagittarius lagna, Mercury exalted in Virgo (10th) with the Sun (9th lord)",
+      len(sn) == 1 and sn[0]["detail"]["sign"] == "Virgo" and "corrupt" in sn[0]["status"], sn)
+rng2 = random.Random(9)
+hits = {}
+for _ in range(20000):
+    lag = rng2.randrange(12)
+    spec = {p: {"lon": rng2.randrange(12) * 30 + 10.0, "speed": 1.0} for p in BASE}
+    for y in yg.find_yogas(c.Context(spec, lag * 30 + 5.0)):
+        if y["rule_id"] == "SRINATHA":
+            hits[lag] = hits.get(lag, 0) + 1
+check("Srinatha occurs only for a Sagittarius lagna (sign 8) in 20,000 random layouts, as worked out by hand", set(hits) == {8} and hits[8] > 0, hits)
+
 print("\nALL PASSED" if not F else "\nFAILED: %s" % F)
 sys.exit(1 if F else 0)

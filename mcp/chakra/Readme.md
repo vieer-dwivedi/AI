@@ -48,7 +48,7 @@ Run it as a script, not `python -m` (the folder name `mcp` would shadow the MCP 
 | `chakra_diagram` | schematic SVG lotus (petal count, Devanagari letters, bīja, simplified yantra) in SCN or modern colours |
 | `chakra_topics` | often-missed topics: Yoga Sūtra 3.29 navel wheel, Upaniṣads, how many chakras, classical uses (nyāsa, bhūta-śuddhi), Śrī Cakra, Āyurveda/marma, Reich, modern schools |
 | `chakra_primary_audit` | what was checked against the full Avalon 1919 translation of the Ṣaṭ-cakra-nirūpaṇa: confirmed, corrected, commentary-only, later additions |
-| `chakra_references` | bibliography (63 entries, 24 with verified DOIs) |
+| `chakra_references` | bibliography (67 entries, 24 with verified DOIs) |
 | `chakra_safety` | breath, kundalini/meditation, voice, inversions, when to seek help |
 
 Resources: `chakra://overview`, `chakra://chakra/{id}`, `chakra://evidence`. Prompts: `explain_chakra`, `chakra_fact_check`, `study_plan`.
@@ -85,8 +85,8 @@ confirmed, corrected (errors in earlier drafts, e.g. Maṇipūra's verse number,
 ## Known limits
 
 - The audit is of an English translation of an OCR'd scan; verses 10, 11 and 28 are partly lost in the OCR, and the Sanskrit manuscripts were not consulted. Dates for the SCN (1526 vs 1577), the Kubjikāmata and the Buddhist tantras are scholarly estimates.
-- Netra Tantra, Abhinavagupta, Siddha-Siddhānta-Paddhati, Vijñāna Bhairava and Gorakṣa-paddhati details come from a secondary summary (Himalayan Institute) and were not checked in the Sanskrit; Gichtel (1701) comes from a Wikipedia timeline.
-- Nyāsa, bhūta-śuddhi, Śrī Cakra, Āyurveda/marma and Reich entries are background scholarship and flagged `medium`.
+- Netra Tantra, Siddha-Siddhānta-Paddhati and Vijñānabhairava counts were cross-checked against scholarly summaries (not the Sanskrit verses); the Abhinavagupta five-centre scheme and the Gorakṣa-paddhati element map rest on a single secondary source (Himalayan Institute) and are flagged `commentary` in the audit; Gichtel (1701) comes from a Wikipedia timeline.
+- Nyāsa, bhūta-śuddhi, Āyurveda/marma and Reich entries are background scholarship and flagged `medium`; the Śrī Cakra figure was checked against Briggs (1938).
 - Tibetan, Daoist and Sufi entries are structural summaries; lineages differ. Planet and frequency tables are web samples, not authorities.
 - Evidence entries summarise abstracts and conclusions of the cited papers; they are not a substitute for reading them. Science coverage runs to 2025 (Mütze pranayama meta-analysis).
 - Search is keyword-based with light stemming; there is no semantic search or audio, the SVG diagrams are schematic, and the HTTP server has no authentication.

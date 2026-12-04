@@ -199,7 +199,7 @@ class Swapna:
         if time_of_night:
             timing = eng.dream_timing(time_of_night, sunrise, sunset, dream_date, woke_up_after, slept_again)
             context["timing"] = {k: timing[k] for k in ("watch", "is_dawn_dream", "result", "notes", "sleep_rules", "window_ends_on_or_before", "period") if k in timing}
-        if any(flags.values()) or own_dosha or (timing and timing.get("period") == "daytime"):
+        if any(flags.values()) or own_dosha or slept_again or (timing and timing.get("period") == "daytime"):
             fr = eng.assess_fruitfulness(daytime_nap=daytime_nap or bool(timing and timing.get("period") == "daytime"), anxious_or_ill=anxious_or_ill,
                                          matches_own_temperament=bool(dosha.get("matches_own_temperament")), hungry_or_heavy_meal=hungry_or_heavy_meal,
                                          mind_full_of_day_events=mind_full_of_day_events, slept_again_after_good_dream=bool(slept_again and lean == "auspicious"))

@@ -1,6 +1,6 @@
 # Kundalini MCP
 
-An MCP server holding a researched, evidence-labelled knowledge base on kundalini awakening: 178 topics in 11 categories, 7 chakras, ~60 glossary terms, a timeline, 73 sources, and safety tools.
+An MCP server holding a researched, evidence-labelled knowledge base on kundalini awakening: 178 topics in 11 categories, 7 chakras, ~60 glossary terms, a timeline, 79 sources, and safety tools.
 
 ## Run
 
@@ -28,7 +28,7 @@ Prompts: `explain_kundalini`, `safety_conversation`, `compare_traditions`.
 
 ## Tests
 
-`python -m pytest test` — 171 tests: data consistency and lints, search golden queries, every tool, and real MCP protocol runs over stdio and HTTP (`test_protocol.py`). `test/lookup_refs.py` and `test/fetch_abstracts.py` re-check citations online.
+`python -m pytest test` — 173 tests: data consistency and lints, search golden queries, every tool, and real MCP protocol runs over stdio and HTTP (`test_protocol.py`). `test/lookup_refs.py` and `test/fetch_abstracts.py` re-check citations online.
 
 ## Known limits
 
@@ -41,3 +41,7 @@ Prompts: `explain_kundalini`, `safety_conversation`, `compare_traditions`.
 Search is lexical with typo tolerance, a small everyday-word expansion table and match snippets; it is not embedding-based, so unusual wording can still miss.
 
 Search also accepts Devanagari queries (e.g. कुण्डलिनी, सुषुम्ना नाडी) by romanising them first.
+
+## Docker
+
+`docker build -t kundalini-mcp .` then `docker run -p 8004:8004 kundalini-mcp` serves it at `/mcp`. The Dockerfile and `requirements.txt` here were not built or run in this session (no Docker available).

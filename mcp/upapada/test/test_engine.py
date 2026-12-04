@@ -139,6 +139,66 @@ class ChartTools(unittest.TestCase):
         a = c.arudha_sign(2, 11)
         self.assertEqual(r["upapadas"]["moon"]["upapada"], c.SIGNS_EN[a["pada"]])
 
+    def test_chara_dasha_tool(self):
+        r = E.chara_dasha(birth())
+        self.assertEqual(r["sequence"][0], r["lagna"])
+        self.assertEqual(len(r["sequence"]), 12)
+        self.assertTrue(all(1 <= v <= 12 for v in r["years_per_sign_first_cycle"].values()))
+        p0 = r["periods"][0]
+        self.assertEqual(p0["start_offset_years"], 0.0)
+        self.assertEqual(p0["start"], "1990-05-15")  # starts at birth (UTC date of 10:30 IST)
+        self.assertEqual(len(p0["antardashas"]), 12)
+        # contiguous
+        for x, y in zip(r["periods"], r["periods"][1:]):
+            self.assertAlmostEqual(x["end_offset_years"], y["start_offset_years"], places=5)
+        one = E.chara_dasha(birth(), cycles=1, with_antardashas=False)
+        self.assertEqual(len(one["periods"]), 12)
+        self.assertNotIn("antardashas", one["periods"][0])
+        with self.assertRaises(c.UpapadaError):
+            E.chara_dasha(birth(), cycles=3)
+
+    def test_chara_dasha_manual_chart_offsets_only(self):
+        r = E.chara_dasha(manual("Leo", BASE))
+        self.assertNotIn("start", r["periods"][0])
+        self.assertIn("start_offset_years", r["periods"][0])
+
+    def test_exaltation_option_changes_years(self):
+        # Moon exalted in Taurus rules Cancer: Cancer years change by 1 with the option (unless clamped)
+        pl = mp(Moon="Taurus")
+        a = E.chara_dasha(manual("Aries", pl), exaltation_adjustment=True)["years_per_sign_first_cycle"]["Cancer"]
+        b = E.chara_dasha(manual("Aries", pl), exaltation_adjustment=False)["years_per_sign_first_cycle"]["Cancer"]
+        self.assertEqual(a - b, 1)
+
+    def test_chara_marriage_windows(self):
+        r = E.chara_marriage_windows(birth(), date(2005, 1, 1), date(2025, 12, 31))
+        self.assertIn("Darakaraka (DK) sign", r["marriage_points"])
+        self.assertIn("Darapada (A7)", r["marriage_points"])
+        for row in r["candidates"]:
+            self.assertGreaterEqual(row["antardasha_score"], 2)
+            self.assertGreaterEqual(row["mahadasha_score"], 1)
+            self.assertTrue("2005-01-01" <= row["to"] and row["from"] <= "2025-12-31")
+        strict = E.chara_marriage_windows(birth(), date(2005, 1, 1), date(2025, 12, 31), min_antardasha_score=5)
+        self.assertLessEqual(strict["total_candidates_found"], r["total_candidates_found"])
+        with self.assertRaises(c.UpapadaError):
+            E.chara_marriage_windows(manual("Leo", BASE), date(2005, 1, 1), date(2010, 1, 1))
+        with self.assertRaises(c.UpapadaError):
+            E.chara_marriage_windows(birth(), date(2010, 1, 1), date(2005, 1, 1))
+        with self.assertRaises(c.UpapadaError):
+            E.chara_marriage_windows(birth(), date(2005, 1, 1), date(2010, 1, 1), min_antardasha_score=0)
+
+    def test_timing_has_rao_dk_flag_and_new_targets(self):
+        r = E.upapada_timing(birth(), date(2026, 12, 2), date(2034, 12, 2))
+        reasons = " ".join(" ".join(v) for v in r["marriage_activation_signs"].values())
+        self.assertIn("Darapada (A7)", reasons)
+        self.assertIn("Darakaraka in Navamsa (DKN)", reasons)
+        self.assertTrue(all("rao_dk_rule" in w for w in r["double_transit_windows"]))
+
+    def test_activation_signs_include_a7_and_dkn(self):
+        r = E.marriage_activation_signs(birth())
+        txt = " ".join(" ".join(v) for v in r["activation_signs"].values())
+        self.assertIn("Darapada (A7)", txt)
+        self.assertIn("DKN", txt)
+
     def test_activation_signs(self):
         r = E.marriage_activation_signs(birth())
         self.assertIn(r["upapada"]["name"], r["activation_signs"])
@@ -357,6 +417,21 @@ class Knowledge(unittest.TestCase):
         self.assertTrue(E.list_topics("timing")["topics"])
         with self.assertRaises(c.UpapadaError):
             E.list_topics("bogus")
+
+    def test_new_topics_present_and_searchable(self):
+        for tid in ("chara_dasa_conventions", "rao_marriage_checklist", "karakamsa_navamsa_timing"):
+            self.assertIn(tid, K.TOPICS)
+        top = [r["id"] for r in E.search_knowledge("chara dasa antardasha order")["results"]][:3]
+        self.assertIn("chara_dasa_conventions", top)
+        self.assertIn("rao_marriage_checklist", [r["id"] for r in E.search_knowledge("k.n. rao marriage darakaraka")["results"]][:3])
+
+    def test_dual_lordship_text_matches_engine_order(self):
+        body = K.TOPICS["dual_lordship"]["body"]
+        self.assertIn("exaltation", body)
+        self.assertNotIn("moolatrikona / own sign", body)
+        self.assertIn("Jupiter, Mercury", body)
+        self.assertIn("Ketu (Jaimini 1.1.10)", K.TOPICS["argala_ul"]["body"])
+        self.assertNotIn("not modelled here", K.TOPICS["argala_ul"]["body"])
 
     def test_documented_table_matches_engine(self):
         self.assertIn("| UL falls in house | 2 | 4 | 3 | 8 | 10 | 9 | 2 | 4 | 3 | 8 | 10 | 9 |", K.TOPICS["calculation"]["body"])

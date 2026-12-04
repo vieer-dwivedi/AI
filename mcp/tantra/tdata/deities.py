@@ -69,7 +69,7 @@ ENTRIES = [
       "Hrim", ["Prapanchasara", "Mantra Mahodadhi", "Bhuvaneshvari Tantra"],
       "Her mantra Hrim is considered the essence of all mantras in the Shakta tradition.",
       {"Planet (modern scheme)": "Moon (variant)", "Element": "Akasha/Space"},
-      aliases=["Bhuvaneshwari"], related=["dasha-mahavidya", "hrim-bija", "maya-bija"], sources=["kinsley-1997", "woodroffe-garland"], tags=["mahavidya"], notes=MV_NOTE),
+      aliases=["Bhuvaneshwari"], related=["dasha-mahavidya", "hrim-bija", "hrim-bija"], sources=["kinsley-1997", "woodroffe-garland"], tags=["mahavidya"], notes=MV_NOTE),
 
     D("bhairavi-mahavidya", "Tripura Bhairavi (Mahavidya 5)",
       "The fierce Goddess of the 'terrible' aspect of consciousness; consort of Bhairava; the Srividya Nitya 'Bhairavi' (Vamakeshvara Tantra) and the goddess who burns away impurity.",
@@ -109,7 +109,7 @@ ENTRIES = [
       "Hlim", ["Bagalamukhi Tantra", "Mantra Mahodadhi", "Brihat Tantrasara"],
       "Yellow items; widely invoked for legal protection; classical texts stress that using the mantra to harm others brings harm to the user.",
       {"Planet (modern scheme)": "Mars/Jupiter (variant)"},
-      aliases=["Baglamukhi", "Pitambara Devi", "Brahmastra Vidya"], related=["dasha-mahavidya", "hlim-bija", "shatkarma-ethics"], sources=["kinsley-1997", "mantra-mahodadhi"], tags=["mahavidya", "stambhana"], notes=MV_NOTE + " Stambhana-type uses are described in texts; this knowledge base gives no procedures."),
+      aliases=["Baglamukhi", "Pitambara Devi", "Brahmastra Vidya"], related=["dasha-mahavidya", "hlim-bija", "sat-karma-shatkarma"], sources=["kinsley-1997", "mantra-mahodadhi"], tags=["mahavidya", "stambhana"], notes=MV_NOTE + " Stambhana-type uses are described in texts; this knowledge base gives no procedures."),
 
     D("matangi-mahavidya", "Matangi (Mahavidya 9)",
       "The 'Tantric Sarasvati': an outcaste-associated goddess of speech, music and inspired knowledge who accepts leftover (ucchishta) offerings; transgresses purity norms to affirm the divinity of all.",

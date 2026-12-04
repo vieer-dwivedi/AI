@@ -360,5 +360,48 @@
   "type": "anecdotes",
   "check": "reference",
   "citation": "Widely retold creative-dream anecdotes: Kekule (1890 speech), Loewi (1921 account), McCartney (interviews), Descartes (1619 dreams). Details are disputed or rest on the dreamer's own later account; not re-checked while building."
+ },
+ "charaka-nidra": {
+  "type": "scholarly-edition",
+  "check": "web",
+  "citation": "Charaka Samhita New Edition (Charak Samhita Research, Training and Skill Development Centre, Jamnagar), 'Nidra' and 'Ashtauninditiya Adhyaya' (Sutrasthana 21) pages; Sanskrit of verse 21.58 on the seven kinds of sleep also seen at siva.sh.",
+  "url": "https://www.carakasamhitaonline.com/index.php/Nidra",
+  "short": "Charaka, Sutrasthana 21 (sleep)"
+ },
+ "av-ancillary-study": {
+  "type": "scholarly-survey",
+  "check": "web",
+  "citation": "'Omens related to Dreams' [Part 5.3.8], in a study of the Atharvaveda ancillary literature and the Puranas (summarising Agni Purana 229, Matsya Purana 242, Ashtanga Hridaya Sharirasthana 6.62), wisdomlib.org.",
+  "url": "https://www.wisdomlib.org/hinduism/essay/atharvaveda-ancillary-literature-study/d/doc1527494.html"
+ },
+ "matsya-131": {
+  "type": "summary-page",
+  "check": "web",
+  "citation": "Matsya Purana adhyaya 131 (Tripura's prosperity; ominous dream-omens), Sanskrit with English summary, vedapath.app (summary page only).",
+  "url": "https://vedapath.app/en/matsya-purana/tripuras-prosperity-ominous-dream-omens-and-the-moral"
+ },
+ "jain-bhagavati": {
+  "type": "scholarly-survey",
+  "check": "web",
+  "citation": "Jain Quantum, 'Study of Jainism' extract on the science of dreams (Bhagavati Sutra's kinds of dreams; svapna-pathakas; Lalitavistara; Matsya and Agni Puranas).",
+  "url": "https://jainqq.org/booktext/Study_of_Jainism/001748"
+ },
+ "varol2014": {
+  "type": "conference-paper",
+  "check": "web",
+  "citation": "Varol, O. & Menczer, F. (2014). Connecting Dream Networks Across Cultures. COOL WWW'14 workshop, Seoul. arXiv:1402.2297 (full text read).",
+  "url": "https://arxiv.org/abs/1402.2297"
+ },
+ "hall1953": {
+  "type": "journal",
+  "check": "registry",
+  "citation": "Hall, C. S. (1953). A cognitive theory of dream symbols. Journal of General Psychology 48(2): 169-186. doi:10.1080/00221309.1953.9920189",
+  "url": "https://doi.org/10.1080/00221309.1953.9920189"
+ },
+ "domhoff-crosscultural2008": {
+  "type": "journal",
+  "check": "registry",
+  "citation": "Domhoff, G. W. (2008). Similarities and differences in dream content at the cross-cultural, gender, and individual levels. Consciousness and Cognition 17(4): 1257-1265. doi:10.1016/j.concog.2008.08.005 (title and bibliographic data verified; findings not summarised beyond the title).",
+  "url": "https://doi.org/10.1016/j.concog.2008.08.005"
  }
 }

@@ -194,8 +194,8 @@ class TestTajika(unittest.TestCase):
     def test_all_planets(self):
         for p in ("sun", "moon", "mars", "mercury", "jupiter", "venus", "saturn", "rahu", "ketu"):
             self.assertTrue(eng.tajika_theme(p)["dream_theme"])
-        self.assertIn("white horses", eng.tajika_theme("Moon")["dream_theme"])
-        self.assertIn("gold", eng.tajika_theme("mars")["dream_theme"])
+        self.assertIn("white horses", eng.tajika_theme("Moon")["dream_theme"].lower())
+        self.assertIn("gold", eng.tajika_theme("mars")["dream_theme"].lower())
         self.assertIn("unhappiness", eng.tajika_theme("sun", False)["mood"])
         self.assertIn("happiness", eng.tajika_theme("sun", True)["mood"])
         with self.assertRaises(eng.EngineError):

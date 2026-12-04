@@ -19,7 +19,7 @@ import math
 import re
 import unicodedata
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Iterable, Optional
 
 KINDS = (
@@ -73,6 +73,9 @@ def E(id: str, kind: str, title: str, summary: str, body: str = "", traditions: 
     """Short constructor used by the data modules."""
     return Entry(id, kind, title, summary.strip(), " ".join(body.split()) if body else "", tuple(traditions),
                  tuple(tags), tuple(aliases), tuple(related), tuple(sources), confidence)
+
+
+KIND_WEIGHT = {"thinker": 0.55, "tradition": 0.9, "term": 0.95}
 
 
 class KBError(ValueError):
@@ -162,7 +165,7 @@ class Index:
 # ------------------------------------------------------------------------------------------------------------
 DATA_MODULES = [
     "data_sources", "data_traditions", "data_hindu", "data_buddhist", "data_jain_sikh", "data_other_traditions",
-    "data_cosmology", "data_extra", "data_thinkers", "data_research", "data_philosophy", "data_practices", "data_glossary", "data_myths",
+    "data_cosmology", "data_gaps_a", "data_gaps_b", "data_extra", "data_thinkers", "data_enrich", "data_research", "data_philosophy", "data_practices", "data_glossary", "data_myths",
     "data_frameworks", "data_compare", "data_timeline", "data_paths",
 ]
 
@@ -204,6 +207,18 @@ class KB:
             self.timeline.extend(getattr(mod, "TIMELINE", []))
             for pid, p in getattr(mod, "STUDY_PATHS", {}).items():
                 self.paths[pid] = p
+        for m in self.loaded_modules:                      # optional ENRICH = {entry_id: extra detail appended to the body}
+            for eid, extra in getattr(importlib.import_module(m), "ENRICH", {}).items():
+                if eid not in self.entries:
+                    raise KBError(f"ENRICH in {m} refers to unknown entry {eid!r}")
+                e = self.entries[eid]
+                self.entries[eid] = replace(e, body=(e.body + " " + " ".join(extra.split())).strip())
+        for m in self.loaded_modules:                      # optional ALIASES = {entry_id: [extra search phrases]} (question-style phrasings)
+            for eid, extra in getattr(importlib.import_module(m), "ALIASES", {}).items():
+                if eid not in self.entries:
+                    raise KBError(f"ALIASES in {m} refers to unknown entry {eid!r}")
+                e = self.entries[eid]
+                self.entries[eid] = replace(e, aliases=tuple(dict.fromkeys(e.aliases + tuple(extra))))
         self.timeline.sort(key=lambda ev: (ev["year"], ev["event"]))
         self.index = Index(self.entries.values())
         self.by_kind: dict[str, list[str]] = defaultdict(list)
@@ -246,6 +261,8 @@ class KB:
             raise KBError("query is empty")
         qt = tokens(q)
         scores = self.index.score(qt) if qt else {}
+        for eid in list(scores):                           # generic questions should not be answered by a biography first
+            scores[eid] *= KIND_WEIGHT.get(self.entries[eid].kind, 1.0)
         fq = fold(q).strip()
         for eid in self.by_term.get(fq, []):          # exact title/alias hit
             scores[eid] = scores.get(eid, 0.0) + 25.0

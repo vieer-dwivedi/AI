@@ -129,3 +129,8 @@ ANALOGIES: list[dict] = [
         "sources": ["tattvabodha"], "texts": ["tattvabodha-sancita"],
     },
 ]
+
+
+from karma_extra2 import EXTRA_ANALOGIES  # noqa: E402
+
+ANALOGIES.extend(EXTRA_ANALOGIES)

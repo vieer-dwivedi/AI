@@ -27,6 +27,11 @@ CO_LORD = {SCORPIO: ("Mars", "Ketu"), AQUARIUS: ("Saturn", "Rahu")}
 
 EXALT = {"Sun": 0, "Moon": 1, "Mars": 9, "Mercury": 5, "Jupiter": 3, "Venus": 11, "Saturn": 6, "Rahu": 2, "Ketu": 8}
 DEBIL = {p: (s + 6) % 12 for p, s in EXALT.items()}
+# Rahu/Ketu: PVR's table treats Rahu as exalted in Taurus and Gemini (debilitated Scorpio/Sagittarius) and Ketu the reverse.
+EXALT_SIGNS = {p: {s} for p, s in EXALT.items()}
+DEBIL_SIGNS = {p: {s} for p, s in DEBIL.items()}
+EXALT_SIGNS["Rahu"], DEBIL_SIGNS["Rahu"] = {1, 2}, {7, 8}
+EXALT_SIGNS["Ketu"], DEBIL_SIGNS["Ketu"] = {7, 8}, {1, 2}
 OWN = {"Sun": [4], "Moon": [3], "Mars": [0, 7], "Mercury": [2, 5], "Jupiter": [8, 11], "Venus": [1, 6], "Saturn": [9, 10], "Rahu": [10], "Ketu": [7]}
 MOOLATRIKONA = {"Sun": 4, "Moon": 1, "Mars": 0, "Mercury": 5, "Jupiter": 8, "Venus": 6, "Saturn": 10, "Rahu": 5, "Ketu": 11}  # PVR table 6
 
@@ -179,9 +184,9 @@ def chart_from_signs(lagna: Any, planets: dict[str, Any], label: str = "rasi") -
 # planetary strength helpers (used for the stronger-co-lord decision and analysis)
 # ---------------------------------------------------------------------------------------------
 def dignity(planet: str, sign: int) -> str:
-    if sign == EXALT[planet]:
+    if sign in EXALT_SIGNS[planet]:
         return "exalted"
-    if sign == DEBIL[planet]:
+    if sign in DEBIL_SIGNS[planet]:
         return "debilitated"
     if sign == MOOLATRIKONA[planet]:
         return "moolatrikona"
@@ -236,8 +241,7 @@ LORDSHIP_METHODS = ("stronger_colord", "classical")
 def _colord_scores(chart: Chart, planet: str) -> dict[str, Any]:
     sign = chart.sign_of(planet)
     mates = chart.in_sign(sign, exclude=planet)
-    exalted_mates = sum(1 for m in mates if dignity(m, sign) == "exalted")
-    helpers = {"Jupiter", "Mercury", CLASSICAL_LORD[sign]} - {planet}
+    helpers = [h for h in ("Jupiter", "Mercury", CLASSICAL_LORD[sign]) if h != planet]  # three separate factors (the dispositor counts even if it is Jupiter/Mercury)
     helper_count = 0
     for h in helpers:
         if h in chart.planets and (chart.sign_of(h) == sign or rasi_aspects(chart.sign_of(h), sign)):
@@ -246,10 +250,9 @@ def _colord_scores(chart: Chart, planet: str) -> dict[str, Any]:
         "planet": planet,
         "sign": SIGNS_EN[sign],
         "conjunct_planets": len(mates),
-        "strong_dignity": is_strong_dignity(planet, sign),
-        "dignity": dignity(planet, sign),
-        "exalted_companions": exalted_mates,
         "jup_mer_lord_influence": helper_count,
+        "dignity": dignity(planet, sign),
+        "exalted": 1 if dignity(planet, sign) == "exalted" and sign not in OWN[planet] else (1 if dignity(planet, sign) == "exalted" else 0),
         "modality_rank": {DUAL: 3, FIXED: 2, MOVABLE: 1}[modality(sign)],
         "advancement": round(advancement(chart, planet), 4),
     }
@@ -260,15 +263,17 @@ def resolve_lord(chart: Chart, sign: int, method: str = "stronger_colord", overr
 
     method 'classical'       : Mars rules Scorpio, Saturn rules Aquarius (nodes never rule).
     method 'stronger_colord' : for Scorpio (Mars/Ketu) and Aquarius (Saturn/Rahu) take the STRONGER co-lord
-                               (Jaimini; P.V.R. Narasimha Rao; Sanjay Rath). Rule order applied:
+                               (Jaimini; P.V.R. Narasimha Rao; Sanjay Rath). Rule order (PVR's list, as implemented by PyJHora and
+                               verified against it in the tests):
         0. Basic rule: if exactly one co-lord sits in the sign itself, the OTHER one is the lord.
         1. The co-lord joined by MORE planets.
-        2. Tie: the co-lord in exaltation/moolatrikona/own sign (then more exalted companions).
-        3. Tie: the co-lord conjoined/aspected (rasi drishti) by more of {Jupiter, Mercury, lord of its sign}.
+        2. Tie: the co-lord conjoined/aspected (rasi drishti) by more of {Jupiter, Mercury, lord of the sign it occupies}.
+        3. Tie: the co-lord in EXALTATION (Rahu: Taurus/Gemini; Ketu: Scorpio/Sagittarius) when the other is not.
         4. Tie: the co-lord in a dual sign > fixed > movable.
         5. Tie: higher advancement in sign (Rahu/Ketu from the end of the sign).
         6. Still tied: the classical lord (Mars / Saturn).
     `override` forces a specific planet (must be one of the two co-lords of a dual-lord sign).
+    Note: one published reading adds own-sign/moolatrikona next to exaltation in step 3; the engine follows the exalted-only reading.
     """
     if method not in LORDSHIP_METHODS:
         raise UpapadaError(f"lordship method must be one of {LORDSHIP_METHODS}")
@@ -295,16 +300,15 @@ def resolve_lord(chart: Chart, sign: int, method: str = "stronger_colord", overr
         trace.append(f"Basic rule: {in_sign[0]} sits in {SIGNS_EN[sign]} itself, so the other co-lord {other} is the lord.")
         return {"lord": other, "co_lords": [a, b], "trace": trace}
     if len(in_sign) == 2:
-        trace.append(f"Both co-lords sit in {SIGNS_EN[sign]}; the count from the sign to its lord is 1 either way. Using {classical}.")
-        return {"lord": classical, "co_lords": [a, b], "trace": trace}
+        trace.append(f"Both co-lords sit in {SIGNS_EN[sign]} (the count to the lord is 1 either way, so the pada is unaffected); continuing the rules for labelling.")
 
     sa, sb = _colord_scores(chart, a), _colord_scores(chart, b)
-    trace.append(f"Neither co-lord is in the sign. {a}: {sa['sign']} ({sa['dignity']}), {b}: {sb['sign']} ({sb['dignity']}).")
+    if len(in_sign) == 0:
+        trace.append(f"Neither co-lord is in the sign. {a}: {sa['sign']} ({sa['dignity']}), {b}: {sb['sign']} ({sb['dignity']}).")
     steps = [
         ("conjunct_planets", "joined by more planets"),
-        ("strong_dignity", "in exaltation / moolatrikona / own sign"),
-        ("exalted_companions", "joined by more exalted planets"),
-        ("jup_mer_lord_influence", "influenced by more of Jupiter, Mercury, own-sign lord"),
+        ("jup_mer_lord_influence", "conjoined/aspected by more of Jupiter, Mercury and the lord of its sign"),
+        ("exalted", "in exaltation while the other is not"),
         ("modality_rank", "in a dual sign (dual > fixed > movable)"),
         ("advancement", "more advanced in its sign (nodes counted from the end)"),
     ]

@@ -379,6 +379,7 @@ def get_upapada(state: BirthState) -> dict[str, Any]:
     return {
         "native": b.state.summary(), "chart": ch.label,
         "bphs_ch30_and_rath_conditions": ch30,
+        "jaimini_1_4_conditions": Y.upapada_js14(ch, ul, lord_kwargs(b.opts), C.parse_planet(C.chara_karakas(b.d1, b.opts.karaka_scheme)[0]["planet"])),
         "planets_7th_12th_from_UL": {**fam, "note": "Rath: planets in the 7th/12th from UL are read for strain with the spouse's family (e.g. Sun = father-in-law)."},
         "upapada": {
             "sign": sign_ref(ul), "house_from_lagna": house_from(ch.lagna, ul),
@@ -502,7 +503,8 @@ def get_chara_karakas(state: BirthState) -> dict[str, Any]:
                       "d1_planets_in_karakamsa_sign": _pl(b.d1.occupants(ksign)), "d1_rashi_drishti_on_karakamsa_from": _pl(C.planets_aspecting_sign(b.d1, ksign)),
                       "navamsa_planets_in_karakamsa": _pl(ch9.occupants(ksign)),
                       "twelfth_from_karakamsa": {"sign": sign_ref(sign_at(ksign, 12)), "planets_d1": _pl(b.d1.occupants(sign_at(ksign, 12)))}},
-        "note": "Karakamsa = navamsa sign of the Atmakaraka. Rahu uses 30 minus its degrees in the 8-karaka scheme.",
+        "karakamsa_readings": Y.karakamsa_readings(b.d1, ch9, pid, ksign),
+        "note": "Karakamsa = navamsa sign of the Atmakaraka. Rahu uses 30 minus its degrees in the 8-karaka scheme. Readings are curated from Jaimini 1.2; health and bodily-defect sutras are intentionally not mechanised.",
     }
 
 
@@ -669,7 +671,17 @@ def get_arudha_yogas(state: BirthState) -> dict[str, Any]:
     b = bundle(state)
     rows = _rows(b)
     ak = C.parse_planet(C.chara_karakas(b.d1, b.opts.karaka_scheme)[0]["planet"])
-    res = Y.arudha_yogas(b.chart, rows, lord_kwargs(b.opts), argala_opts(b.opts), ak)
+    extras: dict[str, int] = {"karakamsa": karakamsa_sign(b)[1]}
+    if b.opts.varga == 1:
+        extras["navamsa_lagna"] = C.varga_sign(b.asc, 9)
+        extras["drekkana_lagna"] = C.varga_sign(b.asc, 3)
+        try:
+            sl = special_lagna_longitudes(b)
+            extras["hora"] = int(sl["Hora Lagna"] // 30)
+            extras["ghati"] = int(sl["Ghati Lagna"] // 30)
+        except ArudhaError:
+            pass  # polar day/night: the sutras that need Hora/Ghati lagna are skipped
+    res = Y.arudha_yogas(b.chart, rows, lord_kwargs(b.opts), argala_opts(b.opts), ak, extras)
     return {"chart": b.chart.label, "AL": sign_ref(rows[0]["_final"]), "UL": sign_ref(rows[11]["_final"]), **res}
 
 
@@ -756,11 +768,14 @@ def get_chara_dasha(state: BirthState, on_date: Optional[str] = None, antardasha
     return _dasha_core(state, "chara", "knrao", on_date, antardasha, 1, year_type)
 
 
-def get_arudha_ashtakavarga(state: BirthState) -> dict[str, Any]:
+def get_arudha_ashtakavarga(state: BirthState, shodhana: bool = False, rasimana: str = "pvr") -> dict[str, Any]:
     b = bundle(state)
     rows = _rows(b)
     res = AV.read_against_padas(b.chart, _pada_signs(rows))
-    return {"chart": b.chart.label, **res}
+    out = {"chart": b.chart.label, **res}
+    if shodhana:
+        out["shodhana"] = AV.shodhana_report(b.chart, rasimana)
+    return out
 
 
 # ---------------------------------------------------------------------------------------------------------

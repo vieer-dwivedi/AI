@@ -171,6 +171,30 @@ class OracleTests(unittest.TestCase):
                 self.assertEqual(list(b[t]), mine[t], t)
             self.assertEqual(list(s), AV.sarva(mine))
 
+    def test_shodhana_matches(self):
+        import arudha_ashtaka as AV
+        from jhora import const as jconst
+        from jhora.horoscope.chart import ashtakavarga as jav
+        for dt, lat, lon, tz in random_births(60, seed=43):
+            _, _, pp = jhora_chart(dt, lat, lon, tz)
+            ch = chart_from_jhora(pp)
+            h2p = utils.get_house_planet_list_from_planet_positions(pp)
+            b, _, _ = jav.get_ashtaka_varga(h2p)
+            tri = jav._trikona_sodhana([r[:] for r in b])
+            eka = jav._ekadhipatya_sodhana(tri, h2p)
+            rep = AV.shodhana_report(ch, "pvr")
+            mine_tri = AV.trikona_sodhana(AV.bhinna(ch))
+            for t in range(7):
+                self.assertEqual(list(tri[t]), mine_tri[t], ("trikona", t))
+            occ = {ch.sign_of(p_) for p_ in range(9)} | {ch.lagna}
+            mine_eka = AV.ekadhipatya_sodhana(mine_tri, occ)
+            for t in range(7):
+                self.assertEqual(list(eka[t]), mine_eka[t], ("ekadhipatya", t))
+            r, g, sdy = jav._sodhya_pindas(eka, h2p, jconst.RASIMANA_MULTIPLIER_OPTION.RASIMANA_PVR)
+            mp = AV.pindas(mine_eka, ch, "pvr")
+            for t in range(7):
+                self.assertEqual((r[t], g[t], sdy[t]), tuple(mp[C.PLANETS[t]][k] for k in ("rasi_pinda", "graha_pinda", "sodhya_pinda")), t)
+
     def test_special_lagnas(self):
         checked = 0
         for dt, lat, lon, tz in random_births(80, seed=21):

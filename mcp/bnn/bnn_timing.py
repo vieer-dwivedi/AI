@@ -147,7 +147,70 @@ def event_windows(chart: Chart, event: str, opt: R.Opt, jd0: float, jd1: float, 
             "rule_ids": ["BNN-T01", "BNN-T02", "BNN-T04", "BNN-T05"]}
 
 
-def progression(chart: Chart, ages: list[float], opt: R.Opt, planets=("Jupiter", "Saturn", "Rahu"), assume_degree: float = 15.0) -> dict:
+def retrograde_episodes(chart: Chart, planet: str, jd0: float, jd1: float) -> dict:
+    ctx = T.ctx_for(chart)
+    eps = T.retro_episodes(ctx, planet, jd0, jd1)
+    rows = []
+    for e in eps:
+        inside = []
+        for q in chart.planets:
+            lq = chart.lon(q)
+            if lq is None or q == planet:
+                continue
+            back = (e["start_lon"] - lq) % 360.0       # how far back from the station the natal planet lies
+            if back <= e["arc_deg"]:
+                inside.append({"natal_planet": q, "degrees_from_retro_station": round(back, 2)})
+        signs_touched = sorted({e["start_sign"], e["end_sign"]})
+        rows.append({"from": T.jd_date(e["start"]), "to": T.jd_date(e["end"]), "age_from": round(T.age_at(chart, e["start"]), 2),
+                     "age_to": round(T.age_at(chart, e["end"]), 2), "days": round(e["end"] - e["start"], 1),
+                     "retro_starts_at": "%s %s" % (D.SIGNS[e["start_sign"]], A.dms(A.deg_in_sign(e["start_lon"]))),
+                     "direct_again_at": "%s %s" % (D.SIGNS[e["end_sign"]], A.dms(A.deg_in_sign(e["end_lon"]))),
+                     "arc_deg": round(e["arc_deg"], 2), "kind": e["kind"],
+                     "natal_planets_inside_the_retro_arc": inside,
+                     "natal_planets_in_signs_touched": {D.SIGNS[sg]: chart.in_sign(sg) for sg in signs_touched},
+                     "began_before_range": e["began_before_range"], "ended_after_range": e["ended_after_range"]})
+    return {"planet": planet, "episodes": rows[:MAX_WINDOWS], "count": len(rows), "truncated": len(rows) > MAX_WINDOWS,
+            "note": ("S15 describes three kinds of retrogression; the ephemeris shows two (within a sign, and crossing back into the previous sign), which are the ones reported. "
+                     "Natal planets inside the arc are the ones lying in the stretch the planet covers while retrograde."),
+            "rule_ids": ["BNN-D05", "BNN-D06"], "source": "S15", "tier": "C"}
+
+
+def exchange_triggers(chart: Chart, opt: R.Opt, jd0: float, jd1: float, planets=("Jupiter", "Saturn")) -> dict:
+    """Windows in which Jupiter or Saturn transits a sign involved in a natal exchange (S16)."""
+    pairs = R.parivartana(chart, opt.friendship)
+    ctx = T.ctx_for(chart)
+    segs = {tp: T.sign_segments(ctx, tp, jd0, jd1) for tp in planets}
+    out = []
+    for pv in pairs:
+        a, b = pv["planets"]
+        rows = []
+        for tp in planets:
+            for np_ in (a, b):
+                for w in T.contact_windows(chart, tp, np_, [1], jd0, jd1, ctx, segs[tp]):
+                    r = T.window_row(chart, w)
+                    r.update({"transit_planet": tp, "in_the_sign_of_natal": np_})
+                    rows.append(r)
+        rows.sort(key=lambda r: r["from"])
+        both = []
+        if len(planets) == 2:
+            both = [{"from": T.jd_date(x["start"]), "to": T.jd_date(x["end"]), "days": round(x["end"] - x["start"], 1)}
+                    for x in T.intersect([w for w in _union(chart, planets[0], a, b, jd0, jd1, ctx, segs)], [w for w in _union(chart, planets[1], a, b, jd0, jd1, ctx, segs)])]
+        out.append({"exchange": pv["planets"], "signs": pv["signs"], "transit_windows": rows[:MAX_WINDOWS],
+                    "both_transit_planets_in_exchange_signs": both})
+    return {"exchanges": out, "has_exchange": bool(pairs), "rule_ids": ["BNN-P04"], "source": "S16", "tier": "C",
+            "note": "An exchange is said to activate when Jupiter or Saturn transits the signs involved; the windows are when that is true, not a forecast."}
+
+
+def _union(chart, tp, a, b, jd0, jd1, ctx, segs):
+    ws = T.contact_windows(chart, tp, a, [1], jd0, jd1, ctx, segs[tp]) + T.contact_windows(chart, tp, b, [1], jd0, jd1, ctx, segs[tp])
+    return [{"start": w["start"], "end": w["end"]} for w in ws]
+
+
+def progression(chart: Chart, ages: list[float], opt: R.Opt, planets=("Jupiter", "Saturn", "Rahu"), assume_degree: float = 15.0, method: str = "mean_motion") -> dict:
+    if method == "macro_micro":
+        return progression_macro_micro(chart, ages, opt, planets)
+    if method != "mean_motion":
+        raise ValueError("method must be mean_motion or macro_micro")
     rows = []
     w = D.weights(opt.weights)
     for a in ages:
@@ -161,9 +224,34 @@ def progression(chart: Chart, ages: list[float], opt: R.Opt, planets=("Jupiter",
             links.sort(key=lambda x: -x["weight"])
             row["progressed"].append({"planet": p, "sign": D.SIGNS[s], "same_sign_natal_planets": chart.in_sign(s, exclude=(p,)), "links": links})
         rows.append(row)
-    return {"progression": rows, "method": "chart-only mean-motion estimate: Jupiter ~0.99 y per sign, Saturn ~2.45 y, Rahu backwards ~1.55 y; starts from the natal sign "
+    return {"progression": rows, "method_name": "mean_motion", "method": "chart-only mean-motion estimate: Jupiter ~0.99 y per sign, Saturn ~2.45 y, Rahu backwards ~1.55 y; starts from the natal sign "
                                            "with the remainder of the first sign taken from the natal degree (assumed %.0f° if unknown)" % assume_degree,
             "caution": "can differ from real ingress dates by a year or more; use bnn_transit_* for dates", "rule_ids": ["BNN-T07"], "source": "S7", "tier": "C"}
+
+
+def progression_macro_micro(chart: Chart, ages: list[float], opt: R.Opt, planets=("Jupiter", "Saturn", "Rahu")) -> dict:
+    w = D.weights(opt.weights)
+    rows = []
+    for a in ages:
+        row = {"age": a, "progressed": []}
+        for p in planets:
+            if not chart.has(p):
+                continue
+            mm = T.macro_micro(chart, p, a)
+            s_ = mm["micro_sign"]
+            links = [{"natal_planet": q, "position_from_natal": D.pos_from(chart.sign(q), s_), "weight": w[D.pos_from(chart.sign(q), s_)]}
+                     for q in chart.planets if q != p and w[D.pos_from(chart.sign(q), s_)] > 0]
+            links.sort(key=lambda x: -x["weight"])
+            row["progressed"].append({"planet": p, "macro_sign": D.SIGNS[mm["macro_sign"]], "micro_sign": D.SIGNS[s_],
+                                      "macro_cycle_number": mm["macro_cycle_number"], "years_into_cycle": mm["years_into_cycle"],
+                                      "same_sign_natal_planets_in_micro_sign": chart.in_sign(s_, exclude=(p,)),
+                                      "natal_planets_in_macro_sign": chart.in_sign(mm["macro_sign"], exclude=(p,)),
+                                      "degrees_per_year": mm["degrees_per_year"], "links": links})
+        rows.append(row)
+    return {"progression": rows, "method_name": "macro_micro",
+            "method": ("S15 macro/micro: the macro sign advances every cycle (Jupiter 12 y, Saturn 30 y, Rahu/Ketu 18 y backward); the micro sign restarts from the macro sign and "
+                       "advances one sign per 1 / 2.5 / 1.5 years. At age 13 Jupiter's micro sign is the natal sign + 2 (plain mean motion gives + 1)."),
+            "caution": "one practitioner's method (tier C); can differ from real ingress dates; use bnn_transit_* for dates", "rule_ids": ["BNN-T10"], "source": "S15", "tier": "C"}
 
 
 def bhrigu_report(chart: Chart, opt: R.Opt, jd0: Optional[float] = None, jd1: Optional[float] = None, planets=("Jupiter", "Saturn", "Rahu", "Ketu")) -> dict:

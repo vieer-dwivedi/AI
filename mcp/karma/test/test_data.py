@@ -16,7 +16,9 @@ from karma_sources import SOURCE_BY_ID, SOURCES
 from karma_stories import STORIES
 from karma_texts import TEXTS
 
-CONCEPTS = CONCEPTS_1 + CONCEPTS_2
+from karma_extra2 import EXTRA_CONCEPTS
+
+CONCEPTS = CONCEPTS_1 + CONCEPTS_2 + EXTRA_CONCEPTS
 CONCEPT_IDS = {c["id"] for c in CONCEPTS}
 TEXT_IDS = {t["id"] for t in TEXTS}
 VALID_VER = {"verified_online", "recalled_standard", "fragment_online"}

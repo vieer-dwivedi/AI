@@ -392,7 +392,7 @@ def sun_month_ratings(state: ChartState, year: Optional[int] = None) -> dict[str
             for x in segs]
     return {"settings": E.settings_echo(ctx), "year": y, "months": rows, "best_months": [r["sun_sign"] for r in sorted(rows, key=lambda r: -r["sav"])[:3]],
             "weakest_months": [r["sun_sign"] for r in sorted(rows, key=lambda r: r["sav"])[:3]],
-            "source": "BPHS (Samudaya chapter): the Sun's solar month in a sign with more than 30 rekhas is auspicious for functions like marriage; thin signs are avoided."}
+            "source": "BPHS Samudaya chapter v. 29-31: the month (and year, nakshatra) of a sign with more than 30 rekhas is auspicious; check Ashtakavarga before functions like marriage."}
 
 
 def moon_day_ratings(state: ChartState, start: Optional[str] = None, days: int = 30) -> dict[str, Any]:

@@ -14,10 +14,10 @@ title: Dreams in Buddhist literature
 category: world
 stance: tradition
 tags: buddhist, maya, white elephant, pasenadi, mahasupina jataka, five great dreams, dream yoga, simile
-sources: mahasupina-jataka, dream-yoga-mdpi
-related: case_maya, case_pasenadi, dream_yoga_tibetan, philosophical_schools_on_dreams
+sources: mahasupina-jataka, dream-yoga-mdpi, jain-bhagavati
+related: case_maya, case_pasenadi, dream_yoga_tibetan, philosophical_schools_on_dreams, jain_bhagavati_five_dreams
 
-Three threads. (1) Birth narratives: Queen Maya dreams that a white elephant enters her side before the Buddha's conception. (2) Interpretation by the Buddha: the Mahasupina Jataka (no. 77) tells of sixteen dreams of King Pasenadi of Kosala, which the Buddha reads as signs of coming decline of the age; the Anguttara Nikaya (5.196) records five great dreams of the Buddha himself before his awakening. (3) Philosophy and practice: the dream is a standard simile for the emptiness of phenomena (one of the ten similes), and Tibetan Buddhism makes dream practice one of the Six Yogas of Naropa (dream_yoga_tibetan).
+Three threads. (1) Birth narratives: Queen Maya dreams that a white elephant enters her side before the Buddha's conception. (2) Interpretation by the Buddha: the Mahasupina Jataka (no. 77) tells of sixteen dreams of King Pasenadi of Kosala, which the Buddha reads as signs of coming decline of the age; the Anguttara Nikaya (5.196) records five great dreams of the Buddha himself before his awakening. (3) Philosophy and practice: the dream is a standard simile for the emptiness of phenomena (one of the ten similes), and Tibetan Buddhism makes dream practice one of the Six Yogas of Naropa (dream_yoga_tibetan). A survey of Jain literature adds that the Lalitavistara says the Bodhisattva was skilled in the science of dreams (see jain_bhagavati_five_dreams).
 
 === islamic_three_types
 title: The three kinds of dream in Islam

@@ -90,7 +90,7 @@ category: foundations
 stance: text
 tags: vedanta, nyaya, yoga, buddhism, yoga vasishtha, gaudapada, false recollection
 sources: tendulkar2010, gaudapada, yoga-vasishtha, yoga-sutra, mandukya
-related: four_states_mandukya, brihadaranyaka_dream, yoga_sutra_1_38
+related: four_states_mandukya, brihadaranyaka_dream, yoga_sutra_1_38, vaisheshika_dream_causes
 
 Vedanta (Gaudapada's Mandukya Karika, ch. 2, Vaitathya-prakarana): dream objects are unreal because they are seen inside the body, limited in time and place; waking is then argued to be unreal in the same way. Shankara and later Advaita use the dream constantly as an analogy for the world.
 
@@ -102,7 +102,7 @@ Nyaya and Vaisheshika: per the survey by Tendulkar & Dwivedi, the commentators B
 
 Buddhist schools: the dream is one of the standard similes for the emptiness of phenomena (one of the ten similes in the Mahaprajnaparamita-shastra), and Tibetan tantra turns the simile into a practice (dream_yoga_tibetan).
 
-Charvaka (materialist): contributes nothing on dreams, per the same survey.
+Charvaka (materialist): contributes nothing on dreams, per the same survey. For the Vaisheshika scheme of three dream-causes (impression, humoral disturbance, unseen agency) see vaisheshika_dream_causes.
 
 === read_responsibly
 title: How to use dream lore responsibly

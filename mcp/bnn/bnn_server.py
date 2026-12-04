@@ -24,7 +24,7 @@ from bnn_chart import ChartInput
 
 mcp = FastMCP("bnn")
 
-WEIGHTS_HELP = "Relation weights: rao_percent (default 100/75/50/25/15), check_order (2/12/7 first), equal."
+WEIGHTS_HELP = "Relation weights: rao_percent (default 100/75/50/25/15), check_order (2/12/7 first), equal, kumar_directional (S15)."
 FRIEND_HELP = "Friend/enemy table: nadi_saptarishis (default) or parashari_natural."
 RANGE_HELP = "Range: start/end as YYYY-MM-DD, or from_age/to_age in years."
 
@@ -50,8 +50,8 @@ def tool(fn: Callable[..., Any]) -> Callable[..., Any]:
     return mcp.tool()(wrapper)
 
 
-def _opt(weights="rao_percent", friendship="nadi_saptarishis", node_dignity="none", use_parivartana=False) -> R.Opt:
-    return R.Opt(weights, friendship, node_dignity, use_parivartana).validate()
+def _opt(weights="rao_percent", friendship="nadi_saptarishis", node_dignity="none", use_parivartana=False, node_aspects="uniform") -> R.Opt:
+    return R.Opt(weights, friendship, node_dignity, use_parivartana, node_aspects).validate()
 
 
 def _chart(c: ChartInput) -> C.Chart:
@@ -89,7 +89,8 @@ def bnn_overview() -> dict[str, Any]:
             "chart": ["bnn_build_chart", "bnn_planet_relations", "bnn_read_planet", "bnn_read_relation", "bnn_sequence", "bnn_rahu_ketu_axis",
                       "bnn_parivartana", "bnn_movement", "bnn_conjunction_themes", "bnn_sign_sensitivity", "bnn_bhrigu_bindu"],
             "events": ["bnn_marriage", "bnn_children", "bnn_career", "bnn_education", "bnn_siblings", "bnn_parents", "bnn_pilgrimage", "bnn_wealth_property", "bnn_body_signatures", "bnn_full_report"],
-            "timing": ["bnn_transit_snapshot", "bnn_transit_contacts", "bnn_slow_rounds", "bnn_double_transit", "bnn_bandhana", "bnn_event_windows", "bnn_progression"],
+            "timing": ["bnn_transit_snapshot", "bnn_transit_contacts", "bnn_slow_rounds", "bnn_double_transit", "bnn_bandhana", "bnn_event_windows", "bnn_progression",
+                       "bnn_retrograde_episodes", "bnn_exchange_triggers"],
         },
         "disclaimer": D.DISCLAIMER,
     }
@@ -216,11 +217,12 @@ def bnn_build_chart(chart: ChartInput, weights: str = "rao_percent", friendship:
 
 @tool
 def bnn_planet_relations(chart: ChartInput, planet: Optional[str] = None, weights: str = "rao_percent", friendship: str = "nadi_saptarishis",
-                         use_parivartana: bool = False) -> dict[str, Any]:
+                         use_parivartana: bool = False, node_aspects: str = "uniform") -> dict[str, Any]:
     """Relations by position. With `planet`: every other planet's position counted from it (class, weight, friend/enemy both ways).
-    Without: the full position matrix and the linked pairs, strongest first."""
+    Without: the full position matrix and the linked pairs, strongest first. node_aspects = uniform (default) or no_seventh_for_nodes (Rahu/Ketu do not
+    link by the 7th: BNN-N05, tier C)."""
     ch = _chart(chart)
-    o = _opt(weights, friendship, use_parivartana=use_parivartana)
+    o = _opt(weights, friendship, use_parivartana=use_parivartana, node_aspects=node_aspects)
     w = R.working(ch, o)
     if planet:
         p = D.norm_planet(planet)
@@ -231,11 +233,11 @@ def bnn_planet_relations(chart: ChartInput, planet: Optional[str] = None, weight
 
 @tool
 def bnn_read_planet(chart: ChartInput, planet: str, on_date: Optional[str] = None, weights: str = "rao_percent", friendship: str = "nadi_saptarishis",
-                    node_dignity: str = "none", use_parivartana: bool = False) -> dict[str, Any]:
+                    node_dignity: str = "none", use_parivartana: bool = False, node_aspects: str = "uniform") -> dict[str, Any]:
     """Rao's five-factor reading of one planet plus Basic Rules checks (kartari, 7th, friend support, exaltation/debilitation, exchange, node side).
     With birth data and `on_date` (default: skipped), transit Jupiter's position relative to the planet is added."""
     ch = _chart(chart)
-    o = _opt(weights, friendship, node_dignity, use_parivartana)
+    o = _opt(weights, friendship, node_dignity, use_parivartana, node_aspects)
     p = D.norm_planet(planet)
     js = None
     if on_date and ch.source == "birth":
@@ -273,9 +275,15 @@ def bnn_rahu_ketu_axis(chart: ChartInput, pairs: Optional[list[list[str]]] = Non
 
 @tool
 def bnn_parivartana(chart: ChartInput) -> dict[str, Any]:
-    """Exchanges of signs between planets (read as each in its own sign), neecha bhanga flag, and third planets joined to the pair."""
+    """Exchanges of signs between planets (read as each in its own sign): dignity before and after the swap, companions before and after, closeness by degree,
+    neecha bhanga flag, third planets joined to the pair; plus nakshatra-level exchanges when degrees are known (S15, tier C)."""
     ch = _chart(chart)
-    return {"exchanges": R.parivartana(ch), "rule_ids": ["BNN-P01", "BNN-P02"]}
+    out = {"exchanges": R.parivartana(ch), "rule_ids": ["BNN-P01", "BNN-P02", "BNN-P03"]}
+    try:
+        out["nakshatra_exchanges"] = R.nakshatra_exchange(ch)
+    except ValueError as exc:
+        out["nakshatra_exchanges"] = {"skipped": str(exc)}
+    return out
 
 
 @tool
@@ -287,10 +295,10 @@ def bnn_movement(chart: ChartInput) -> dict[str, Any]:
 
 @tool
 def bnn_conjunction_themes(chart: ChartInput, min_weight: float = 15, planet: Optional[str] = None, weights: str = "rao_percent",
-                           friendship: str = "nadi_saptarishis") -> dict[str, Any]:
+                           friendship: str = "nadi_saptarishis", node_aspects: str = "uniform") -> dict[str, Any]:
     """Linked planet pairs with weight, mutual attitudes, a documented note when one exists (source-tagged), and the composed karakatwas of the two planets."""
     ch = _chart(chart)
-    o = _opt(weights, friendship)
+    o = _opt(weights, friendship, node_aspects=node_aspects)
     return {"pairs": R.pair_themes(ch, o, min_weight, [D.norm_planet(planet)] if planet else None), "options_used": o.as_dict(),
             "note": "Documented notes come from Rao's worked charts or lineage notes; 'composed_karakatwas' is the union of the two planets' themes, not a verdict."}
 
@@ -466,11 +474,34 @@ def bnn_event_windows(chart: ChartInput, event: str, start: Optional[str] = None
 
 
 @tool
-def bnn_progression(chart: ChartInput, ages: list[float], planets: Optional[list[str]] = None, assume_degree: float = 15.0, weights: str = "rao_percent") -> dict[str, Any]:
+def bnn_progression(chart: ChartInput, ages: list[float], planets: Optional[list[str]] = None, assume_degree: float = 15.0, weights: str = "rao_percent",
+                    method: str = "mean_motion") -> dict[str, Any]:
     """Chart-only (works for manual charts): the sign Jupiter/Saturn/Rahu has reached at given ages by mean motion from the natal sign, with links to natal planets.
-    A rough estimate; use bnn_transit_* for real dates."""
+    method = mean_motion (default: the planet starts at its natal sign and advances by mean sign-time) or macro_micro (S15: the macro sign advances each cycle,
+    the micro sign restarts from it; DIFF-15). Rough estimates; use bnn_transit_* for real dates."""
     ch = _chart(chart)
     if not ages or len(ages) > 60 or any(a < 0 or a > 130 for a in ages):
         raise ValueError("ages: 1-60 values between 0 and 130")
     ps = tuple(D.norm_planet(p) for p in planets) if planets else ("Jupiter", "Saturn", "Rahu")
-    return G.progression(ch, ages, _opt(weights), ps, assume_degree)
+    return G.progression(ch, ages, _opt(weights), ps, assume_degree, method)
+
+
+@tool
+def bnn_retrograde_episodes(chart: ChartInput, planet: str = "Jupiter", start: Optional[str] = None, end: Optional[str] = None, from_age: Optional[float] = None,
+                            to_age: Optional[float] = None) -> dict[str, Any]:
+    """Birth data. Retrograde episodes of Mercury, Venus, Mars, Jupiter or Saturn: station dates, the sign and degree where it turns retrograde and direct, the arc covered,
+    whether it stays in one sign or crosses back, and the natal planets lying inside that arc (S15, tier C). Default range: birth to age 60."""
+    ch = _chart(chart)
+    p = D.norm_planet(planet)
+    j0, j1 = _range(ch, start, end, from_age, to_age, 0.0, 60.0)
+    return G.retrograde_episodes(ch, p, j0, j1)
+
+
+@tool
+def bnn_exchange_triggers(chart: ChartInput, start: Optional[str] = None, end: Optional[str] = None, from_age: Optional[float] = None, to_age: Optional[float] = None,
+                          friendship: str = "nadi_saptarishis") -> dict[str, Any]:
+    """Birth data. For each natal exchange of signs, the windows in which transit Jupiter or Saturn is in the sign of either partner, and when both are (S16, tier C).
+    Returns has_exchange = false when the chart has no exchange. Default range: birth to age 90."""
+    ch = _chart(chart)
+    j0, j1 = _range(ch, start, end, from_age, to_age)
+    return G.exchange_triggers(ch, _opt(friendship=friendship), j0, j1)

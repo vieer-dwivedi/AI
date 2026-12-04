@@ -31,6 +31,7 @@ import kp_longevity as lg
 import kp_matching as mt
 import kp_medical as med
 import kp_methods as km
+import kp_partnership as ptn
 import kp_moment as mo
 import kp_place as pl
 import kp_muhurta as mh
@@ -700,6 +701,20 @@ def get_health_facts(state: KPState, start: Optional[str] = None, end: Optional[
         s, e = _window(state, start, end, 5)
         d = da.make_dasha(chart, bdt)
         out = med.health_facts(chart, d, s, e, include_periods, limit, levels)
+        out["birth"] = state.summary()
+        return out
+
+
+@tool
+def get_partnership_facts(state: KPState, levels: Optional[str] = None) -> dict[str, Any]:
+    """KP 7th-cusp partnership listing, facts of published rules only (no prediction): the 7th cusp lords, the houses its sub lord signifies, the
+    promise houses 2 / 7 / 11 and the opposing houses, the 'happy marital life' rule (CSL Venus or Jupiter with 2 and 11), the 'more than one marriage / partner'
+    rule (CSL Mercury or in a dual sign, with 2 and 11), the business-partnership rules (CSL's star lord with 6 and 11; breaks with 6 and 12; one-sided
+    benefit 5-8-12; powerful opponent 7-8-12-5) and the traditional direction from the 7th cusp sign. Partner appearance / profession tables are left out
+    on purpose (sources contradict). For timing use find_event_periods(marriage); for two charts use get_kp_matching."""
+    with core.calc(state) as ctx:
+        chart, _ = _natal(ctx, state)
+        out = ptn.partnership_facts(chart, levels)
         out["birth"] = state.summary()
         return out
 

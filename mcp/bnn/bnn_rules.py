@@ -19,6 +19,7 @@ class Opt:
     friendship: str = D.DEFAULT_FRIENDSHIP
     node_dignity: str = "none"
     use_parivartana: bool = False
+    node_aspects: str = "uniform"
 
     def validate(self) -> "Opt":
         D.weights(self.weights)
@@ -26,11 +27,21 @@ class Opt:
             raise ValueError("friendship must be one of %s" % D.FRIENDSHIP_SCHOOLS)
         if self.node_dignity not in D.NODE_DIGNITY_SCHOOLS:
             raise ValueError("node_dignity must be one of %s" % list(D.NODE_DIGNITY_SCHOOLS))
+        if self.node_aspects not in D.NODE_ASPECT_MODES:
+            raise ValueError("node_aspects must be one of %s" % D.NODE_ASPECT_MODES)
         return self
 
     def as_dict(self) -> dict:
         return {"weights": self.weights, "friendship": self.friendship, "node_dignity": self.node_dignity,
-                "use_parivartana": self.use_parivartana}
+                "use_parivartana": self.use_parivartana, "node_aspects": self.node_aspects}
+
+
+def eff_weight(opt: Opt, a: str, b: str, n: int) -> float:
+    """Weight of position n between planets a and b. Option no_seventh_for_nodes removes the 7th link when either planet is Rahu or Ketu (BNN-N05)."""
+    w = D.weights(opt.weights)[n]
+    if opt.node_aspects == "no_seventh_for_nodes" and n == 7 and (a in D.NODES or b in D.NODES):
+        return 0
+    return w
 
 
 def sname(i: int) -> str:
@@ -38,6 +49,20 @@ def sname(i: int) -> str:
 
 
 # ------------------------------------------------------------------------------------------ dignity
+def dignity_in_sign(planet: str, sign: int, node_school: str = "none") -> str:
+    if planet in D.EXALT:
+        ex = D.EXALT[planet][0]
+        if sign == ex:
+            return "exalted"
+        if sign == (ex + 6) % 12:
+            return "debilitated"
+        return "own_sign" if sign in D.OWN[planet] else "neutral_sign"
+    sch = D.NODE_DIGNITY_SCHOOLS[node_school].get(planet)
+    if sch:
+        return "exalted" if sign == sch["exalt"] else "debilitated" if sign == sch["debil"] else "neutral_sign"
+    return "neutral_sign"
+
+
 def dignity(chart: Chart, planet: str, node_school: str = "none") -> dict:
     sign = chart.sign(planet)
     lord = D.SIGN_LORD[sign]
@@ -63,7 +88,8 @@ def sign_lord_attitude(planet: str, sign: int, school: str) -> str:
 
 
 # ------------------------------------------------------------------------------------------ parivartana
-def parivartana(chart: Chart) -> list[dict]:
+def parivartana(chart: Chart, friendship: str = D.DEFAULT_FRIENDSHIP) -> list[dict]:
+    """Exchanges of signs, analysed before and after the swap (S15): dignity, companions, and closeness by degree."""
     out = []
     ps = [p for p in D.SEVEN if chart.has(p)]
     for i, a in enumerate(ps):
@@ -71,11 +97,40 @@ def parivartana(chart: Chart) -> list[dict]:
             if D.SIGN_LORD[chart.sign(a)] == b and D.SIGN_LORD[chart.sign(b)] == a:
                 debil = [p for p in (a, b) if dignity(chart, p)["state"] == "debilitated"]
                 third = [p for p in chart.planets if p not in (a, b) and chart.sign(p) in (chart.sign(a), chart.sign(b))]
-                out.append({"planets": [a, b], "signs": [sname(chart.sign(a)), sname(chart.sign(b))],
-                            "both_debilitated_neecha_bhanga": len(debil) == 2,
-                            "third_planets_joined": third,
-                            "third_planet_note": ("their karakatwas suffer (rule BNN-P02)" if third else None),
-                            "rule_ids": ["BNN-P01", "BNN-P02"]})
+                sa, sb = chart.sign(a), chart.sign(b)       # a sits in b's sign; after the swap a goes to sb... see below
+                comp_now = {a: [p for p in chart.in_sign(sa) if p not in (a,)], b: [p for p in chart.in_sign(sb) if p not in (b,)]}
+                # after the swap a occupies the sign b occupies now (a's own sign) and b the sign a occupies now
+                comp_after = {a: [p for p in chart.in_sign(sb) if p != b], b: [p for p in chart.in_sign(sa) if p != a]}
+                att = lambda owner, lst: {q: D.attitude(owner, q, friendship) for q in lst}
+                row = {"planets": [a, b], "signs": [sname(sa), sname(sb)],
+                       "both_debilitated_neecha_bhanga": len(debil) == 2,
+                       "third_planets_joined": third,
+                       "third_planet_note": ("their karakatwas suffer (rule BNN-P02)" if third else None),
+                       "dignity_before": {a: dignity_in_sign(a, sa), b: dignity_in_sign(b, sb)},
+                       "dignity_after_swap": {a: dignity_in_sign(a, sb), b: dignity_in_sign(b, sa)},
+                       "companions_before": {k: {"planets": v, "attitudes": att(k, v)} for k, v in comp_now.items()},
+                       "companions_after_swap": {k: {"planets": v, "attitudes": att(k, v)} for k, v in comp_after.items()},
+                       "rule_ids": ["BNN-P01", "BNN-P02", "BNN-P03", "BNN-P04"]}
+                if chart.placements[a].lon is not None and chart.placements[b].lon is not None:
+                    da, db = chart.placements[a].deg, chart.placements[b].deg
+                    row["degrees_in_sign"] = {a: round(da, 3), b: round(db, 3)}
+                    row["degree_gap_within_sign"] = round(abs(da - db), 3)
+                    row["close_by_degree"] = abs(da - db) <= 3.0
+                out.append(row)
+    return out
+
+
+def nakshatra_exchange(chart: Chart) -> list[dict]:
+    """Planets that sit in each other's nakshatras (A in a nakshatra ruled by B, B in one ruled by A). Needs degrees. Source S15 (tier C)."""
+    if not chart.has_degrees:
+        raise ValueError("nakshatra exchange needs degrees (birth data, or manual positions with `degree`/`longitude`)")
+    out = []
+    ps = chart.planets
+    for i, a in enumerate(ps):
+        for b in ps[i + 1:]:
+            na, nb = A.nakshatra_of(chart.lon(a)), A.nakshatra_of(chart.lon(b))
+            if na["lord"] == b and nb["lord"] == a:
+                out.append({"planets": [a, b], "nakshatras": {a: na["name"], b: nb["name"]}, "rule_ids": ["BNN-P03"], "source": "S15", "tier": "C"})
     return out
 
 
@@ -98,7 +153,6 @@ def working(chart: Chart, opt: Opt) -> Chart:
 
 # ------------------------------------------------------------------------------------------ relations
 def relations(chart: Chart, planet: str, opt: Opt) -> list[dict]:
-    w = D.weights(opt.weights)
     out = []
     ps = chart.sign(planet)
     for other in chart.planets:
@@ -108,10 +162,10 @@ def relations(chart: Chart, planet: str, opt: Opt) -> list[dict]:
         back = D.pos_from(chart.sign(other), ps)
         out.append({
             "planet": other, "sign": sname(chart.sign(other)), "position_from": n, "position_class": D.POSITION_CLASS[n],
-            "role": D.POSITION_ROLE[n], "weight": w[n], "reverse_position": back,
+            "role": D.POSITION_ROLE[n], "weight": eff_weight(opt, planet, other, n), "reverse_position": back,
             "attitude_of_studied": D.attitude(planet, other, opt.friendship),
             "attitude_of_other": D.attitude(other, planet, opt.friendship),
-            "related": n in D.RELATED_POSITIONS,
+            "related": n in D.RELATED_POSITIONS and eff_weight(opt, planet, other, n) > 0,
         })
     out.sort(key=lambda r: (-r["weight"], D.PLANETS.index(r["planet"])))
     return out
@@ -125,15 +179,15 @@ def matrix(chart: Chart, opt: Opt) -> dict:
 
 def linked_pairs(chart: Chart, opt: Opt, min_weight: float = 1) -> list[dict]:
     """Unordered planet pairs that are related, strongest first. A pair's weight uses the position of b from a."""
-    w = D.weights(opt.weights)
     out = []
     ps = chart.planets
     for i, a in enumerate(ps):
         for b in ps[i + 1:]:
             n = D.pos_from(chart.sign(a), chart.sign(b))
-            if w[n] >= min_weight:
+            wt = eff_weight(opt, a, b, n)
+            if wt >= min_weight:
                 out.append({"pair": [a, b], "position_of_second_from_first": n, "position_of_first_from_second": D.pos_from(chart.sign(b), chart.sign(a)),
-                            "class": D.POSITION_CLASS[n], "weight": w[n]})
+                            "class": D.POSITION_CLASS[n], "weight": wt})
     out.sort(key=lambda r: (-r["weight"], r["pair"]))
     return out
 
@@ -379,7 +433,6 @@ _PAIR_NOTES_C = {
 
 
 def pair_themes(chart: Chart, opt: Opt, min_weight: float = 15, planets: Optional[list] = None) -> list[dict]:
-    w = D.weights(opt.weights)
     out = []
     ps = chart.planets
     for i, a in enumerate(ps):
@@ -387,13 +440,14 @@ def pair_themes(chart: Chart, opt: Opt, min_weight: float = 15, planets: Optiona
             if planets and a not in planets and b not in planets:
                 continue
             n = D.pos_from(chart.sign(a), chart.sign(b))
-            if w[n] < min_weight or w[n] == 0:
+            wt = eff_weight(opt, a, b, n)
+            if wt < min_weight or wt == 0:
                 continue
             note = _PAIR_NOTES.get(frozenset([a, b]))
             extra = _PAIR_NOTES_C.get(frozenset([a, b]))
             ta, tb = D.PLANET_THEMES[a], D.PLANET_THEMES[b]
             out.append({
-                "pair": [a, b], "position_of_second_from_first": n, "class": D.POSITION_CLASS[n], "weight": w[n],
+                "pair": [a, b], "position_of_second_from_first": n, "class": D.POSITION_CLASS[n], "weight": wt,
                 "attitudes": {"%s_to_%s" % (a, b): D.attitude(a, b, opt.friendship), "%s_to_%s" % (b, a): D.attitude(b, a, opt.friendship)},
                 "documented_note": ({"text": note[0], "source": note[1], "tier": D.SOURCES[note[1]]["tier"]} if note else None),
                 "extra_tier_c_note": ({"text": extra[0], "source": extra[1], "tier": D.SOURCES[extra[1]]["tier"]} if extra else None),
@@ -474,10 +528,17 @@ def describe_chart(chart: Chart, opt: Opt) -> dict:
                "dignity": d["state"], "sign_lord": d["sign_lord"],
                "sign_lord_attitude": sign_lord_attitude(p, pl.sign, opt.friendship), "modality": D.MODALITY[pl.sign],
                "element": D.ELEMENT[pl.sign]}
+        row["sign_gender"] = D.SIGN_GENDER[pl.sign]
         if pl.lon is not None:
             row.update({"longitude": round(pl.lon, 4), "degree_in_sign": A.dms(pl.deg), "nakshatra": A.nakshatra_of(pl.lon)})
             if pl.speed is not None:
                 row["speed_deg_per_day"] = round(pl.speed, 4)
+                if p in D.STATIONARY_SPEED:
+                    row["stationary"] = abs(pl.speed) < D.STATIONARY_SPEED[p]
+            if chart.has("Sun") and chart.placements["Sun"].lon is not None and p not in ("Sun",) + tuple(D.NODES):
+                dist = abs(A.angle_diff(pl.lon, chart.placements["Sun"].lon))
+                row["distance_from_sun_deg"] = round(dist, 2)
+                row["combust"] = dist <= D.COMBUST_ORB[p]
         rows.append(row)
     return {"planets": rows, "signs": {sname(i): chart.in_sign(i) for i in range(12) if chart.in_sign(i)},
             "parivartana": parivartana(chart) or None}

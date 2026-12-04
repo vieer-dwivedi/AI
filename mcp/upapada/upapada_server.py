@@ -85,6 +85,19 @@ def upapada_timing(state: ChartState, start: date, end: date, max_rows: int = 60
 
 
 @tool
+def chara_dasha(state: ChartState, exaltation_adjustment: bool = True, cycles: int = 2, with_antardashas: bool = True) -> dict[str, Any]:
+    """Jaimini Chara dasa (K.N. Rao convention) with antardashas. exaltation_adjustment: +1/-1 year for an exalted/debilitated sign lord (source-conflict option). cycles: 1 or 2 (2nd cycle = 12 minus first). Dates need birth data."""
+    return E.chara_dasha(state, exaltation_adjustment, cycles, with_antardashas)
+
+
+@tool
+def chara_marriage_windows(state: ChartState, start: date, end: date, min_antardasha_score: int = 2, exaltation_adjustment: bool = True,
+                           cycles: int = 2, max_rows: int = 40) -> dict[str, Any]:
+    """Chara antardashas between two dates whose sign connects (contains/aspects) to K.N. Rao's marriage points: Darakaraka, DK in Navamsa, Darapada, UL, 7th lord, 7th from Navamsa lagna; also 2nd/7th from UL. Heuristic over-generating checklist: narrow with upapada_timing."""
+    return E.chara_marriage_windows(state, start, end, min_antardasha_score, exaltation_adjustment, cycles, max_rows)
+
+
+@tool
 def navamsa_upapada(state: ChartState) -> dict[str, Any]:
     """UL, Arudha Lagna and Darapada computed inside the Navamsa (D9) chart, next to the rasi UL."""
     return E.navamsa_upapada(state)

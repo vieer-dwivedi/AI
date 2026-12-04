@@ -232,7 +232,7 @@ CONCEPTS_2: list[dict] = [
         "summary": "Whether effort or destiny governs life; classical answers mostly make them factors of one process rather than rivals.",
         "explanation": [
             "Gītā 18.14 lists five factors of action — the seat, the doer, the instruments, the varied efforts and, fifth, daiva. So destiny is one factor of five, not the sole one.",
-            "The Yoga Vāsiṣṭha is the great classical champion of self-effort: daiva is nothing but one's own earlier effort, and present effort can override it. (Discourses in Book II; sarga numbers vary by edition.)",
+            "The Yoga Vāsiṣṭha is the great classical champion of self-effort: daiva is nothing but one's own earlier effort, and present effort can override it. (II.6.1, II.9.2.) A classical definition says the same: 'pūrvajanmakṛtaṃ karma taddaivam iti kathyate'. The Mahābhārata (13.6.7) and Hitopadeśa instead make both necessary (seed and field; two wheels).",
             "Ramana: destiny concerns only the body, and destiny and free will co-exist while a sense of doership persists; both are transcended when it ends.",
             "The Buddha's Sīvaka Sutta (SN 36.21) is a classical argument against 'everything is past karma' — feelings arise from bile, phlegm, wind, climate, carelessness, assault and, as only one among them, kamma-vipāka.",
             "A practical synthesis: prārabdha is the hand dealt and the first arrow already shot; kriyamāṇa is how the hand is played and the next arrow's aim.",
@@ -242,8 +242,8 @@ CONCEPTS_2: list[dict] = [
         "etymology": "",
         "misconceptions": ["Fatalism is not the doctrine; it is a misuse of it."],
         "practical": "Ask of any difficulty: what part is fixed, what part is mine to act on?",
-        "see_also": ["prarabdha", "kriyamana", "dridha-adridha"],
-        "sources": ["bhagavad-gita", "yoga-vasistha", "ramana-talks", "sivaka-sutta"], "texts": ["bg-18-14", "bg-18-61", "bg-6-5", "sn-36-21", "ramana-two-registers"], "confidence": "high",
+        "see_also": ["prarabdha", "kriyamana", "dridha-adridha", "niyati-ajivika"],
+        "sources": ["bhagavad-gita", "yoga-vasistha", "ramana-talks", "sivaka-sutta", "mahabharata", "hitopadesha"], "texts": ["bg-18-14", "bg-18-61", "bg-18-63", "bg-6-5", "sn-36-21", "ramana-two-registers", "mbh-13-6-7", "hitopadesha-chariot", "daiva-definition", "yv-2-6-1", "yv-2-9-2", "subhashita-bird-wings"], "confidence": "high",
     },
     {
         "id": "nitya-naimittika", "term": "nitya / naimittika / kāmya / niṣiddha karma", "devanagari": "नित्य / नैमित्तिक / काम्य / निषिद्ध",

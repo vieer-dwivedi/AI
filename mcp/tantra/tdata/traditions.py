@@ -219,7 +219,7 @@ ENTRIES = [
        "Schools": "Nyingma, Kagyu, Sakya, Gelug, Jonang, Bon (parallel), Newar Vajrayana (Nepal), Shingon and Tendai-Taimitsu (Japan), Chinese Zhenyan (historical), Mongolian Buddhism.",
        "Core vows": "Fourteen root downfalls (Gelug listing) of tantric samaya, e.g., disparaging the guru, transgressing the vows, despising the aggregates, abandoning love (full list in the vajrayana-vows entry)."},
       aliases=["Mantrayana", "Tantrayana", "Guhyamantra", "Buddhist Tantra", "Esoteric Buddhism"], tags=["buddhist", "tibet", "mikkyo"],
-      related=["vajrayana-four-classes", "guhyasamaja", "hevajra-tantra", "chakrasamvara", "kalachakra", "shingon", "naropa", "six-yogas-naropa", "mahamudra", "dzogchen", "samaya-vows"],
+      related=["vajrayana-four-classes", "guhyasamaja-tantra", "hevajra-tantra", "chakrasamvara", "kalachakra-tantra", "shingon", "naropa", "six-yogas-naropa", "mahamudra", "dzogchen", "samaya-vows"],
       sources=["davidson-2002", "snellgrove-1987", "wayman-1977", "gray-2007", "orzech-2011"]),
 
     E("vajrayana-four-classes", "Four classes of Buddhist Tantra (Sarma)",
@@ -276,7 +276,7 @@ ENTRIES = [
       {"Aghora in Shaiva scripture": "Aghora is one of the five faces of Sadashiva (Sadyojata, Vamadeva, Aghora, Tatpurusha, Ishana) and the Aghora mantra is used in Siddhanta ritual.",
        "Aghori order": "Baba Kinaram (traditionally 17th-18th c.) is a founding figure of the Aghori order at Varanasi (dates uncertain); practices in cremation grounds are controversial and often romanticised.",
        "Study": "Robert Svoboda's 'Aghora' trilogy (1986-1998) is a personal account; the academic work by Jonathan Parry on death rites in Banaras (1994) offers context."},
-      tags=["aghora", "smashana", "shaiva"], related=["bhairava-tantras", "pancamukha-shiva", "smashana-sadhana"], sources=["sanderson-1988", "white-2003"], confidence="variant"),
+      tags=["aghora", "smashana", "shaiva"], related=["bhairava-tantras", "shiva-panchavaktra", "smashana-sadhana"], sources=["sanderson-1988", "white-2003"], confidence="variant"),
 
     E("kerala-tantra", "Kerala Tantra (Tantri tradition)",
       "The temple-ritual Tantra of Kerala, preserved by Tantri families (Taranallur, Puliyannur, etc.), whose standard handbook is Narayana's Tantrasamuccaya (c. 15th c.) with Shesha Samuccaya and Isanashivagurudevapaddhati; it blends Shaiva, Shakta, Vaishnava and Vedic elements with extensive Siddhanta-style purification.",
@@ -299,7 +299,7 @@ ENTRIES = [
       {"Main mantras": "Namokar Mantra (five obeisances), Uvasaggaharam Stotra (Bhadrabahu), Bhaktamara Stotra yantras (Manatunga, 7th c.), Logassa.",
        "Texts": "Bhairava-Padmavati-Kalpa (Mallisena), Jvalamalini Kalpa (Indranandi, 939 CE), Mantrarajarahasya (Simhatilaka Suri), Siddhachakra-Yantra worship.",
        "Doctrine": "Mantra is a vehicle of purification (not creation of results by divine grace); Jain tantra has Yakshis (Padmavati, Chakreshvari) as guardian deities."},
-      aliases=["Jaina Tantra", "Jain mantra"], tags=["jain", "mantra"], related=["navakar-mantra"], sources=["goudriaan-gupta-1981"], confidence="variant"),
+      aliases=["Jaina Tantra", "Jain mantra"], tags=["jain", "mantra"], related=["namokar-mantra"], sources=["goudriaan-gupta-1981"], confidence="variant"),
 
     E("sant-traditions", "Shabad-surati and Sant traditions (Sant mat)",
       "North Indian Sant traditions (Kabir, Nanak, Dadu, Radhasoami) emphasise inner sound (shabda) and repetition of the divine name (Nam simran) in ways that resonate with tantric nada yoga without using tantric ritual.",

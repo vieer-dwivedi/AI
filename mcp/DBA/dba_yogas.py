@@ -41,6 +41,21 @@ my own reading of the Sanskrit). The rest are written from memory of the common 
                         Jupiter). `yukte drishte` is read as "conjoins or aspects" for EACH named planet; aspects are the
                         whole-sign graha drishti of dba_context (7th for all, Mars 4/8, Jupiter 5/9, Saturn 3/10).
                BPHS 41.17 adds that results are to be judged by benefic / malefic and strength; not done here.
+  More BPHS ch.36 yogas, all read in the Devanagari on 2026-12-02, built only where no strength test is needed (benefic =
+  Venus, Mercury, Jupiter, and the Moon when waxing; every other planet incl. the nodes and a waning Moon is "not benefic"):
+    AMALA 36.5      the 10th house from the lagna (or from the Moon) is joined or aspected ONLY by benefics (at least one)
+    KALANIDHI 36.31 Jupiter in the 2nd or 5th from the lagna and (Mercury and Venus both join or aspect it, or it is in a
+                    sign of Mercury or Venus)
+    HARI / HARA / BRAHMA 36.35-36  benefics occupy ALL of: the 2nd, 12th and 8th from the 2nd lord (Hari); the 4th, 9th and 8th
+                    from the 7th lord (Hara); the 4th, 10th and 11th from the lagna lord (Brahma). "All" is the usual reading of
+                    the plural; the Sanskrit compound does not say it.
+    LAGNADHI 36.37  benefics in both the 7th and the 8th from the lagna, and no malefic joins or aspects either house
+    KUSUMA 36.29    lagna a fixed sign, Venus in a kendra, the Moon in a trikona (1/5/9) joined by a benefic, Saturn in the 10th
+    SRINATHA 36.18  the 7th lord exalted in the 10th house and the 10th lord joined with the 9th lord. The printed text reads
+                    `kImeshe` (corrupt); `kAmesha` = 7th lord is the standard reading. Because the 7th lord must be exalted in the
+                    10th SIGN, this can only occur for a Sagittarius lagna (Mercury in Virgo with the Sun): rare by construction.
+  Not built from ch.36 (they need a strength test or divisional charts): Kahala, Chamara, Shankha, Bheri, Mrigangka, Sarada,
+  Matsya (the `caturasra` houses are ambiguous), Kurma (needs amsas), Lakshmi, Kalpadruma, Parvata (`shuddha` ambiguous), 36.38-39.
   KHADGA       BPHS 36.25: the 9th lord in the 2nd house, the 2nd lord in the 9th house, and the lagna lord in a kendra or
                trikona. Fully structural (whole-sign houses).
 Written from memory, NOT checked against a text: BUDHA-ADITYA, CHANDRA-MANGALA, PARIVARTANA (the Maha / Khala / Dainya
@@ -67,6 +82,14 @@ STATUS = {
                        "(the verse does not list them)"),
     "YOGAKARAKA-SINGLE": STATUS_MEMORY,
     "KHADGA": "checked against the Devanagari of BPHS 36.25 (read 2026-12-01); structural reading, whole-sign houses",
+    "AMALA": "checked against the Devanagari of BPHS 36.5 (read 2026-12-02); benefic convention is mine",
+    "KALANIDHI": "checked against the Devanagari of BPHS 36.31 (read 2026-12-02); how the two clauses combine follows the usual reading",
+    "HARI": "checked against the Devanagari of BPHS 36.35 (read 2026-12-02); `all three houses occupied` is the usual reading",
+    "HARA": "checked against the Devanagari of BPHS 36.35 (read 2026-12-02); `all three houses occupied` is the usual reading",
+    "BRAHMA": "checked against the Devanagari of BPHS 36.36 (read 2026-12-02); `all three houses occupied` is the usual reading",
+    "LAGNADHI": "checked against the Devanagari of BPHS 36.37 (read 2026-12-02); benefic convention is mine",
+    "KUSUMA": "checked against the Devanagari of BPHS 36.29 (read 2026-12-02); Moon `in a trikona` read from the lagna",
+    "SRINATHA": "BPHS 36.18 (read 2026-12-02): the printed text is corrupt (`kImeshe`); 7th-lord reading is the standard emendation",
     "DHANA-5-11": "checked against the Devanagari of BPHS 41.2-8 (read 2026-12-01); structural reading, whole-sign houses",
     "DHANA-LAGNA": ("checked against the Devanagari of BPHS 41.9-15 (read 2026-12-01); `yukte drishte` read as conjoins or aspects "
                     "for each named planet, whole-sign graha drishti"),
@@ -99,6 +122,14 @@ DEFINITIONS = {
     "YOGAKARAKA-SINGLE": "one planet owns both a kendra (4/7/10) and a trikona (5/9)",
     "DHANA-5-11": "the 5th house is the own sign of X and holds X, and the 11th house holds the planets BPHS 41.2-8 names for X",
     "DHANA-LAGNA": "the lagna is the own sign of X and holds X, and each planet BPHS 41.9-15 names for X conjoins or aspects the lagna",
+    "AMALA": "the 10th house from the lagna or the Moon is joined or aspected only by benefics (BPHS 36.5)",
+    "KALANIDHI": "Jupiter in the 2nd or 5th, joined or aspected by Mercury and Venus or in a sign of either (BPHS 36.31)",
+    "HARI": "benefics in the 2nd, 12th and 8th from the 2nd lord (BPHS 36.35)",
+    "HARA": "benefics in the 4th, 9th and 8th from the 7th lord (BPHS 36.35)",
+    "BRAHMA": "benefics in the 4th, 10th and 11th from the lagna lord (BPHS 36.36)",
+    "LAGNADHI": "benefics in the 7th and 8th from the lagna with no malefic joining or aspecting either (BPHS 36.37)",
+    "KUSUMA": "fixed lagna, Venus in a kendra, Moon in a trikona with a benefic, Saturn in the 10th (BPHS 36.29)",
+    "SRINATHA": "7th lord exalted in the 10th house, 10th lord joined with the 9th lord (BPHS 36.18)",
     "KHADGA": "9th lord in the 2nd house, 2nd lord in the 9th house, lagna lord in a kendra or trikona (BPHS 36.25)",
 }
 
@@ -139,6 +170,11 @@ def _links(cx, a, b, wanted):
 def moon_is_waxing(cx):
     """Convention: the Moon is waxing when it is 0-180 deg ahead of the Sun (Shukla paksha)."""
     return 0 < (cx.pos["Moon"]["lon"] - cx.pos["Sun"]["lon"]) % 360 < 180
+
+
+def _benefic_set(cx):
+    """Benefics of the BPHS 36 conventions here: Jupiter, Venus, Mercury and the Moon when waxing."""
+    return {"Jupiter", "Venus", "Mercury"} | ({"Moon"} if moon_is_waxing(cx) else set())
 
 
 def gajakesari_check(cx):
@@ -253,6 +289,54 @@ def find_yogas(cx, links=DEFAULT_LINKS, gajakesari=DEFAULT_GAJAKESARI):
             out.append(_yoga(cx, "DHANA-LAGNA", "Dhana (BPHS 41.%d)" % verse, (x,) + need, {
                 "verse": "41.%d" % verse, "lagna_sign": ctx.SIGNS[cx.lagna],
                 "named_planets": {y: ("conjunction" if cx.sign[y] == cx.lagna else "aspect") for y in need}}))
+    # Further BPHS ch.36 yogas (no strength test needed)
+    ben = _benefic_set(cx)
+
+    def occupants(sign):
+        return [q for q in ctx.SEVEN + ctx.NODES if cx.sign[q] == sign]
+
+    def contact(sign):
+        return occupants(sign) + cx.aspects_on_sign(sign)
+    for ref_name, ref_sign in (("lagna", cx.lagna), ("moon", cx.moon_sign)):
+        s10 = (ref_sign + 9) % 12
+        cs = contact(s10)
+        if cs and all(q in ben for q in cs):
+            out.append(_yoga(cx, "AMALA", "Amala (10th from %s)" % ref_name, tuple(dict.fromkeys(cs)), {
+                "reference": ref_name, "tenth_sign": ctx.SIGNS[s10], "joined_by": occupants(s10), "aspected_by": cx.aspects_on_sign(s10)}))
+    sj = cx.sign["Jupiter"]
+    hj = ctx.count_from(cx.lagna, sj)
+    if hj in (2, 5):
+        cs = contact(sj)
+        via_contact = "Mercury" in cs and "Venus" in cs
+        via_sign = ctx.SIGN_LORD[sj] in ("Mercury", "Venus")
+        if via_contact or via_sign:
+            parts = ("Jupiter", "Mercury", "Venus") if via_contact else ("Jupiter", ctx.SIGN_LORD[sj])
+            out.append(_yoga(cx, "KALANIDHI", "Kalanidhi", parts, {
+                "jupiter_house": hj, "via_mercury_and_venus_contact": via_contact, "via_sign_of_mercury_or_venus": via_sign}))
+    for rid, name, lord_house, houses in (("HARI", "Hari", 2, (2, 12, 8)), ("HARA", "Hara", 7, (4, 9, 8)), ("BRAHMA", "Brahma", 1, (4, 10, 11))):
+        lord = cx.house_lord(lord_house)
+        found_b = {}
+        for h in houses:
+            sg = (cx.sign[lord] + h - 1) % 12
+            found_b[h] = [q for q in occupants(sg) if q in ben]
+        if all(found_b[h] for h in houses):
+            parts = tuple(dict.fromkeys([lord] + [q for h in houses for q in found_b[h]]))
+            out.append(_yoga(cx, rid, name, parts, {"lord": lord, "lord_house": lord_house,
+                                                     "benefics_by_house_from_lord": {str(h): found_b[h] for h in houses}}))
+    s7, s8 = (cx.lagna + 6) % 12, (cx.lagna + 7) % 12
+    b7, b8 = [q for q in occupants(s7) if q in ben], [q for q in occupants(s8) if q in ben]
+    if b7 and b8 and all(q in ben for q in contact(s7) + contact(s8)):
+        out.append(_yoga(cx, "LAGNADHI", "Lagnadhi", tuple(dict.fromkeys(b7 + b8)), {"benefics_7th": b7, "benefics_8th": b8}))
+    if cx.lagna in (1, 4, 7, 10) and ctx.count_from(cx.lagna, cx.sign["Venus"]) in KENDRA \
+            and ctx.count_from(cx.lagna, cx.sign["Moon"]) in TRIKONA + (5, 9) and ctx.count_from(cx.lagna, cx.sign["Saturn"]) == 10:
+        joiners = [q for q in occupants(cx.sign["Moon"]) if q != "Moon" and q in ben]
+        if joiners:
+            out.append(_yoga(cx, "KUSUMA", "Kusuma", tuple(dict.fromkeys(["Venus", "Moon", "Saturn"] + joiners)), {
+                "lagna_sign": ctx.SIGNS[cx.lagna], "moon_house": ctx.count_from(cx.lagna, cx.sign["Moon"]), "moon_joined_by": joiners}))
+    l7, l10, l9 = cx.house_lord(7), cx.house_lord(10), cx.house_lord(9)
+    if cx.sign[l7] == (cx.lagna + 9) % 12 and ctx.EXALT_SIGN.get(l7) == cx.sign[l7] and l9 != l10 and cx.sign[l10] == cx.sign[l9]:
+        out.append(_yoga(cx, "SRINATHA", "Srinatha", tuple(dict.fromkeys((l7, l10, l9))), {
+            "seventh_lord": l7, "tenth_lord": l10, "ninth_lord": l9, "sign": ctx.SIGNS[cx.sign[l9]]}))
     # Khadga (BPHS 36.25)
     l9, l2, l1 = cx.house_lord(9), cx.house_lord(2), cx.house_lord(1)
     h1 = ctx.count_from(cx.lagna, cx.sign[l1])

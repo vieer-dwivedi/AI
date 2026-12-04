@@ -51,7 +51,10 @@ GUIDE: dict = {
         "'remainder + 1' counted from Aries (not usual practice). The graha ruling a Shashtiamsa is the lord of its D60 sign (BPHS). Recensions differ: other lists "
         "name parts 5, 12-14, 16-19, 21-25 and 39 differently, and natures of #16 (Sarpa/Ahibhaga), #26 (Ardra) and #27 (Kalinasa) are given as benefic in some "
         "sources and malefic in the table used here; #36 Kantaka and #41 Kulanasa are disputed. These show as recension_notes. Jaimini practice reads the D60 through "
-        "the Atmakaraka (tool get_karaka_nadiamsa)."),
+        "the Atmakaraka (tool get_karaka_nadiamsa). Verification status: Santhanam's wording (as quoted on Wikipedia 'Shashtyamsha') confirms the lord-of-the-D60-sign "
+        "rule and the reversal of the NAME order in even signs, and states the sign as 'remainder + 1' without saying from where, which is why the from_aries reading is kept; "
+        "the even_reversed SIGN rule rests on user descriptions of JHora and could not be confirmed against code or text. A DEV Community comparison also found two "
+        "published name readings for one part among 16-18 (Sarpa/Ahibhaga region), consistent with the recension notes."),
     "special_lagnas": (
         "BPHS ch.4: Bhava Lagna = Sun at sunrise + elapsed ghatis/5 signs; Hora Lagna = + elapsed ghatis/2.5 signs; Ghati Lagna = + one sign per ghati and half a degree "
         "per vighati (0.25, 0.5 and 1.25 deg/min). Santhanam's example (Sun 132 deg at sunrise, birth 12 gh 30 vi) gives 207 deg and 282 deg for BL and HL and is a test. "

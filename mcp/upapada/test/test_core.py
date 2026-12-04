@@ -370,5 +370,94 @@ class PyJHoraBaseDifferential(unittest.TestCase):
             self.assertEqual(c.bhava_pada(ch, h)["pada_index"], c.bhava_pada(ch, h, base=ch.lagna)["pada_index"])
 
 
+class PyJHoraColordDifferential(unittest.TestCase):
+    """Scorpio/Aquarius co-lord decision vs PyJHora's PVR-based _stronger_planet_new.
+
+    Excluded (PyJHora quirks, not rule differences): charts whose lagna shares a sign with a co-lord (PyJHora counts the ascendant marker as a
+    joining planet), and charts where a dispositor is conjunct a co-lord or both co-lords share a sign (PyJHora compares a planet id with a
+    sign index there, so a conjunct dispositor is never counted).
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        try:
+            from jhora import const
+            from jhora.horoscope.chart import house
+            cls.const, cls.house = const, house
+        except Exception as exc:  # pragma: no cover
+            raise unittest.SkipTest(f"PyJHora unavailable: {exc}")
+
+    def test_colord_agreement(self):
+        random.seed(3)
+        compared = 0
+        for _ in range(3000):
+            lagna = random.randrange(12)
+            pl = {p: (random.randrange(12), random.uniform(0, 30)) for p in c.PLANETS[:8]}
+            ch = c.chart_from_signs(lagna, pl)
+            houses = [[] for _ in range(12)]
+            for i, p in enumerate(c.PLANETS):
+                houses[ch.sign_of(p)].append(str(i))
+            houses[lagna].insert(0, self.const._ascendant_symbol)
+            hd = ["/".join(h) for h in houses]
+            for sign, (p1, p2, a, b) in {7: (2, 8, "Mars", "Ketu"), 10: (6, 7, "Saturn", "Rahu")}.items():
+                sa, sb = ch.sign_of(a), ch.sign_of(b)
+                da, db = c.CLASSICAL_LORD[sa], c.CLASSICAL_LORD[sb]
+                if lagna in (sa, sb) or sa == sb or (da != a and ch.sign_of(da) == sa) or (db != b and ch.sign_of(db) == sb):
+                    continue
+                theirs = self.house._stronger_planet_new(hd, p1, p2)
+                mine = c.resolve_lord(ch, sign)
+                if theirs is None:  # PyJHora defers to advancement-in-sign
+                    self.assertTrue("more advanced" in mine["trace"][-1] or "All rules tie" in mine["trace"][-1], mine["trace"])
+                else:
+                    self.assertEqual(c.PLANETS[theirs], mine["lord"], f"sign={sign} {pl} :: {mine['trace']}")
+                compared += 1
+        self.assertGreater(compared, 3000)
+
+
+class PyJHoraCharaDifferential(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        try:
+            import up_dasa as D
+            from jhora.horoscope.dhasa.raasi import chara
+            cls.D, cls.chara = D, chara
+        except Exception as exc:  # pragma: no cover
+            raise unittest.SkipTest(f"PyJHora unavailable: {exc}")
+
+    def test_sequence_antardasha_and_years(self):
+        random.seed(3)
+        D, chara = self.D, self.chara
+        compared = 0
+        for _ in range(800):
+            lagna = random.randrange(12)
+            pl = {p: (random.randrange(12), random.uniform(0, 30)) for p in c.PLANETS[:8]}
+            ch = c.chart_from_signs(lagna, pl)
+            pp = [["L", (lagna, 10.0)]] + [[i, (ch.sign_of(p), ch.planets[p].deg)] for i, p in enumerate(c.PLANETS)]
+            self.assertEqual(chara._dhasa_progression_knrao_method(pp), D.chara_sequence(lagna))
+            for s in range(12):
+                self.assertEqual(chara._antardhasa_order_knrao(s), D.antardasha_order(s))
+                if s in (7, 10):
+                    continue  # co-lord signs: decision logic is compared by PyJHoraColordDifferential
+                mine = D.sign_years(ch, s, "stronger_colord", None, True)
+                theirs = chara._dhasa_duration_knrao_method(pp, s)
+                self.assertEqual(mine["years"], max(1, min(12, theirs)), f"lagna={lagna} sign={s} {mine['note']} vs {theirs}")
+                compared += 1
+        self.assertGreater(compared, 5000)
+
+    def test_total_cycle_and_complement(self):
+        ch = c.chart_from_signs(0, {"Sun": 0, "Moon": 1, "Mars": 2, "Mercury": 3, "Jupiter": 4, "Venus": 5, "Saturn": 6, "Rahu": 7})
+        d = self.D.chara_dasha(ch, None, cycles=2)
+        by = {}
+        for p in d["periods"]:
+            by.setdefault(p["sign"], 0)
+            by[p["sign"]] += p["years"]
+        self.assertTrue(all(v == 12 for v in by.values()), by)  # cycle1 + (12 - cycle1) = 12 for each sign
+        # antardashas tile each mahadasha exactly
+        for p in d["periods"]:
+            self.assertAlmostEqual(p["antardashas"][-1]["end_offset_years"], p["end_offset_years"], places=5)
+            self.assertEqual(len(p["antardashas"]), 12)
+            self.assertEqual(p["antardashas"][-1]["sign"], p["sign"])  # parent sign last
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

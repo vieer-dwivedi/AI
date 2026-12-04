@@ -37,11 +37,11 @@ SCHOOLS: list[dict] = [
         "kriyamana": "Present action; results controlled by Viṣṇu in accord with each soul's innate nature (svarūpa-yogyatā) and deeds.",
         "mechanism": "Viṣṇu as the controller of all results; karma is not an independent causal agent.",
         "ishvara_role": "Supreme controller and dispenser; grace (prasāda) grants mokṣa.",
-        "liberation_and_karma": "Aparokṣa-jñāna gained by devotion and grace ends bondage; the soul's innate class (mukti-yogya etc.) limits who can attain it.",
+        "liberation_and_karma": "Self-effort (karma-yoga, scriptural knowledge, devotion) leads to aparokṣa-jñāna and liberation through the Lord's grace; Madhva wrote a Karma-nirṇaya. The soul's innate class (mukti-yogya etc.) limits who can attain it.",
         "free_will": "Souls have limited freedom within an innate-nature framework under divine control.",
         "distinctive": "Fivefold difference (God–soul, soul–soul, God–matter, soul–matter, matter–matter); karma strictly subordinate to Viṣṇu.",
-        "caveats": "LOW verification: specifics on prārabdha in Mādhva sources were not established in this build; use as orientation only.",
-        "sources": ["wikipedia-karma-hinduism"], "confidence": "low-medium",
+        "caveats": "Only general summaries and the title of Madhva's Karma-nirṇaya were seen; specifics on prārabdha in Mādhva sources were not established, so use as orientation only.",
+        "sources": ["madhva-works", "wikipedia-karma-hinduism"], "confidence": "low-medium",
     },
     {
         "id": "yoga-samkhya", "name": "Yoga / Sāṃkhya (Pātañjala)", "figures": ["Patañjali", "Vyāsa (Yoga-bhāṣya)", "Bhoja (Rājamārtaṇḍa)", "Hariharānanda Āraṇya"],
@@ -86,18 +86,18 @@ SCHOOLS: list[dict] = [
         "sources": ["brahma-sutra"], "confidence": "medium",
     },
     {
-        "id": "shaiva-siddhanta", "name": "Śaiva Siddhānta / Śaiva traditions", "figures": ["Meykaṇḍār (Śivajñāna-bodham, Tamil)", "Aghorasiva (Sanskrit lineage)"],
+        "id": "shaiva-siddhanta", "name": "Śaiva Siddhānta / Śaiva traditions", "figures": ["Meykaṇḍār (Śivajñāna-bodham, 13th c., Tamil)", "Umāpati Śivācārya (Śivaprakāśam)", "Aghorasiva (Sanskrit lineage)"],
         "texts": [],
-        "sanchita": "Sañcita karma, one of the three karmas; with āṇava and māyā forms the triple bond (pāśa).",
+        "sanchita": "Sañcita: stored karma, one of three karmas (āgāmiya, sañcita, prārabdha) that branch from karma-mala as from a root; with āṇava and māyā it forms the bond (pāśa). Umāpati lists five malas: āṇava, tirodhāyī, māyā, karma, māyeya.",
         "prarabdha": "Prārabdha karma — the portion presently being experienced.",
         "kriyamana": "Āgāmi — new karma created now.",
         "mechanism": "Śiva, as the compassionate dispenser, matures karma and removes the bonds in stages.",
         "ishvara_role": "Central; grace (aruḷ, śaktipāta) is the decisive cause.",
-        "liberation_and_karma": "Dīkṣā (initiation) is taught to destroy sañcita and check āgāmi; prārabdha is experienced out by the liberated one (jīvanmukta) with equanimity.",
+        "liberation_and_karma": "At dīkṣā the preceptor's jñāna- and kriyā-śakti destroy sañcita and āgāmiya while prārabdha is experienced out; it affects the body but not the self guided by Divine Wisdom. Release ultimately rests on Divine Grace (per a modern study of Umāpati's Śivaprakāśam).",
         "free_will": "Souls act within the light of grace.",
         "distinctive": "Karma as one of three malas; a ritual solution via dīkṣā.",
-        "caveats": "LOW-MEDIUM verification: recalled from standard descriptions, not re-opened in this build.",
-        "sources": ["wikipedia-karma-hinduism"], "confidence": "low-medium",
+        "caveats": "Seen via a modern study of the Śivaprakāśam; the primary Tamil and Sanskrit texts were not opened.",
+        "sources": ["sivaprakasam-study"], "confidence": "medium",
     },
     {
         "id": "buddhism", "name": "Buddhism (Theravāda with Yogācāra note)", "figures": ["The Buddha", "Anuruddha", "Vasubandhu / Asaṅga (alaya-vijñāna)"],
@@ -123,9 +123,9 @@ SCHOOLS: list[dict] = [
         "ishvara_role": "None; the soul's own effort decides.",
         "liberation_and_karma": "Saṃvara (stopping influx) plus nirjarā (shedding): by ripening or prematurely through tapas; modification possible by udīraṇā and saṃkramaṇa (recalled doctrine).",
         "free_will": "Strong emphasis on effort; karma can be modified, not merely endured.",
-        "distinctive": "Karma as matter; premature ripening and transformation; eight karma-types.",
+        "distinctive": "Karma as matter; premature ripening and transformation; eight karma types (four ghātiyā, four aghātiyā; 148 sub-types). The aghātiyā four (vedanīya, āyu, nāma, gotra) run on until the end of the arhat's life, a close parallel to prārabdha.",
         "caveats": "Mapping to the Hindu triad is by analogy (Glasenapp-type comparisons).",
-        "sources": ["tattvartha-sutra"], "confidence": "medium-high",
+        "sources": ["tattvartha-sutra", "jain-karma-reference"], "confidence": "medium-high",
     },
     {
         "id": "sikhism", "name": "Sikhism", "figures": ["Guru Nānak", "Guru Granth Sāhib"],
@@ -292,4 +292,7 @@ DEBATES: list[dict] = [
     },
 ]
 
+from karma_extra3 import EXTRA_DEBATES  # noqa: E402
+
+DEBATES.extend(EXTRA_DEBATES)
 DEBATE_BY_ID = {d["id"]: d for d in DEBATES}

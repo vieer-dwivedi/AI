@@ -25,6 +25,7 @@ Design rules of the whole server
 
 from __future__ import annotations
 
+import difflib
 import json
 import math
 import os
@@ -78,6 +79,37 @@ _STOP = frozenset(
 
 def content_tokens(text: str) -> list[str]:
     return [t for t in tokenize(text) if t not in _STOP and (len(t) > 1 or "\u0900" <= t[0] <= "\u097F")]
+
+
+# --------------------------------------------------------------------------------------------------
+# Hindi / Marathi query support: Devanagari stems -> English search words
+# --------------------------------------------------------------------------------------------------
+DEVANAGARI_TERMS = {
+    "स्वप्न": "dream svapna swapna", "सपन": "dream svapna", "सपना": "dream svapna", "सपने": "dream svapna",
+    "शास्त्र": "shastra", "फल": "result phala", "शुभ": "auspicious shubha", "अशुभ": "inauspicious ashubha",
+    "उपाय": "remedy parihara", "परिहार": "remedy parihara", "दुःस्वप्न": "bad dream duhsvapna nightmare", "दुस्वप्न": "bad dream duhsvapna nightmare",
+    "बुरा": "bad inauspicious nightmare", "वाईट": "bad inauspicious nightmare", "डरावन": "nightmare fear", "भीती": "fear nightmare",
+    "प्रहर": "prahar watch night timing", "ब्रह्म": "brahma muhurta dawn", "मुहूर्त": "muhurta dawn", "सुबह": "dawn morning", "सकाळ": "dawn morning",
+    "समय": "timing time night", "वेळ": "timing time night", "आयुर्वेद": "ayurveda", "चरक": "charaka", "सुश्रुत": "sushruta",
+    "पुराण": "purana", "अग्नि": "agni purana", "ब्रह्मवैवर्त": "brahmavaivarta", "पद्म": "padma purana", "ज्योतिष": "jyotish astrology tajika",
+    "निद्रा": "nidra sleep", "नींद": "sleep nidra", "झोप": "sleep nidra", "मंत्र": "mantra remedy", "दोष": "dosha", "वात": "vata dosha", "पित्त": "pitta dosha", "कफ": "kapha dosha",
+    "मृत्यु": "death omen", "मौत": "death omen", "भविष्य": "future prediction precognition", "सच": "come true prediction", "खरे": "come true prediction",
+    "जागृत": "waking jagrat", "सुषुप्ति": "deep sleep sushupti", "तुरीय": "turiya four states", "माण्डूक्य": "mandukya", "उपनिषद": "upanishad",
+    "स्पष्ट": "lucid", "ल्युसिड": "lucid", "योग": "yoga dream yoga", "वेद": "veda vedic", "ऋग्वेद": "rigveda", "अथर्ववेद": "atharvaveda",
+    "रामायण": "ramayana", "जैन": "jain", "बौद्ध": "buddhist", "इस्लाम": "islamic", "कुरान": "islamic", "मनोविज्ञान": "psychology", "फ्रायड": "freud", "युंग": "jung",
+    "विज्ञान": "science", "सुरक्षा": "safety", "डर": "fear nightmare", "पूर्वज": "ancestor pitri", "पितर": "ancestor pitri", "पितृ": "ancestor pitri",
+    "डायरी": "journal", "सूची": "glossary", "शब्द": "glossary terms", "कथा": "case story", "प्रसिद्ध": "famous case",
+}
+
+
+def expand_devanagari(query: str) -> list[str]:
+    """Extra English search words for Devanagari words in a query (prefix match on stems)."""
+    out: list[str] = []
+    for tok in re.findall(r"[\u0900-\u097F]+", query or ""):
+        for stem, words in DEVANAGARI_TERMS.items():
+            if tok.startswith(stem) or (len(tok) >= 3 and stem.startswith(tok)):
+                out.extend(words.split())
+    return out
 
 
 # --------------------------------------------------------------------------------------------------
@@ -208,6 +240,7 @@ class KnowledgeBase:
         self._df: dict[str, int] = {}
         self._len: dict[str, float] = {}
         self._avg = 1.0
+        self._vocab: list[str] = []
 
     def add(self, entries: Iterable[Entry]) -> None:
         for e in entries:
@@ -257,14 +290,26 @@ class KnowledgeBase:
             for t in weighted:
                 self._df[t] = self._df.get(t, 0) + 1
         self._avg = sum(self._len.values()) / max(1, len(self._len))
+        self._vocab = sorted(self._df)
         self._ready = True
 
     def search(self, query: str, category: Optional[str] = None, limit: int = 8, stance: Optional[str] = None) -> list[tuple[float, Entry]]:
         if not self._ready:
             self._build()
         q = content_tokens(query)
+        q = [t for t in q if not ("\u0900" <= t[0] <= "\u097F")] + expand_devanagari(query)
+        q = list(dict.fromkeys(q))
         if not q:
             return []
+        # typo tolerance: replace unknown words by their closest vocabulary word
+        fixed: list[str] = []
+        for t in q:
+            if t in self._df or len(t) < 5:
+                fixed.append(t)
+                continue
+            near = difflib.get_close_matches(t, self._vocab, n=1, cutoff=0.82)
+            fixed.append(near[0] if near else t)
+        q = list(dict.fromkeys(fixed))
         n = len(self._entries)
         k1, b = 1.4, 0.7
         out: list[tuple[float, Entry]] = []

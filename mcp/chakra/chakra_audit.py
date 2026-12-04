@@ -47,6 +47,13 @@ AUDIT: list[dict] = [
     dict(chakra="sahasrara", verse="40", claim="50 letters repeated twenty times (50 x 20 = 1000).", status="commentary", note="The multiplication is stated in the commentary tradition; the verse names the letters from A."),
     dict(chakra="all", verse="-", claim="Gorakṣaśataka c. 13th c. and its 'element map' (earth heart, water throat, fire palate, air brows, space brahmarandhra).", status="corrected",
          note="Gorakṣaśataka is dated c. 11th-12th c. and already lists the six-lotus petal counts (15-16) and the three granthis; the element map belongs to the Gorakṣa-paddhati."),
+    dict(chakra="all", verse="-", claim="Netra Tantra six cakras: pelvic floor, navel, heart, palate, eyebrow, crown.", status="corrected",
+         note="Scholarly summaries (OCHS; Kṣemarāja's names) place the sixth at the forehead (nāda) and the first at the 'birth' site at the sexual organ; the Himalayan Institute's 'crown' was not borne out. Text dated early 9th c."),
+    dict(chakra="all", verse="-", claim="Siddha-Siddhānta-Paddhati describes nine cakras.", status="confirmed", note="Mallik's edition summary: the six plus tālu, nirvāṇa, ākāśa; SSP 2.31 formula 'nine cakras, sixteen ādhāras, three lakṣyas, five vyomas'."),
+    dict(chakra="all", verse="-", claim="Vijñānabhairava refers to twelve centres.", status="confirmed", note="Jaideva Singh's glossary lists twelve successively higher centres (kramadvādaśaka)."),
+    dict(chakra="all", verse="-", claim="Abhinavagupta describes five cakras (base, kanda, heart, palate, crown).", status="commentary", note="Reported only by the Himalayan Institute; not located in the Tantrāloka. Treat as secondary."),
+    dict(chakra="all", verse="-", claim="Gorakṣa-paddhati element map (earth heart, water throat, fire palate, air brows, space brahmarandhra).", status="commentary", note="Confirmed in a single secondary summary (Himalayan Institute citing the text); the verses were not read."),
+    dict(chakra="all", verse="-", claim="Śrī Cakra: nine interlocking triangles forming 43 triangles within lotus rings, nine circuits.", status="confirmed", note="Checked against Briggs (1938): central bindu, inverted triangle, rings of 8, 10, 10 and 14 triangles (1+8+10+10+14 = 43), 8- and 16-petalled lotuses, yellow field, four-gated fence."),
     dict(chakra="all", verse="-", claim="Rainbow colours, glands, plexuses, planets, Hz values, 'blocked chakra' language.", status="later", note="None of these appears in the SCN translation; they are 20th-century or later additions (see chakra_history, chakra_correspondences)."),
 ]
 

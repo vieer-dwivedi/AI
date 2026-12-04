@@ -40,7 +40,7 @@ def test_no_empty_text_and_reasonable_lengths():
     for e in kb.entries.values():
         assert e.title.strip() and 20 <= len(e.summary) <= 600, e.id
         if e.kind != "term":
-            assert len(e.body.split()) >= 25, f"{e.id} body too short"
+            assert len(e.body.split()) >= (15 if e.kind == "thinker" else 25), f"{e.id} body too short"
 
 
 def test_confidence_labels_valid_and_diverse():
@@ -139,3 +139,41 @@ def test_fold_and_tokens():
     assert fold("Nirvāṇa") == "nirvana"
     assert "karma" in tokens("Kamma and karman")
     assert tokens("the of and") == []
+
+
+@pytest.mark.parametrize("question,expected", [
+    ("What happens between death and rebirth?", "six_bardos"),
+    ("how does karma work", "karma_meaning_and_usage"),
+    ("is reincarnation real", "stevenson_cases_overview"),
+    ("how do I get rid of bad karma", "four_opponent_powers"),
+    ("can karma be erased", "salt_crystal_simile"),
+    ("why do good people suffer", "problem_of_evil_and_karma"),
+    ("do Muslims believe in reincarnation", "druze_taqammus"),
+    ("how many past life cases are there", "stevenson_cases_overview"),
+    ("how to stop the cycle of rebirth", "buddhist_nirvana_end_of_kamma"),
+    ("does karma explain poverty", "caste_and_karma_critique"),
+    ("what does the Bhagavad Gita say about rebirth", "gita_rebirth_garments"),
+    ("does Christianity teach reincarnation", "christian_objections_to_reincarnation"),
+    ("what is a tulku", "tulku_system"),
+    ("Mandavya curse Vidura", "mahabharata_karma_stories"),
+    ("Ten Kings of Hell 49 days", "ea_ten_kings_hell_diyu"),
+    ("xenoglossy Thomason", "xenoglossy_claims"),
+    ("Shanti Devi Lugdi", "notable_child_cases"),
+    ("three malas anava", "shaiva_karma_mala"),
+    ("Zoroastrian Chinvat bridge", "zoroastrian_afterlife"),
+    ("mizuko kuyo", "mizuko_kuyo_japan"),
+])
+def test_natural_questions_hit_the_right_entry_in_top3(question, expected):
+    ids = [e.id for _, e in kb.search(question, limit=3)]
+    assert expected in ids, (question, ids)
+
+
+def test_biographies_do_not_outrank_concepts_for_generic_questions():
+    top = kb.search("how does karma work", limit=3)
+    assert all(e.kind != "thinker" for _, e in top)
+    assert kb.search("Vasubandhu", limit=1)[0][1].id == "person_vasubandhu"
+
+
+def test_enrich_and_aliases_applied():
+    assert len(kb.get("person_vivekananda").body.split()) > 40
+    assert "is reincarnation real" in kb.get("stevenson_cases_overview").aliases

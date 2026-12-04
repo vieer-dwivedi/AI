@@ -33,12 +33,12 @@ TOPICS: dict[str, dict] = {
         details=[
             "Four: Hevajra Tantra/Caryāgīti (navel, heart, throat, head); also the common Tibetan four-wheel system.",
             "Five: Abhinavagupta (base, kanda, heart, palate, crown); Tibetan Highest Yoga Tantra five wheels.",
-            "Six: SCN (six lotuses plus the thousand-petalled lotus beyond), Netra Tantra (pelvic floor, navel, heart, palate, eyebrow, crown), Kālacakra (six).",
-            "Nine: Siddha-Siddhānta-Paddhati (per secondary sources).",
-            "Twelve: Vijñāna Bhairava refers to twelve (per secondary sources).",
+            "Six: SCN (six lotuses plus the thousand-petalled lotus beyond); Netra Tantra, early 9th c. (birth-place/sexual organ, navel, heart, palate, between the eyebrows, forehead); Kubjikāmata (a six-cakra series alongside a five-element scheme); Kālacakra (six).",
+            "Nine: Siddha-Siddhānta-Paddhati - the six plus tālu, nirvāṇa and ākāśa (Mallik's edition).",
+            "Twelve: Vijñānabhairava lists twelve successively higher centres (Jaideva Singh).",
             "Modern additions: Bihar School adds Bindu, Soma/Lalāṭa and Guru; Western authors add palm/sole chakras and 'eighth' chakras.",
         ],
-        confidence="medium-high", sources=["himalayan_institute_web", "white_1996", "hevajra", "satyananda_1984"], status_note="Counts for Netra Tantra, Abhinavagupta, Siddha-Siddhānta-Paddhati and Vijñāna Bhairava come from a secondary summary and were not checked against the Sanskrit."),
+        confidence="medium-high", sources=["netra_tantra", "mallik_1954", "jaideva_singh_1979", "himalayan_institute_web", "white_1996", "hevajra", "satyananda_1984"], status_note="Netra Tantra, Siddha-Siddhānta-Paddhati and Vijñānabhairava counts were cross-checked against scholarly summaries and editions' front matter (not the Sanskrit verses); the Abhinavagupta count is from the Himalayan Institute only and was not found in the Tantrāloka."),
     "classical_uses": dict(
         title="What the chakras were for in classical practice",
         summary="They were not 'energy meters' to balance; they were stations in ritual and meditation, mostly for kuṇḍalinī ascent and elemental absorption.",
@@ -56,11 +56,13 @@ TOPICS: dict[str, dict] = {
         title="Śrī Cakra / Śrī Yantra: a different 'cakra'",
         summary="Here 'cakra' means a ritual diagram, not a body centre. The Śrī Yantra of the Śrī Vidyā tradition is a set of nine interlocking triangles (four pointing up for Śiva, five down for Śakti) forming 43 triangles within lotus rings and a square gate, worshipped in nine enclosures (āvaraṇas).",
         details=[
+            "Briggs (1938) describes the figure: the triangles interlock to form an eight-petalled lotus, surrounded by a sixteen-petalled lotus, a yellow field and a fence with four gates; their intersections yield nine circuits (cakras) - a central bindu, a white inverted triangle, then rings of 8, 10, 10 and 14 triangles (1+8+10+10+14 = 43 triangles), then the 8- and 16-petalled lotuses - each with its own name and attendant deities.",
+            "Briggs also notes a different ritual 'cakra': the cakra-pūjā or Bhairavī-cakra, a circle of worshippers in left-hand Tantric rites - another sense of the word, unrelated to body centres.",
             "It maps the cosmos and the goddess Lalitā Tripurasundarī; it can also be mapped onto the body in practice.",
             "The Ṣaṭ-cakra-nirūpaṇa belongs to the same Śākta-Tantric world, but its 'cakra' is an internal lotus.",
             "Mixing the two is a common source of confusion in popular material.",
         ],
-        confidence="medium (general scholarship, not re-checked this session)", sources=["flood_2006", "white_2003"], status_note="Background knowledge; not verified against a primary text in this project."),
+        confidence="medium-high (figure checked against Briggs 1938; goddess and tradition names are background knowledge)", sources=["briggs_1938", "flood_2006", "white_2003"], status_note="Triangle structure and the 43-triangle count verified against Briggs's description (public-domain scan); the Śrī Vidyā ritual details are background knowledge."),
     "ayurveda_marma": dict(
         title="Ayurveda, marma points and the chakras",
         summary="Āyurveda gave the early yogic body its navel-hub image; it has its own 'marma' vital points (107 in the Suśruta tradition) that are not the chakras.",

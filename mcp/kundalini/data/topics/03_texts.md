@@ -29,10 +29,10 @@ The root scripture of the cult of the goddess Kubjika ("the crooked one"), of ar
 title: Netra Tantra
 evidence: textual
 tags: mantra, granthi, kshemaraja
-sources: wallis2022
+sources: wallis2022, wiki-netra-tantra
 related: breath-pause-model, granthis
 
-A Shaiva scripture of about 800 CE, later commented on by Kshemaraja. It describes subtle practices including the piercing of knots by resonant mantra.
+A Kashmiri Shaiva scripture dated roughly 700-850 CE, in 22 chapters, associated with royal priests. It centres on worship of Amriteshvarabhairava and Amritalakshmi and covers initiation, chakras in the body, yoginis and meditation hymns. The philosopher Kshemaraja (c. 1000-1050) wrote a commentary. The reference entry used here does not mention kundalini, and the claim about piercing knots by resonant mantra comes from Wallis, not from that entry.
 
 === vijnana-bhairava
 title: Vijnana Bhairava Tantra
@@ -119,10 +119,10 @@ A modern grouping of Upanishads on yoga. Several, including the Yogakundali Upan
 title: Yogayajnavalkya
 evidence: textual
 tags: vaishnava, obstruction, vasishtha samhita
-sources: mallinson-singleton2017
+sources: mallinson-singleton2017, wiki-yogayajnavalkya
 related: kundalini-as-obstruction
 
-A dialogue-form yoga text related to the Vasishtha Samhita. It presents kundalini as obstructing the channel, to be shifted by breath and bodily fire.
+A Sanskrit yoga text in the form of a dialogue between Yajnavalkya and Gargi, in 12 chapters and about 504 verses. It teaches eight limbs like the Yoga Sutras but adds a long moral section and material on kundalini; chapter 12 treats siddha yoga and kundalini. It places kundalini above the navel, normally dormant, and mostly describes it as a blockage that keeps prana from entering the sushumna, to be shifted by bringing breath and bodily heat to it. Dating is very uncertain: from the second century BCE to the fourth century CE by one scholar, and the tenth to twelfth century by David Gordon White. It is related to the Vasishtha Samhita.
 
 === khecarividya
 title: Khecarividya
@@ -146,10 +146,10 @@ A celebrated hymn to the Goddess traditionally attributed to Shankara (attributi
 title: Tirumantiram
 evidence: textual
 tags: tamil, siddha, tirumular
-sources: white1996
+sources: white1996, wiki-tirumular
 related: tamil-siddha
 
-A Tamil Shaiva work attributed to Tirumular, with disputed dating across many centuries. It includes yogic teaching on breath, centres and the inner serpent power.
+A Tamil Shaiva work of over 3,000 verses attributed to Tirumular and included in the Tirumurai collection of Tamil Shaiva Siddhanta. Its date is disputed: one scholar proposes the early eighth century CE, while another view sees an ancient core with later interpolated verses. The entry used here does not describe its teachings, so its yogic content on breath, centres and an inner power is reported from general accounts and was not confirmed in this pass.
 
 === jnaneshwari
 title: Jnaneshwari

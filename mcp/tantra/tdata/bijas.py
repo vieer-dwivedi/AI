@@ -35,7 +35,7 @@ ENTRIES = [
       "Brahman / Shiva / Shabdabrahman", "Pan-Indian (Vedic, Upanishadic, Tantric, Buddhist, Jain, Sikh)",
       {"Chakra": "Ajna (two-petalled lotus); in some systems Sahasrara", "Element": "Beyond elements (Akasha in some schemes)", "Sources": "Mandukya Upanishad (12 verses), Taittiriya Upanishad, Yoga Sutra 1.27-28 ('tasya vacakah pranavah')"},
       "Prefix to most Vedic and tantric mantras; chanted alone in Pranava japa; not given in the Panchakshara 'Namah Shivaya' without Om in some traditions (stri/shudra restrictions in orthodox texts, rejected by modern lineages).",
-      "Mandukya Upanishad; Yoga Sutra 1.27", aliases=["Om", "Aum", "Omkara", "Pranava", "Udgitha"], related=["om-akshara-count", "mantra-definition", "nada-bindu-kala", "shabdabrahman"],
+      "Mandukya Upanishad; Yoga Sutra 1.27", aliases=["Om", "Aum", "Omkara", "Pranava", "Udgitha"], related=["pranava-practice-notes", "mantra-definition", "nada-bindu-kala", "shabdabrahman"],
       sources=["padoux-1990", "woodroffe-garland"], confidence="established", notes=COMMON_NOTE),
 
     B("hrim-bija", "hrīṃ", "Hrīṃ (Māyā-bīja, Bhuvaneśvarī-bīja)",

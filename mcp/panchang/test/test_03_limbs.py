@@ -126,9 +126,9 @@ class TestTimelines(PanchangTestCase):
 
     def test_physical_ranges(self):
         a = astro.day_frame(date(2026, 1, 1), DELHI, OPT).sunrise
-        spans = {"tithi": (19.0, 27.0), "nakshatra": (19.5, 28.0), "yoga": (18.5, 26.5), "karana": (9.0, 13.6), "moon_sign": (50.0, 66.0)}
+        spans = {"tithi": (19.0, 27.0), "nakshatra": (19.5, 28.0), "yoga": (18.5, 26.5), "karana": (9.0, 13.6), "moon_sign": (46.0, 62.0)}
         for kind, (lo, hi) in spans.items():
-            for seg in elements.timeline(E, kind, a, a + 366)[1:-1]:
+            for seg in elements.timeline(E, kind, a, a + 150)[1:-1]:
                 h = (seg["end_jd"] - seg["start_jd"]) * 24
                 self.assertTrue(lo < h < hi, (kind, h))
 

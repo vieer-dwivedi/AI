@@ -9,7 +9,7 @@ import tantra_sanskrit as sk
 from tdata.base import CATEGORIES
 from tdata.sources import SOURCES
 
-_MODULES = ["traditions", "philosophy", "texts", "deities", "bijas", "mantras", "mantra_theory", "yantras", "chakras", "rituals", "mudras", "people", "glossary", "sacred_time", "ethics"]
+_MODULES = ["traditions", "philosophy", "texts", "deities", "bijas", "mantras", "mantra_theory", "yantras", "chakras", "rituals", "mudras", "people", "glossary", "sacred_time", "ethics", "supplement"]
 
 
 # ------------------------------------------------------------------ folding

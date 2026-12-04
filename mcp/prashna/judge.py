@@ -29,6 +29,7 @@ class Ev:
 
 
 def lean(score: float) -> str:
+    """Absolute fallback labels (used only when no calibration table exists for the question type)."""
     if score >= 5:
         return "strongly favourable"
     if score >= 2:
@@ -36,6 +37,39 @@ def lean(score: float) -> str:
     if score > -2:
         return "mixed / uncertain"
     if score > -5:
+        return "unfavourable"
+    return "strongly unfavourable"
+
+
+def percentile_of(qtype: str, score: float) -> Optional[float]:
+    """Percentage of random charts (calibration.py) whose score for this question type is below `score`."""
+    try:
+        from calibration import QUANTILES
+    except Exception:
+        return None
+    q = QUANTILES.get(qtype)
+    if not q:
+        return None
+    if score <= q[0]:
+        return 0.0
+    if score >= q[-1]:
+        return 100.0
+    for i in range(len(q) - 1):
+        if q[i] <= score <= q[i + 1]:
+            span = q[i + 1] - q[i]
+            frac = 0.0 if span == 0 else (score - q[i]) / span
+            return round(5.0 * (i + frac), 1)
+    return None
+
+
+def lean_from_percentile(p: float) -> str:
+    if p >= 90:
+        return "strongly favourable"
+    if p >= 70:
+        return "favourable"
+    if p > 30:
+        return "mixed / uncertain"
+    if p > 10:
         return "unfavourable"
     return "strongly unfavourable"
 
@@ -139,32 +173,41 @@ def moon_evidence(ch: A.Chart, ref: int, rule: str = "half_sum") -> list[Ev]:
 
 
 def radicality(ch: A.Chart) -> list[dict[str, Any]]:
-    """Checks on whether the question is sincere / the chart is fit to judge (Prasna Marga; Prasna Tantra)."""
+    """Sincerity of the question and fitness of the chart. Conditions from Prasna Tantra (Prashna Vichara, 'About the
+    Querist'), read with Tajika aspects:
+      insincere: (a) Moon in the Lagna, Saturn in a kendra and Mercury combust; (b) Mars and Mercury aspect the Moon in
+      the Lagna; (c) a malefic joins the Lagna; (d) Jupiter or Mercury cast a hostile aspect on the 7th lord.
+      sincere: (a) a benefic joins the Lagna; (b) Mars, or the full Moon and Jupiter, aspect the Lagna; (c) Jupiter or
+      Mercury cast a friendly aspect on the 7th lord."""
     out = []
+    lag = ch.lagna_sign
     moon = ch.p("Moon")
-    asp_l = A.aspects_on_sign(ch, ch.lagna_sign)
-    occ_l = [n for n, b in ch.planets.items() if b.sign == ch.lagna_sign]
-    # insincere: Moon in Lagna with Saturn in a kendra and Mercury combust; or Moon in Lagna aspected by Mercury & Mars
-    ins1 = moon.sign == ch.lagna_sign and D.house_of(ch.p("Saturn").sign, ch.lagna_sign) in D.KENDRA and ch.p("Mercury").combust
-    ins2 = moon.sign == ch.lagna_sign and "Mercury" in A.planet_aspects(ch, "Moon") and "Mars" in A.planet_aspects(ch, "Moon")
+    occ_l = [n for n, b in ch.planets.items() if b.sign == lag]
+
+    def tk(p: str, sign: int) -> str:
+        return T.tajika_aspect(ch.p(p).sign, sign)["kind"]
+
+    ins_a = moon.sign == lag and D.house_of(ch.p("Saturn").sign, lag) in D.KENDRA and ch.p("Mercury").combust
+    ins_b = moon.sign == lag and tk("Mars", moon.sign) in ("friendly", "hostile") and tk("Mercury", moon.sign) in ("friendly", "hostile")
+    mal_in = [n for n in occ_l if n in D.MALEFICS]
     seventh = ch.lord_of_house(7)
-    out.append({"check": "insincere question (Moon in Lagna, Saturn in kendra, Mercury combust)", "flag": bool(ins1),
-                "source": "Prasna Marga (via Medium/Anand Vadakepat)"})
-    out.append({"check": "insincere question (Moon in Lagna aspected by Mercury and Mars)", "flag": bool(ins2),
-                "source": "Prasna Marga"})
-    sincere_a = any(p in occ_l for p in ("Jupiter", "Venus", "Mercury")) or (A.ch_moon_waxing(ch) and "Moon" in occ_l)
-    sincere_b = (("Mars" in asp_l) or ("Jupiter" in asp_l and A.ch_moon_waxing(ch)))
-    sincere_c = any(p in A.planet_aspects(ch, seventh) for p in ("Jupiter", "Mercury"))
-    out.append({"check": "sincere question: a benefic in the Lagna", "flag": bool(sincere_a), "source": "Prasna Tantra"})
-    out.append({"check": "sincere question: Mars (or a full Moon and Jupiter) aspect the Lagna", "flag": bool(sincere_b),
-                "source": "Prasna Tantra"})
-    out.append({"check": "sincere question: Jupiter or Mercury aspect the 7th lord", "flag": bool(sincere_c),
-                "source": "Prasna Tantra"})
+    ins_d = any(tk(p, ch.p(seventh).sign) == "hostile" for p in ("Jupiter", "Mercury") if p != seventh)
+    out.append({"check": "insincere (a): Moon in Lagna, Saturn in a kendra, Mercury combust", "flag": bool(ins_a), "source": "Prasna Tantra"})
+    out.append({"check": "insincere (b): Mars and Mercury both aspect the Moon in the Lagna", "flag": bool(ins_b), "source": "Prasna Tantra"})
+    out.append({"check": "insincere (c): a malefic joins the Lagna", "flag": bool(mal_in), "detail": mal_in, "source": "Prasna Tantra"})
+    out.append({"check": "insincere (d): Jupiter or Mercury hostile to the 7th lord", "flag": bool(ins_d), "source": "Prasna Tantra"})
+    ben_in = [n for n in occ_l if n in ("Jupiter", "Venus") or (n == "Mercury" and A.is_benefic(ch, "Mercury")) or (n == "Moon" and A.ch_moon_waxing(ch))]
+    full_moon = A.norm360(moon.lon - ch.p("Sun").lon) > 150.0 and A.norm360(moon.lon - ch.p("Sun").lon) < 210.0
+    sin_b = tk("Mars", lag) in ("friendly", "hostile") or (full_moon and tk("Jupiter", lag) in ("friendly", "hostile"))
+    sin_c = any(tk(p, ch.p(seventh).sign) == "friendly" for p in ("Jupiter", "Mercury") if p != seventh)
+    out.append({"check": "sincere (a): a benefic joins the Lagna", "flag": bool(ben_in), "detail": ben_in, "source": "Prasna Tantra"})
+    out.append({"check": "sincere (b): Mars (or the full Moon with Jupiter) aspects the Lagna", "flag": bool(sin_b), "source": "Prasna Tantra"})
+    out.append({"check": "sincere (c): Jupiter or Mercury friendly to the 7th lord", "flag": bool(sin_c), "source": "Prasna Tantra"})
     dg = A.deg_in_sign(ch.lagna)
     out.append({"check": f"Lagna at {dg:.1f}° of its sign", "flag": dg < 1.0 or dg > 29.0,
-                "note": "a Lagna in the first or last degree of a sign is a sandhi (junction) position; many astrologers "
-                        "distrust such a Prashna lagna (traditional caution)", "source": "traditional"})
-    out.append({"check": "Moon in last degree of a sign (Gandanta/junction)", "flag": A.deg_in_sign(moon.lon) > 29.0 or A.deg_in_sign(moon.lon) < 0.5,
+                "note": "a Lagna in the first or last degree of a sign is a junction position; many astrologers distrust such a Prashna lagna (traditional caution)",
+                "source": "traditional"})
+    out.append({"check": "Moon at a sign junction (first/last degrees)", "flag": A.deg_in_sign(moon.lon) > 29.0 or A.deg_in_sign(moon.lon) < 0.5,
                 "source": "traditional"})
     return out
 
@@ -234,16 +277,21 @@ def analyze(ch: A.Chart, qtype: str, reference: str = "udaya", arudha_sign: Opti
             ev += hev
     score = round(sum(e.weight for e in ev), 2)
     ev_sorted = sorted(ev, key=lambda e: -abs(e.weight))
+    pct = percentile_of(qt, score)
     return {
         "question_type": qt, "label": spec["label"], "reference": ref_label,
         "reference_sign": D.SIGN_NAMES[ref], "houses_examined": houses, "karya_house": karya,
-        "lagnesha": L, "karyesha": K, "score": score, "lean": lean(score),
+        "lagnesha": L, "karyesha": K, "score": score,
+        "percentile": pct, "lean": lean_from_percentile(pct) if pct is not None else lean(score),
+        "lean_basis": ("percentile of the raw score among 1200 random charts for this question type (calibration.py): "
+                       ">=90 strongly favourable, 70-90 favourable, 30-70 mixed, 10-30 unfavourable, <10 strongly unfavourable")
+                      if pct is not None else "absolute thresholds on the raw score (no calibration table)",
         "evidence": [e.d() for e in ev_sorted],
         "tajika": {"pair": tj["pair"], "formed_yogas": [{"yoga": y["yoga"], "weight": y["weight"], "detail": y["detail"],
                                                           "meaning": y["meaning"]} for y in formed],
                    "moon": tj["moon"]},
         "udaya_arudha": rel, "handler_results": extras, "radicality": radicality(ch),
-        "how_to_read": ("Weights are a transparent ordering heuristic, not classical numbers. Read the evidence list: the "
+        "how_to_read": ("Raw scores run negative on average (many small cautions), so the label is a percentile against random charts. Weights are a transparent ordering heuristic, not classical numbers. Read the evidence list: the "
                         "Lagna lord/Karyesha relation (Tajika), the Moon, and the karya house usually decide; a strong "
                         "contrary Moon or an Ithasala/Easarapha overrides small positives."),
         "caveat": spec.get("note", ""),

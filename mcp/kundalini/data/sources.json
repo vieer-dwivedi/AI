@@ -473,5 +473,41 @@
     "check": "web",
     "citation": "Encyclopaedia Britannica summary, \"Ramakrishna\": born 18 February 1836 (Hooghly), died 16 August 1886 (Calcutta); priest at a Kali temple; disciples led by Vivekananda; Ramakrishna Mission. The summary does not mention kundalini.",
     "url": "https://www.britannica.com/summary/Ramakrishna"
+  },
+  "wiki-tirumular": {
+    "type": "reference-web",
+    "check": "web",
+    "citation": "Tirumular, encyclopedia entry: Tamil Shaiva mystic, one of the 63 Nayanars and listed among the 18 Siddhars; Tirumantiram has over 3,000 verses and is part of the Tirumurai; dating disputed (early 8th century proposed by Vaiyapuripillai; possibly an ancient core with later interpolations). The entry does not mention kundalini.",
+    "url": "https://en.wikipedia.org/wiki/Tirumular"
+  },
+  "wiki-netra-tantra": {
+    "type": "reference-web",
+    "check": "web",
+    "citation": "Netra Tantra, encyclopedia entry: Kashmir text, roughly 700-850 CE, 22 chapters; worship of Amriteshvarabhairava and Amritalakshmi; initiation, chakras in the body, yoginis; commentary by Kshemaraja (c.1000-1050). Kundalini not mentioned in the entry.",
+    "url": "https://en.wikipedia.org/wiki/Netra_Tantra"
+  },
+  "wiki-yogayajnavalkya": {
+    "type": "reference-web",
+    "check": "web",
+    "citation": "Yoga Yajnavalkya, encyclopedia entry: dialogue of Yajnavalkya and Gargi, 12 chapters, about 504 verses; date disputed (2nd century BCE-4th century CE by Divanji; 10th-12th century by White); eight limbs; chapter 12 on siddha yoga and kundalini; describes kundalini mainly as a blockage keeping prana out of the sushumna.",
+    "url": "https://en.wikipedia.org/wiki/Yoga_Yajnavalkya"
+  },
+  "wiki-woodroffe": {
+    "type": "reference-web",
+    "check": "web",
+    "citation": "John Woodroffe (Arthur Avalon), encyclopedia entry: born 15 December 1865, died January 1936 (entry gives 16 and 18 January); Calcutta High Court judge from 1904, Chief Justice 1915; works include Mahanirvana Tantra (1913), Shakti and Shakta (1918), The Serpent Power (1919).",
+    "url": "https://en.wikipedia.org/wiki/John_Woodroffe"
+  },
+  "wiki-siddha-yoga": {
+    "type": "reference-web",
+    "check": "web",
+    "citation": "Siddha Yoga, encyclopedia entry: founded by Muktananda (1908-1982); SYDA Foundation (1974 or 1975); shaktipat intensives from Aspen 1974; successor Gurumayi Chidvilasananda; allegations: Stan Trout open letter (1981), Rodarmor (1983), Lis Harris, The New Yorker (1994), a November 2023 lawsuit against SYDA; allegations are not adjudicated findings.",
+    "url": "https://en.wikipedia.org/wiki/Siddha_Yoga"
+  },
+  "wiki-shri-vidya": {
+    "type": "reference-web",
+    "check": "web",
+    "citation": "Shri Vidya, encyclopedia entry: Shakta tantric system devoted to Lalita Tripurasundari, worshipped through the Shri Yantra (nine interlocking triangles); key texts Parasurama Kalpasutra, Lalita Sahasranama, works of Bhaskararaya (1690-1785); entry does not discuss kundalini or the samaya and kaula distinction.",
+    "url": "https://en.wikipedia.org/wiki/Shri_Vidya"
   }
 }

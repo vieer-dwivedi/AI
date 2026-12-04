@@ -96,10 +96,14 @@ SOURCES = [
 
 LIMITS = [
     "Sources differ on details (D60 benefic/malefic labels, D9 deity order for dual signs, D11 start rule, Parivritti variants). Defaults follow BPHS "
-    "and Jagannatha Hora; alternates are available via the `method` argument where defined.",
-    "Rahu/Ketu are shown in every varga but have no classical dignity score. Gulika/Mandi and other upagrahas are not included.",
-    "The BPHS 'good varga' extension (signs owned by the lord of a kendra from the graha arudha) and the defeat/avastha exclusions are not computed; "
-    "only exaltation/moolatrikona/own signs and combustion are applied.",
+    "and Jagannatha Hora; alternates are available via the `method` argument where defined (see explain_varga / compare_varga_methods).",
+    "Rahu/Ketu are shown in every varga but have no classical dignity score.",
+    "Not implemented: Kalachakra Navamsa, Raman/Kashinatha hora (D2), the classical unequal Chandra-Kala-Nadi D150, other upagrahas (Kaala, Mrityu, "
+    "Yama, Artha Praharaka), the BPHS 'good varga via kendra lord from Arudha' extension, and graha-yuddha/avastha exclusions. Only exaltation/"
+    "moolatrikona/own signs and combustion are applied to good-varga counts.",
+    "Gulika/Mandi need a birth time and place (sunrise/sunset); they are unavailable with manual_longitudes. Night births follow the BPHS "
+    "rule (portions from the 5th weekday lord, sunset to next sunrise).",
+    "D81, D108, D144 and D150 are research charts from Jagannatha Hora; D16 and finer need a birth time accurate to the minute (D108+: seconds).",
     "Results are calculations and classical rules, not predictions.",
 ]
 

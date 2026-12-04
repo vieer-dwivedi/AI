@@ -6,7 +6,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import varga_core as C
 from jhora.horoscope.chart import charts
 
-def ref_sign(lon, n, method=1):
+def ref_sign(lon, n, method=None):
+    if method is None:
+        method = 2 if n == 2 else 1   # D2: method 2 = traditional Parasara (Leo/Cancer); PyJHora's default 1 is a Parivritti scheme
     s = int(lon // 30); d = lon - 30 * s
     res = charts.divisional_positions_from_rasi_positions([('L', (s, d))], n, chart_method=method)
     return res[0][1][0]

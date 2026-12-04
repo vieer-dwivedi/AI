@@ -1,0 +1,8 @@
+Project Atlas - status notes
+----------------------------
+Owner: the platform team
+Base budget: 1200 USD
+Contingency: 15% of the base budget
+Licences: 80 USD
+Deadline: Friday
+Risks: vendor delay on the data export

@@ -20,10 +20,10 @@ A label for several related nondual traditions (Trika, Krama, Pratyabhijna, Span
 title: Shri Vidya
 evidence: tradition
 tags: lalita, shri yantra, samaya, kaula
-sources: sanderson1988, avalon1919
+sources: sanderson1988, avalon1919, wiki-shri-vidya
 related: saundarya-lahari, mantra-practice
 
-A goddess tradition worshipping Lalita Tripurasundari through mantra and the Shri Yantra. Some lineages map the yantra onto the chakras, with internal (samaya) and external (kaula) styles of worship.
+A Shakta tantric system devoted to the goddess Lalita Tripurasundari ("beautiful goddess of the three worlds"), worshipped chiefly through the Shri Yantra, a diagram of nine interlocking triangles. Its main sources include the Parasurama Kalpasutra, the Lalita Sahasranama and the many works of the scholar Bhaskararaya (1690-1785). Teaching passes through an unbroken guru lineage. Some lineages map the yantra onto the chakras, with internal (samaya) and external (kaula) styles of worship, but the reference entry used here does not discuss that distinction or kundalini, so those links are reported from other scholarship.
 
 === nath-tradition
 title: Nath yogis
@@ -56,10 +56,10 @@ Tummo is the Tibetan form of inner-heat yoga, among the Six Yogas associated wit
 title: Tamil Siddha tradition
 evidence: tradition
 tags: siddhar, tamil, vasi yoga
-sources: white1996
+sources: white1996, wiki-tirumular
 related: tirumantiram, medieval-vernacular
 
-Tamil Siddhas combine yoga, medicine, alchemy and mystical poetry. Breath discipline and ascent through centres appear under their own vocabulary.
+Tamil Siddhas (Siddhars) are mystic-poets traditionally counted as eighteen, who combine yoga, medicine, alchemy and devotional poetry; Tirumular, the reputed author of the Tirumantiram, is among them. Breath discipline and ascent through centres appear in their writing under their own Tamil vocabulary, not always in the Sanskrit terms used elsewhere. Individual dates and the list of eighteen vary by source, and many works are anonymous or later attributions.
 
 === sant-and-sikh
 title: Sant and Sikh perspectives
@@ -155,7 +155,8 @@ A movement founded by Nirmala Devi in 1970 offering "self-realisation" through k
 title: Siddha Yoga
 evidence: modern-teaching
 tags: muktananda, shaktipat intensive
-sources: muktananda1978
+sources: muktananda1978, wiki-siddha-yoga
 related: muktananda, shaktipat, abuse-and-high-control-groups
 
-Muktananda's movement made shaktipat available in group intensives, followed by meditation, chanting and guru devotion. Allegations of abuse against its founder were published in the 1980s and 1990s.
+Siddha Yoga, founded by Muktananda and led since his death by Gurumayi Chidvilasananda, centres on shaktipat initiation described as a descent of divine power said to awaken kundalini, followed by meditation, chanting and devotion to the guru. It draws on Vedanta, Kashmir Shaivism and the Bhagavad Gita by its own account. The two main ashrams are in Ganeshpuri, India, and in New York State. A 1985 succession dispute led the co-guru Subhash Shetty to leave, and accounts of why differ. A study of former devotees found that people joined and stayed mainly for the practices and community, not through coercive conversion, while a 1997 book presenting the lineage was criticised by scholars for legitimising it. See abuse-and-high-control-groups for the allegations about its founder.
+

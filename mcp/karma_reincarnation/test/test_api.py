@@ -162,3 +162,22 @@ def test_every_tool_output_is_json_serialisable():
     json.dumps(api.get_framework("six_bardos"))
     json.dumps(api.timeline())
     json.dumps(api.karma_types())
+
+
+def test_ask_natural_language_end_to_end():
+    a = api.ask("What happens between death and rebirth?")
+    assert a["answer_outline"][0]["id"] in ("interval_between_lives_compared", "six_bardos")
+    assert any(f for f in a["sources"])
+    b = api.ask("is reincarnation real")
+    ids = [x["id"] for x in b["answer_outline"]]
+    assert "cases_critique_methodology" in ids and "stevenson_cases_overview" in ids
+    assert b["flags"]["contested_entries"]
+
+
+def test_analyze_action_ten_courses_regex():
+    def courses(text):
+        return [c["course"] for c in api.analyze_action(text)["lenses"]["buddhist"]["ten_courses_matched"]]
+    assert "divisive speech" in courses("gossiped to turn colleagues against a rival")
+    assert {"stealing", "false speech"} <= set(courses("I lied and stole money from my employer"))
+    assert "killing" in courses("squashed an ant on purpose")
+    assert courses("wrote a thank-you letter") == []

@@ -5,6 +5,16 @@ Lagna) are in a "benefic place" for a given planet, counted by whole signs from 
 nothing about what a transit does; no source gives evidence beyond tradition, and the threshold lore (e.g. "28 bindus
 is good") is NOT built.
 
+TWO TABLE VARIANTS (option `variant`). The sources disagree on four entries; the totals are identical in both:
+  standard  Moon from Moon 1,3,6,7,10,11; Moon from Mars 2,3,5,6,9,10,11; Moon from Jupiter 1,4,7,8,10,11,12; Venus from Mars 3,5,6,9,11,12
+  pvr_rao   Moon from Moon + 9th; Moon from Mars without the 9th; Moon from Jupiter with the 2nd instead of the 12th;
+            Venus from Mars with the 4th instead of the 5th (PyJHora's defaults, which its comments attribute to PVR Narasimha
+            Rao's book; the two variants are what PyJHora's six `moon_*` / `venus_*` flags switch)
+Which variant is the BPHS verse is NOT settled here: BPHS 66.43-68 (read in the Devanagari 2026-12-02) lists the rekha
+places house by house in compounds that I decoded only where they agreed with the Sun's table (66.44-46: 2nd/11th/1st
+Saturn-Mars-Sun, 5th Jupiter-Mercury, 3rd Mercury-Moon-Lagna, 4th Lagna-Sun-Saturn-Mars, 6th, 7th, 9th as in the table), not
+for the four disputed entries. Default `standard` = my original table; use `pvr_rao` to match PyJHora.
+
 TABLE: `BENEFIC_PLACES[planet][contributor]` = houses (counted from the contributor's sign, 1 = the same sign) in which
 `planet` receives a bindu from that contributor. Written from the standard Parashari table (BPHS ch.66-68; the Devanagari
 verses are cryptic compounds and were NOT decoded here) and pinned by three checks:
@@ -45,6 +55,22 @@ BENEFIC_PLACES = {
 }
 
 
+VARIANTS = ("standard", "pvr_rao")
+
+
+def places(variant="standard"):
+    """The benefic-place table of a variant (a fresh copy)."""
+    if variant not in VARIANTS:
+        raise ValueError("variant must be one of %s" % (VARIANTS,))
+    t = {p: {w: tuple(h) for w, h in d.items()} for p, d in BENEFIC_PLACES.items()}
+    if variant == "pvr_rao":
+        t["Moon"]["Moon"] = tuple(sorted(set(t["Moon"]["Moon"]) | {9}))
+        t["Moon"]["Mars"] = tuple(h for h in t["Moon"]["Mars"] if h != 9)
+        t["Moon"]["Jupiter"] = tuple(sorted((set(t["Moon"]["Jupiter"]) | {2}) - {12}))
+        t["Venus"]["Mars"] = tuple(sorted((set(t["Venus"]["Mars"]) | {4}) - {5}))
+    return t
+
+
 def contributor_signs(cx):
     """Natal sign index of each contributor (Lagna = the lagna sign)."""
     out = {p: cx.sign[p] for p in ctx.SEVEN}
@@ -52,26 +78,26 @@ def contributor_signs(cx):
     return out
 
 
-def prastara(planet, signs):
+def prastara(planet, signs, variant="standard"):
     """{contributor: [12 flags per sign Aries..Pisces]}: where each contributor gives `planet` a bindu."""
-    rows = {}
+    rows, table = {}, places(variant)
     for who in CONTRIBUTORS:
         flags = [0] * 12
-        for h in BENEFIC_PLACES[planet][who]:
+        for h in table[planet][who]:
             flags[(signs[who] + h - 1) % 12] = 1
         rows[who] = flags
     return rows
 
 
-def bhinna(planet, signs):
+def bhinna(planet, signs, variant="standard"):
     """Bhinnashtakavarga of `planet`: bindus in each of the 12 signs, Aries first."""
-    rows = prastara(planet, signs)
+    rows = prastara(planet, signs, variant)
     return [sum(rows[who][s] for who in CONTRIBUTORS) for s in range(12)]
 
 
-def ashtakavarga(cx):
+def ashtakavarga(cx, variant="standard"):
     """{"bav": {planet: [12]}, "sav": [12], "contributor_signs": {...}} for a chart (Rahu and Ketu are not contributors)."""
     signs = contributor_signs(cx)
-    bav = {p: bhinna(p, signs) for p in ctx.SEVEN}
-    return {"bav": bav, "sav": [sum(bav[p][s] for p in ctx.SEVEN) for s in range(12)],
+    bav = {p: bhinna(p, signs, variant) for p in ctx.SEVEN}
+    return {"variant": variant, "bav": bav, "sav": [sum(bav[p][s] for p in ctx.SEVEN) for s in range(12)],
             "contributor_signs": {k: ctx.SIGNS[v] for k, v in signs.items()}}

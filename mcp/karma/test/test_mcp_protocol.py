@@ -19,7 +19,7 @@ EXPECTED_TOOLS = {
     "karma_overview", "list_topics", "list_concepts", "get_concept", "compare_karma_types", "search_knowledge", "answer_question",
     "get_scripture", "list_scriptures", "list_schools", "get_school_view", "compare_schools", "list_debates", "get_debate",
     "get_analogies", "get_stories", "get_practices", "apply_framework", "get_jyotisha_framework", "lookup_term", "get_sources",
-    "get_source", "get_thinkers", "study_path", "verification_report",
+    "get_source", "get_thinkers", "study_path", "verification_report", "get_reading_list",
 }
 
 CALLS = [
@@ -48,6 +48,7 @@ CALLS = [
     ("get_thinkers", {"name": "vidyaranya"}),
     ("study_path", {"level": "beginner"}),
     ("verification_report", {}),
+    ("get_reading_list", {}),
 ]
 
 

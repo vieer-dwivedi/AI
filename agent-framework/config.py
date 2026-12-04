@@ -102,6 +102,25 @@ class SafetyConfig:
 
 
 @dataclass
+class MonitorConfig:
+    enabled: bool = False  # opt-in: starts a local HTTP dashboard + health/metrics endpoints
+    host: str = "127.0.0.1"  # anything other than loopback requires token_env
+    port: int = 8765  # 0 = pick a free port
+    token_env: str = ""  # NAME of the env var holding a bearer token (blank = no auth, loopback only)
+    event_buffer: int = 200  # recent events kept for the dashboard
+    history_size: int = 50  # finished runs kept
+    stall_seconds: int = 60  # a run with no activity this long is "stuck" (0 = off)
+    alert_run_seconds: int = 0  # alert when one run takes longer than this (0 = off)
+    alert_consecutive_failures: int = 3  # alert/unhealthy after this many failed runs in a row (0 = off)
+    alert_error_rate: float = 0.0  # alert when > this fraction of recent LLM/tool calls failed (0 = off)
+    alert_cost_usd: float = 0.0  # alert when cumulative cost reaches this (0 = off)
+    alert_context_percent: int = 90  # alert when the context window is this full (0 = off)
+    alert_cooldown_seconds: int = 60  # don't repeat the same alert more often than this
+    alert_file: str = ""  # also append alerts here as JSON lines
+    alert_webhook: str = ""  # also POST alerts (JSON) to this http(s) URL
+
+
+@dataclass
 class LoggingConfig:
     level: str = "WARNING"
     trace_file: str = "agent-framework/logs/trace.jsonl"  # blank = off
@@ -117,6 +136,7 @@ class Config:
     memory: MemoryConfig = field(default_factory=MemoryConfig)
     metrics: MetricsConfig = field(default_factory=MetricsConfig)
     safety: SafetyConfig = field(default_factory=SafetyConfig)
+    monitor: MonitorConfig = field(default_factory=MonitorConfig)
     logging: LoggingConfig = field(default_factory=LoggingConfig)
     root: Path = field(default_factory=Path.cwd)
     path: Path | None = None
@@ -190,6 +210,21 @@ def _validate(cfg: Config) -> None:
         raise ConfigError("[safety] numeric limits must be >= 0 (0 = unlimited)")
 
 
+def _validate_monitor(m: MonitorConfig) -> None:
+    if not 0 <= m.port <= 65535:
+        raise ConfigError("[monitor] port must be between 0 and 65535")
+    if m.event_buffer < 10 or m.history_size < 1:
+        raise ConfigError("[monitor] event_buffer must be >= 10 and history_size >= 1")
+    nums = (m.stall_seconds, m.alert_run_seconds, m.alert_consecutive_failures,
+            m.alert_context_percent, m.alert_cooldown_seconds, m.alert_cost_usd, m.alert_error_rate)
+    if min(nums) < 0 or m.alert_error_rate > 1 or m.alert_context_percent > 100:
+        raise ConfigError("[monitor] thresholds must be >= 0 (error_rate <= 1, context_percent <= 100)")
+    if m.alert_webhook and not m.alert_webhook.startswith(("http://", "https://")):
+        raise ConfigError("[monitor] alert_webhook must start with http:// or https://")
+    if m.enabled and m.host not in ("127.0.0.1", "localhost", "::1") and not m.token_env:
+        raise ConfigError("[monitor] refusing to listen on a non-loopback host without token_env")
+
+
 def load_config(path: str | os.PathLike | None = None) -> Config:
     p = Path(path).expanduser().resolve() if path else DEFAULT_CONFIG
     if not p.is_file():
@@ -208,9 +243,11 @@ def load_config(path: str | os.PathLike | None = None) -> Config:
         memory=_load_section(cp, "memory", MemoryConfig),
         metrics=_load_section(cp, "metrics", MetricsConfig),
         safety=_load_section(cp, "safety", SafetyConfig),
+        monitor=_load_section(cp, "monitor", MonitorConfig),
         logging=_load_section(cp, "logging", LoggingConfig),
         root=p.parent.parent,  # parent of /agents = project root
         path=p,
     )
     _validate(cfg)
+    _validate_monitor(cfg.monitor)
     return cfg

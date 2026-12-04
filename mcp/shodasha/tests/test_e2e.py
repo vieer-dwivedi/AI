@@ -18,7 +18,7 @@ EXPECTED_TOOLS = {
     "explain_varga_calculation", "calculate_chart", "get_varga_chart", "get_varga_houses", "get_shodashavarga_table", "get_vargottama",
     "get_varga_dignities", "get_vimshopaka_bala", "get_vimshopaka_all_schemes", "get_saptavargaja_bala", "get_shashtiamsa_analysis",
     "get_trimsamsa_analysis", "get_hora_analysis", "get_planet_varga_report", "get_bhava_lord_varga_check", "compare_varga_methods",
-    "get_full_varga_report",
+    "get_full_varga_report", "pushkara_reference", "get_pushkara_analysis", "get_chara_karakas", "get_upagrahas",
 }
 
 
@@ -74,6 +74,17 @@ async def run_all():
                                             "Venus": 348.7, "Saturn": 271.5, "Rahu": 287.6}}
             out["manual"] = payload(await call("get_varga_chart", {"state": manual, "varga": 9}))
 
+            out["push_ref"] = payload(await call("pushkara_reference"))
+            out["push"] = payload(await call("get_pushkara_analysis", {"state": STATE}))
+            out["push_jp"] = payload(await call("get_pushkara_analysis", {"state": STATE, "bhaga_scheme": "jataka_parijata"}))
+            out["karaka"] = payload(await call("get_chara_karakas", {"state": STATE}))
+            out["karaka7"] = payload(await call("get_chara_karakas", {"state": STATE, "scheme": "seven"}))
+            out["upa"] = payload(await call("get_upagrahas", {"state": STATE, "vargas": [9, 60]}))
+            out["upa_manual"] = payload(await call("get_upagrahas", {"state": manual}))
+            bad = await call("get_upagrahas", {"state": manual, "include_solar": False})
+            out["upa_bad"] = (bad.isError, bad.content[0].text)
+            bad = await call("get_chara_karakas", {"state": STATE, "scheme": "nope"})
+            out["karaka_bad"] = bad.isError
             # error paths must come back as clean tool errors, not crashes
             bad = await call("get_varga_chart", {"state": STATE, "varga": 99})
             out["bad_varga"] = (bad.isError, bad.content[0].text)
@@ -174,3 +185,19 @@ def test_extended_and_variants(res):
         assert len(res[k]["bodies"]) == 10 and all(f"d{res[k]['varga'][1:]}_sign" in b for b in res[k]["bodies"])
     assert res["d3j"]["method"] == "jagannatha"
     assert "methods_available" in res["explain9"] and "krishna_mishra" in res["explain9"]["methods_available"]
+
+
+def test_pushkara_karaka_upagraha_tools(res):
+    assert len(res["push_ref"]["arcs"]) == 24 and set(res["push_ref"]["pushkara_bhaga_tables"]) == {"element", "jataka_parijata"}
+    assert len(res["push"]["bodies"]) == 10 and res["push_jp"]["bhaga_scheme"] == "jataka_parijata"
+    k = res["karaka"]
+    assert k["scheme"] == "eight" and len(k["karakas"]) == 8 and k["atmakaraka"] == k["karakas"][0]["planet"]
+    assert k["karakamsa"]["sign"] and len(k["houses_from_karakamsa_in_navamsa"]) == 12
+    assert res["karaka7"]["karakas"][4]["planet"] is None                      # no Pitrikaraka in the 7-karaka scheme
+    u = res["upa"]
+    assert u["gulika_mandi_details"]["birth_in"] == "day" and u["gulika_mandi_details"]["vedic_weekday"] == "Marsday"
+    assert set(u["upagrahas"]) == {"Gulika", "Mandi", "Dhuma", "Vyatipata", "Parivesha", "Indrachapa", "Upaketu"}
+    assert set(u["upagrahas"]["Gulika"]) == {"natal", "D9", "D60"}
+    assert set(res["upa_manual"]["upagrahas"]) == {"Dhuma", "Vyatipata", "Parivesha", "Indrachapa", "Upaketu"}
+    assert res["upa_bad"][0] and "birth data" in res["upa_bad"][1]
+    assert res["karaka_bad"]

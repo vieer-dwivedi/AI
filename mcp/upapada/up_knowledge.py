@@ -103,17 +103,18 @@ _t("dual_lordship", "Scorpio and Aquarius: which lord for the UL?", "calculation
    """
 Only **Sagittarius lagna (12th = Scorpio)** and **Pisces lagna (12th = Aquarius)** are affected for the UL (and any other pada whose house falls in those signs).
 
-**Jaimini / PVR / Rath:** Scorpio has two lords (Mars, Ketu); Aquarius has two (Saturn, Rahu). The stronger one acts as lord for the arudha count. Rule order implemented here:
-0. *Basic rule:* if exactly one co-lord sits in the sign itself, the **other** is the lord (PVR; Jaimini 1.1.28 commentary).
+**Jaimini / PVR / Rath:** Scorpio has two lords (Mars, Ketu); Aquarius has two (Saturn, Rahu). The stronger one acts as lord for the arudha count. Rule order implemented here (PVR's list; verified in the tests against PyJHora's independent implementation on 4,000+ random charts):
+0. *Basic rule:* if exactly one co-lord sits in the sign itself, the **other** is the lord.
 1. The co-lord **joined by more planets** (all grahas counted).
-2. Tie: the co-lord in **exaltation / moolatrikona / own sign** (then the one joined by more exalted planets).
-3. Tie: more of **Jupiter, Mercury and the sign's own lord** occupying or rasi-aspecting it.
-4. Tie: **dual sign > fixed > movable** (Jaimini; Rao's commentary).
+2. Tie: the co-lord **conjoined or rasi-aspected by more of Jupiter, Mercury and the lord of the sign it occupies** (three separate factors).
+3. Tie: the co-lord in **exaltation** while the other is not (Rahu exalted in Taurus/Gemini, Ketu in Scorpio/Sagittarius, per PVR's table).
+4. Tie: **dual sign > fixed > movable**.
 5. Tie: **greater advancement in sign** (Rahu/Ketu measured from the *end* of the sign).
 6. Still tied: the classical lord.
+If both co-lords are in the sign the count to the lord is 1 either way, so the pada is unaffected.
 
 **Strict-classical:** nodes never rule signs; Mars rules Scorpio and Saturn Aquarius. Option `lordship='classical'`.
-**Caveat:** published rule lists differ slightly in ordering (e.g. whether the dual>fixed>movable test precedes the aspect test). The engine returns a full `lord_selection` trace so the decision is auditable, and `colord_override` lets you force either lord. Also note that mean-vs-true node can flip a close decision.
+**Caveat:** published rule lists differ slightly (e.g. one reading adds own sign next to exaltation in step 3; an earlier version of this MCP ordered dignity before the aspect test and disagreed with PyJHora in ~10% of random charts, which is why the order above was adopted). The engine returns a full `lord_selection` trace so the decision is auditable, and `colord_override` lets you force either lord. Also note that mean-vs-true node can flip a close decision.
 """, ["calculation", "school_differences"])
 
 _t("school_differences", "Where schools differ (read before comparing outputs)", "calculation", "tradition", ["school", "difference", "ayanamsa", "node", "exception", "lordship", "7 karaka", "8 karaka", "conflict", "translation"],
@@ -194,7 +195,7 @@ _t("a7_rules", "Darapada (A7) rules for relationships", "interpretation", "tradi
 _t("argala_ul", "Argala on the UL and the 2nd from UL", "interpretation", "classical", ["argala", "virodha", "intervention", "obstruction", "2nd 4th 11th", "jaimini 1.1.5"],
    "Planets in the 2nd, 4th, 11th (5th secondary) from the UL intervene in the marriage; planets in the 12th, 10th, 3rd (9th) obstruct them.",
    """
-Jaimini 1.1.5-10 (and BPHS ch. 31): planets in the **2nd, 4th and 11th** from a reference sign produce *argala* (intervention); **malefics in the 3rd** give a bad argala only when numerous ('more than two' in Rao's translation); planets in the **12th, 10th and 3rd** respectively *obstruct* (virodha argala) the 2nd, 4th and 11th; trines (**5th/9th**) work as secondary argala/obstruction. If the obstructors are *fewer or weaker* than the argala planets the argala stands (1.1.8). Ketu counts in reverse order (not modelled here).
+Jaimini 1.1.5-10 (and BPHS ch. 31): planets in the **2nd, 4th and 11th** from a reference sign produce *argala* (intervention); **malefics in the 3rd** give a bad argala only when numerous ('more than two' in Rao's translation); planets in the **12th, 10th and 3rd** respectively *obstruct* (virodha argala) the 2nd, 4th and 11th; trines (**5th/9th**) work as secondary argala/obstruction. If the obstructors are *fewer or weaker* than the argala planets the argala stands (1.1.8). **Ketu (Jaimini 1.1.10):** for a sign occupied by Ketu the order is reversed - the 12th, 10th and 3rd give argala, obstructed by the 2nd, 4th and 11th, and the 9th is the secondary argala countered by the 5th. The engine applies this automatically when Ketu occupies the reference sign (UL or 2nd from UL); only Ketu is reversed, Jaimini names no other planet.
 Applied to the UL: benefic argala on the UL (e.g. Jupiter/Venus in the 2nd/4th/11th from UL) supports the marriage; malefic unobstructed argala interferes. The tool `argala_on_upapada` lists them and states which are obstructed.
 """, ["second_from_ul"])
 
@@ -264,7 +265,7 @@ Rath's checklist (Crux of Vedic Astrology 10.5; Narayana Dasa notes):
 3. **Saturn transit** on/aspecting the UL or lagna lord (and Darakaraka) - Saturn gives the maturing/commitment phase.
 4. **Navamsa dasa/Narayana dasa** with Ketu, Venus, Jupiter, the lagna lord and the Upapada in view (Rath).
 5. Parashari cross-check: Vimshottari dasa of the 7th lord, Venus (men) / Jupiter (women), lords related to the UL.
-This MCP computes the *activation signs* and the Jupiter/Saturn transit timeline plus double-transit windows (`upapada_timing`). It does **not** compute Chara/Narayana dasa itself: use the Dasha MCP for that and intersect.
+This MCP computes the *activation signs*, the Jupiter/Saturn transit timeline with double-transit windows (`upapada_timing`), the **Chara dasa** (`chara_dasha`) and Chara antardasha marriage candidates (`chara_marriage_windows`). Narayana dasa is not computed here: use the Dasha MCP for that and intersect.
 """, ["transit_timing", "chara_dasa_timing"])
 
 _t("chara_dasa_timing", "Chara dasa and marriage", "timing", "tradition", ["chara dasa", "jaimini dasa", "sign dasa", "antardasa", "marriage in dasa"],
@@ -315,7 +316,7 @@ Parasara's guidance as relayed by PVR/Rath: judge spouse matters from lagna, Aru
 _t("analysis_tools_guide", "How to use this MCP's tools", "method", "computational", ["tools", "usage", "guide", "state", "manual chart", "examples"],
    "Every chart tool takes a `state` with birth data (or a manual chart). Knowledge tools need no chart.",
    """
-Chart tools (send `state`): `calculate_upapada`, `all_arudha_padas`, `analyze_upapada`, `upapada_house_map`, `argala_on_upapada`, `marriage_activation_signs`, `upapada_timing`, `navamsa_upapada`, `alternate_upapadas`, `birth_time_sensitivity`, `compare_upapadas`.
+Chart tools (send `state`): `calculate_upapada`, `all_arudha_padas`, `analyze_upapada`, `upapada_house_map`, `argala_on_upapada`, `marriage_activation_signs`, `upapada_timing`, `chara_dasha`, `chara_marriage_windows`, `navamsa_upapada`, `alternate_upapadas`, `birth_time_sensitivity`, `compare_upapadas`.
 Chart-free tools: `upapada_from_signs` (pure arithmetic), `ul_in_house_from_lagna`, `list_topics`, `get_topic`, `search_knowledge`, `explain_ul_sign`, `explain_planet_in_ul`, `explain_planet_in_ul2`, `explain_ul_lord_placement`, `explain_ul_al_relation`, `sutra_catalogue`, `bphs_chapter30`, `glossary`, `list_sources`, `list_conventions`.
 Manual chart example: `{"manual_lagna":"Leo","manual_planets":{"Sun":"Aries","Moon":"Cancer","Mars":"Libra","Mercury":"Pisces","Jupiter":"Sagittarius","Venus":"Taurus","Saturn":"Capricorn","Rahu":"Gemini"}}` (Ketu derived).
 """, [])
@@ -345,6 +346,38 @@ _t("faq", "Frequently asked questions", "faq", "tradition", ["faq", "questions",
 * **UL for same-sex or unmarried partnerships?** The UL is read for committed partnership/marriage-type bonds; rules are phrased for a husband-wife pair but the structure applies to any committed union (modern practice).
 """, [])
 
+
+
+_t("chara_dasa_conventions", "Chara dasa: computation and where schools differ", "timing", "tradition", ["chara dasa", "jaimini dasa", "k.n. rao", "years", "direction", "antardasha order", "exaltation", "cycles", "conventions"],
+   "K.N. Rao's Chara dasa as implemented here: start at lagna; direction by the 9th house; years = count to lord minus one; sub-periods start from the next sign.",
+   """
+* **Start:** the dasa begins at birth with the lagna sign (no balance of the first period).
+* **Direction of the sequence:** forward if the 9th house from lagna is Aries, Taurus, Gemini, Libra, Scorpio or Sagittarius; otherwise backward.
+* **Years of a sign:** count from the sign to its lord (**backward** for Cancer, Leo, Virgo, Capricorn, Aquarius, Pisces; forward for the other six) and subtract one; a lord in its own sign gives **12**. Scorpio/Aquarius use the stronger-co-lord logic of the UL calculation.
+* **Exaltation/debilitation (source conflict):** PyJHora and some authors add 1 year for an exalted lord and subtract 1 for a debilitated one; other sources report that K.N. Rao omits it. `exaltation_adjustment` selects (default True). A sign that is both the lord's exaltation and own sign (Mercury in Virgo) is treated as own: no adjustment. Periods are kept within 1-12 years.
+* **Sub-periods (antardasha):** 12 equal parts; they run in the direction the parent sign would have as a lagna, starting from the **next** sign, with the parent sign last (K.N. Rao). Parashara-style sub-period orders that start with the parent sign are a different convention.
+* **Cycles:** `cycles=2` adds a second round in which each sign gets 12 minus its first-round years (documented variant); `cycles=1` stops after one round.
+* **Verification:** sequence, sub-period order and years (single-lord signs) match PyJHora's K.N. Rao variant on thousands of random charts; the year length used for dates is 365.25 days.
+""", ["timing_overview", "rao_marriage_checklist"])
+
+_t("rao_marriage_checklist", "K.N. Rao's checklist for marriage in Chara dasa", "timing", "tradition", ["k.n. rao", "marriage", "chara antardasha", "darakaraka", "dkn", "darapada", "upapada", "7th lord", "double transit", "saturn jupiter dk"],
+   "Marriage tends to fall in a Chara antardasha whose sign contains or aspects the Darakaraka, its Navamsa sign, A7, UL or the 7th lord, with Saturn and Jupiter aspecting the DK in transit.",
+   """
+K.N. Rao's practice (Predicting through Jaimini's Chara Dasa) looks for the Chara **antardasha sign** (inside a connected mahadasha) to **connect** - by occupation or Jaimini aspect - with:
+1. the **Darakaraka (DK)** in the rasi chart;
+2. the **DK in the Navamsa (DKN)**;
+3. the **Darapada (A7)**;
+4. the **Upapada (UL)**;
+5. the **7th lord** of the rasi chart;
+6. the 7th house from the Navamsa lagna (appears in his worked examples).
+Rath's school adds that signs which are the UL, aspect it, or are the 2nd/7th from it activate marriage; Karakamsa-based timing (7th from Karakamsa) is taught in contemporary Jaimini-Navamsa notes (lower confidence).
+**Transit confirmation (K.N. Rao):** Saturn and Jupiter in transit aspecting the natal DK (Jaimini aspect or the 1/7 axis). `upapada_timing` flags windows where both planets activate the DK with `rao_dk_rule: true`.
+**How the tool uses it:** `chara_marriage_windows` lists antardashas in a date range whose sign connects to at least `min_antardasha_score` of these points while the mahadasha connects to at least one. The checklist deliberately over-generates (many signs connect to several points): treat it as a candidate filter, then intersect with transit windows and Vimshottari.
+""", ["chara_dasa_conventions", "transit_timing"])
+
+_t("karakamsa_navamsa_timing", "Karakamsa and Navamsa points in marriage timing", "timing", "popular", ["karakamsa", "atmakaraka", "navamsa lagna", "7th from karakamsa", "d9 7th"],
+   "Contemporary Jaimini notes also watch the 7th from Karakamsa and the 7th from the Navamsa lagna; the latter appears in K.N. Rao's examples.",
+   "The **Karakamsa** is the Navamsa sign of the Atmakaraka. Contemporary Jaimini-Navamsa timing notes count the 7th from Karakamsa as a marriage point; K.N. Rao's worked examples use the 7th house of the Navamsa lagna. Both are included in `chara_marriage_windows`, the first at 'popular' tier. The `navamsa_upapada` tool exposes the D9 lagna, UL and A7.", ["rao_marriage_checklist"])
 
 # =============================================================================================
 # SEARCH

@@ -240,12 +240,13 @@ def test_compare_methods_and_errors():
         E.planet_report(ch, "Pluto")
 
 
-def test_friendship_basis_varga_differs_or_equal_but_valid():
-    ch = all_own_chart()
-    a = E.vimshopaka(ch, "shodashavarga", "rasi", detail=False)
-    b = E.vimshopaka(ch, "shodashavarga", "varga", detail=False)
-    assert set(a["planets"]) == set(b["planets"])
-    assert any(a["planets"][p]["score"] != b["planets"][p]["score"] for p in T.SEVEN) or True
+def test_friendship_basis_changes_scores_on_a_real_chart():
+    ch = build_chart(ChartState(date="1990-05-15", time="10:30", latitude=19.076, longitude=72.8777, timezone="Asia/Kolkata"))
+    a = E.vimshopaka(ch, "shodashavarga", "rasi", detail=False)["planets"]
+    b = E.vimshopaka(ch, "shodashavarga", "varga", detail=False)["planets"]
+    assert set(a) == set(b)
+    assert any(a[p]["score"] != b[p]["score"] for p in T.SEVEN)                      # temporal friendship from each varga differs from D1
+    assert all(a[p]["good_vargas"] == b[p]["good_vargas"] for p in T.SEVEN)         # own/exalted counts do not depend on friendship
 
 
 def test_planet_report():

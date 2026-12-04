@@ -164,3 +164,32 @@ def test_ramana_five_examples_searchable():
     top = [(r["kind"], r["id"]) for r in kb.search("fan keeps turning burnt rope roasted seed", limit=4)["results"]]
     assert ("analogy", "ramana-five-examples") in top or ("text", "ramana-annamalai-1939") in top, top
     assert kb.get_scripture("ramana-annamalai-1939")["verification"] == "verified_online"
+
+
+def test_second_pass_content_searchable():
+    cases = [
+        ("caterpillar goldsmith death", ("analogy", "caterpillar-goldsmith")),
+        ("heaven merit exhausted return", ("concept", "punya-kshaya")),
+        ("action does not cling lotus leaf", ("concept", "alepa")),
+        ("daiva is past karma definition", ("faq", "faq-daiva-past-karma")),
+        ("Ajivika niyati fatalism", ("concept", "niyati-ajivika")),
+        ("Jain aghatiya prarabdha", ("concept", "jain-eight-karmas")),
+        ("is God unjust karma partiality", ("faq", "faq-ishvara-just")),
+        ("jnana karma samuccaya", ("concept", "jnana-karma-samuccaya")),
+        ("chariot one wheel effort destiny", ("analogy", "chariot-wheel")),
+    ]
+    for q, exp in cases:
+        top = [(r["kind"], r["id"]) for r in kb.search(q, limit=5)["results"]]
+        assert exp in top, (q, top)
+    assert kb.get_debate("jnana-karma-samuccaya-debate")["id"] == "jnana-karma-samuccaya-debate"
+    assert kb.get_scripture("Yoga Vasistha II.6.1")["id"] == "yv-2-6-1"
+    assert kb.get_scripture("isha-2")["verification"] == "verified_online"
+    assert "error" not in kb.get_concept("death and karma")
+
+
+def test_reading_list():
+    r = kb.get_reading_list()
+    assert set(r["groups"]) == {"scholarship_and_translations", "primary_texts_with_online_copies", "online_discussions_and_studies"}
+    assert len(r["groups"]["scholarship_and_translations"]) >= 6
+    assert list(kb.get_reading_list("scholarship")["groups"]) == ["scholarship_and_translations"]
+    assert "error" in kb.get_reading_list("zzz")

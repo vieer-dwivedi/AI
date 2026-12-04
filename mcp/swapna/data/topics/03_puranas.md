@@ -136,11 +136,13 @@ This is the clearest Puranic statement of the dosha-dream link that Sushruta and
 title: Matsya Purana, chapter 242
 category: purana
 stance: claim
-tags: matsya purana, 242, svapna, purana index
-sources: purana-index
-related: sources_map, agni_229
+tags: matsya purana, 242, svapna, purana index, pancharatra, sunrise, sesame, expedition
+sources: purana-index, av-ancillary-study
+related: agni_229, bvp_dreams, matsya_131_dream, ashtanga_hridaya_dreams
 
-The Purana Index (Cologne Digital Sanskrit Dictionaries) lists Matsya Purana 242.1-19 under svapna, dream, with a summary stating that dreams are classified and 'generally come true'. The chapter was not read in full here. It is named so that it can be checked in a translation of the Matsya Purana; the interpretive rules it gives are probably close to those of the Agni and Brahmavaivarta Puranas, but that is an assumption, not a finding.
+The Purana Index (via Wisdomlib) summarises Matsya Purana 242.1-19 as follows: dreams are bad and good; ceremonies must be performed for bad ones; after a bad dream one must try to sleep for some time; after a good dream one must try to stay awake, lest it be followed by a bad one, for the latter will generally come true. A study of the omen literature adds that the bulk of the chapter classifies dream subjects as auspicious or inauspicious, that how soon a dream comes true depends on the time of night (a dawn dream fruits at once), and that, to avert the evil effects, one should give Brahmanas a pot full of sesame, garments and gold, and worship the gods and Brahmanas. It also reports that on a royal expedition an auspicious dream means one should proceed, and an inauspicious one calls for pacifying rites (shanti), citing Matsya 242 and Agni 229.
+Items attributed to this chapter by the same study: a person who sees white flowers, a maiden, curds, a cow, a Brahmana, a bull, deities, kings, white houses, friends, fruit-laden trees, stars, clear water, women in white, a sky with clear constellations or fire will prosper; words heard in a dream from Brahmanas, cows, manes, ascetics or planets come true; crossing a river, lake or ocean frees one from grief; drinking human blood in a dream fulfils one's desires.
+So the Matsya chapter agrees with the Agni Purana on the two main rules (sleep again after a bad dream, stay awake after a good one). The chapter itself was not read in full; these points come from the two summaries.
 
 === gajendra_remedy
 title: Gajendra Moksha and the Puranic recitation remedy

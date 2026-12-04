@@ -47,10 +47,10 @@ Thirteenth-century Marathi poet-saint (1275-1296 by one reference, who died aged
 title: Sir John Woodroffe (Arthur Avalon)
 evidence: historical
 tags: translator, calcutta, serpent power
-sources: avalon1919
+sources: avalon1919, wiki-woodroffe
 related: serpent-power-book, colonial-era-translation
 
-Judge of the Calcutta High Court and scholar of tantra who published as Arthur Avalon and defended tantra against contemporary condemnation. The Serpent Power (1919) is his best-known work.
+Sir John Woodroffe (15 December 1865 - January 1936) was a barrister who joined the Calcutta High Court bench in 1904 and became Chief Justice in 1915. Under the pen name Arthur Avalon he edited and translated about twenty Sanskrit tantric texts and wrote on Shakta philosophy. His works include the Mahanirvana Tantra (1913), Shakti and Shakta (1918) and The Serpent Power (1919). He helped to show Western and Indian readers that tantra had a philosophical basis, and his Serpent Power remains a main English source for the chakra system, though newer scholarship has revised many of its readings.
 
 === ramakrishna
 title: Ramakrishna
@@ -101,10 +101,10 @@ Kashmiri author (1903-1984) who described a spontaneous awakening after years of
 title: Swami Muktananda
 evidence: historical
 tags: siddha yoga, shaktipat, gurudev
-sources: muktananda1978
+sources: muktananda1978, wiki-siddha-yoga
 related: siddha-yoga, abuse-and-high-control-groups, shaktipat
 
-Indian guru (1908-1982) who founded Siddha Yoga and spread shaktipat internationally in the 1970s. Allegations of abuse against him were published in the 1990s, including in a 1994 magazine exposé.
+Indian guru (1908-1982) who founded Siddha Yoga, learned under his teacher Nityananda, and offered shaktipat to newcomers as well as experienced yogis, including at intensives first held in Aspen in 1974. He founded the SYDA Foundation (1974 or 1975). Allegations of sexual misconduct were published: an open letter by a former swami in 1981, an anonymous account in CoEvolution Quarterly in 1983, and a 1994 New Yorker article by Lis Harris. A lawsuit filed in November 2023 against the SYDA Foundation alleges assault in the 1970s and early 1980s; these are allegations, not adjudicated findings. A scholar of the movement writes that he "almost certainly violated his own rules" on celibacy.
 
 === yogi-bhajan
 title: Yogi Bhajan (Harbhajan Singh Puri)

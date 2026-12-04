@@ -145,7 +145,12 @@ LIMITS = [
     "Rules are taken from the cited traditions; they are not statistical predictions and have no scientific validation.",
     "Weights and 'lean' labels are a transparent ordering heuristic created for this server; they are not classical numbers.",
     "Not computed because no verified algorithm was available: Jaama Rasi, the intercardinal-direction Arudha table, Tambula lagna, "
-    "the five Maha-sutras of Prasna Marga, Nashta Jataka, most Sahams (only Punya, Yashas, Putra), Ganesha/Rahu chakras.",
+    "the five Maha-sutras of Prasna Marga, Nashta Jataka, most Sahams (only Punya, Yashas, Putra), Ganesha/Rahu chakras, Prasna Tantra's "
+    "Kalapinda 'time of fruition' (chapter 4), and two of its ten avasthas (Nipeeditha, Athiveerya).",
+    "The 'lean' label is the percentile of the raw score among 1200 random charts for that question type (calibration.py): raw scores run "
+    "negative on average because the rule list contains many small cautions. Regenerate with tools_calibrate.py if weights change.",
+    "Prasna Tantra rules are paraphrased from B.V. Raman's translation as read on a public web copy; a fired rule is a stated combination "
+    "present in the chart, and the translator's notes may differ from other editions.",
     "Ithasala orb is the half-sum of the two deeptamsas by default; option `each_within_other` gives the stricter reading.",
     "Ephemeris: Swiss Ephemeris with the built-in Moshier model (sub-arcsecond for planets), mean node by default.",
 ]
@@ -187,12 +192,12 @@ TOPICS: list[dict[str, Any]] = [
         "The astrologer notes everything about the arrival: time, direction, the querist's dress and posture, the first words, and what he touched."],
        ["Prasna Marga ch. II"], ["get_prayer_procedure"]),
     _t("radicality", "Sincerity and fitness of the question", "foundations",
-       "Rules on whether to judge the chart at all.",
-       ["Insincere: Moon in the Lagna with Saturn in a kendra and Mercury combust; or Moon in Lagna aspected by Mercury and Mars (Prasna Marga rules as reported).",
-        "Sincere: a benefic in the Lagna, or Mars (or a full Moon with Jupiter) aspecting it, or Jupiter/Mercury aspecting the 7th lord (Prasna Tantra).",
-        "A Lagna in the very first or last degree of a sign is a junction position and doubtful.",
-        "If the Prashna Lagna is the same as the querist's birth Lagna the question is genuine and consequential (traditional)."],
-       ["Prasna Marga", "Prasna Tantra"], ["check_radicality"], "computed"),
+       "Rules on whether to judge the chart at all (Prasna Tantra, 'About the querist').",
+       ["Insincere: (a) Moon in the Lagna with Saturn in a kendra and Mercury combust; (b) Mars and Mercury aspecting the Moon in the Lagna; (c) a malefic joining the Lagna; (d) Jupiter or Mercury casting a hostile Tajika aspect on the 7th lord.",
+        "Sincere: (a) a benefic joining the Lagna; (b) Mars, or the full Moon with Jupiter, aspecting the Lagna; (c) Jupiter or Mercury casting a friendly Tajika aspect on the 7th lord.",
+        "A Lagna in the very first or last degree of a sign is a junction position and doubtful (traditional caution).",
+        "Several conditions can hold at once; the tool lists each so the astrologer can weigh them."],
+       ["Prasna Tantra (Prashna Vichara)", "Prasna Marga"], ["check_radicality"], "computed"),
     _t("time_of_question", "Which moment to use", "foundations",
        "The time when the question is put, or when the astrologer understands it.",
        ["Take the time of the spoken question or of the astrologer's understanding of it; with a messenger, the time the message is delivered.",

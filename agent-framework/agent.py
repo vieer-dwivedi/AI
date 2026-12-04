@@ -196,7 +196,7 @@ class Agent:
     # ---- events (progress, thinking, tools ...) ---------------------------------
     def on(self, listener: Callable[[dict], None]) -> None:
         """Subscribe to events: run_start, think, tool_call, tool_result, plan, memory,
-        approval, loop, repair, limit, run_end. Each event is a dict with a 'type' key."""
+        approval, loop, repair, limit, llm_start, llm_end, alert, run_end. Each event is a dict with a 'type' key."""
         self._listeners.append(listener)
 
     def off(self, listener) -> None:
@@ -211,6 +211,10 @@ class Agent:
             except Exception:  # a broken UI must never break the agent
                 log.exception("event listener failed")
         self._trace(event)
+
+    def emit_event(self, type_: str, **data) -> None:
+        """Publish a custom event on the agent's event bus (the monitor uses this for alerts)."""
+        self._emit(type_, **data)
 
     def _trace(self, event: dict) -> None:
         if not self.cfg.logging.trace_file:
@@ -324,11 +328,15 @@ class Agent:
 
     # ---- LLM access (timed + counted) ---------------------------------------------------------
     def _llm(self, messages: list, label: str) -> LLMResponse:
+        self._emit("llm_start", label=label)
         t0 = time.perf_counter()
         try:
             resp = self.provider.chat(messages)
-        except Exception:
-            self.metrics.record_llm(label, time.perf_counter() - t0, 0, 0, estimated=True, error=True)
+        except Exception as e:
+            seconds = time.perf_counter() - t0
+            self.metrics.record_llm(label, seconds, 0, 0, estimated=True, error=True)
+            self._emit("llm_end", label=label, ok=False, seconds=round(seconds, 4), input_tokens=0,
+                       output_tokens=0, error=f"{type(e).__name__}: {e}")
             raise
         seconds = time.perf_counter() - t0
         count = self.ctx.counter.count
@@ -336,6 +344,8 @@ class Agent:
         in_t = resp.input_tokens or sum(count(m["content"]) + 4 for m in messages)
         out_t = resp.output_tokens or count(resp.text)
         self.metrics.record_llm(label, seconds, in_t, out_t, estimated=estimated)
+        self._emit("llm_end", label=label, ok=True, seconds=round(seconds, 4), input_tokens=in_t,
+                   output_tokens=out_t, estimated=estimated)
         return resp
 
     def _summarize(self, old: list, prior: str) -> str:
@@ -414,7 +424,7 @@ class Agent:
         self._emit("run_start", input=user_input)
         self._refresh_memory_block(user_input)
         self.ctx.add("user", user_input)
-        final, steps, ok, repairs = None, 0, True, 0
+        final, steps, ok, repairs, err = None, 0, True, 0, ""
         try:
             for _ in range(self.cfg.agent.max_steps):
                 if self._cancel.is_set():
@@ -461,8 +471,9 @@ class Agent:
             if not ok or final.startswith("(stopped") or final == "(cancelled)":
                 self.ctx.add("assistant", final)
             return final
-        except BaseException:
+        except BaseException as e:
             ok = False
+            err = f"{type(e).__name__}: {e}".rstrip(": ")
             raise
         finally:
             duration = time.perf_counter() - t_start
@@ -475,7 +486,8 @@ class Agent:
                     self.export_metrics()
             except Exception:
                 log.warning("post-run housekeeping failed", exc_info=True)
-            self._emit("run_end", ok=ok, steps=steps, seconds=round(duration, 4))
+            self._emit("run_end", ok=ok, steps=steps, seconds=round(duration, 4), error=err,
+                       tokens=self.metrics.input_tokens + self.metrics.output_tokens - start["tokens"])
 
     # ---- metrics ---------------------------------------------------------------------------------------
     def metrics_snapshot(self) -> dict:

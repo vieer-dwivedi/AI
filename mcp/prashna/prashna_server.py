@@ -30,6 +30,7 @@ import judge as J
 import kb
 import kb2
 import kp as K
+import prasna_tantra as PT
 import qtypes as Q
 import tajika as T
 import timing as TM
@@ -397,7 +398,7 @@ def check_radicality(moment: Moment) -> dict[str, Any]:
     junction degrees of Lagna and Moon."""
     ch = _chart(moment)
     rows = J.radicality(ch)
-    flagged_bad = [r["check"] for r in rows if r["flag"] and ("insincere" in r["check"] or "Lagna at" in r["check"] or "Gandanta" in r["check"])]
+    flagged_bad = [r["check"] for r in rows if r["flag"] and (r["check"].startswith("insincere") or r["check"].startswith("Lagna at") or r["check"].startswith("Moon at"))]
     flagged_good = [r["check"] for r in rows if r["flag"] and r["check"].startswith("sincere")]
     return {"moment": moment.summary(), "checks": rows, "concerns": flagged_bad, "supports": flagged_good,
             "verdict": ("doubtful: judge with caution" if flagged_bad and not flagged_good else
@@ -610,6 +611,98 @@ def compute_sahams(moment: Moment) -> dict[str, Any]:
     return {"moment": moment.summary(), **T.sahams(ch)}
 
 
+# ======================================================================================================== Prasna Tantra rules
+_PT_TOPIC = {"general": "general", "marriage": "marriage", "love": "marriage", "divorce": "marriage", "progeny": "children",
+             "pregnancy": "children", "job": "service", "promotion": "authority", "business": "trade", "partnership": "trade",
+             "wealth": "finance", "loan": "finance", "speculation": "finance", "property": "land", "vehicle": "trade",
+             "education": "general", "exam": "general", "foreign": "journey", "journey": "journey", "return": "traveller",
+             "missing_person": "missing_person", "lost_article": "lost_property", "theft": "thief", "health": "disease",
+             "death": "disease", "litigation": "victory", "victory": "victory", "enemy": "victory", "rainfall": "crops",
+             "treasure": "finance", "spiritual": "general", "chinta": "nature_of_query"}
+
+
+@tool
+def list_prasna_tantra_topics() -> dict[str, Any]:
+    """Topics covered by the Prasna Tantra rule engine and how many rules each has (63 rules paraphrased from Neelakantha's text)."""
+    counts: dict[str, int] = {}
+    for r in PT.RULES:
+        counts[r["topic"]] = counts.get(r["topic"], 0) + 1
+    return {"topics": counts, "total_rules": len(PT.RULES), "question_type_to_topic": _PT_TOPIC,
+            "source": "Prasna Tantra (Neelakantha; B.V. Raman's translation): Bhava Prasna, Vishesha Prasna, Prakirnaka"}
+
+
+@tool
+def prasna_tantra_rules(moment: Moment, topic: str = "general", karya_house: Optional[int] = None, reference: str = "udaya",
+                        arudha_sign: Optional[str] = None, relation: Optional[str] = None, orb_rule: str = "half_sum") -> dict[str, Any]:
+    """Apply the classical rules of Neelakantha's Prasna Tantra to the chart: which stated combinations are present for a topic
+    (general, finance, siblings, land, children, disease, service, marriage, victory, journey, authority, friendship, traveller,
+    missing_person, prisoner, lost_property, thief, trade, crops, meals, dreams, hunting, nature_of_query, or 'all'). Each fired
+    rule shows the stanza range, the paraphrased rule and the chart detail. `karya_house` overrides the matter's house (the significator
+    is its lord). Includes the 'fraction of success' reading and the Tajika avasthas of Lagnesha and Karyesha."""
+    if orb_rule not in ("half_sum", "each_within_other"):
+        raise A.PrashnaError("orb_rule must be half_sum or each_within_other")
+    if karya_house is not None and not 1 <= karya_house <= 12:
+        raise A.PrashnaError("karya_house must be 1..12")
+    ch = _chart(moment)
+    ref, label = J.reference_sign(ch, reference, _arudha_idx(arudha_sign), relation)
+    t = topic.strip().lower().replace(" ", "_")
+    if t in _PT_TOPIC and t not in PT.TOPICS and t != "all":
+        t = _PT_TOPIC[t]
+    out = PT.evaluate(ch, t, karya_house, orb_rule, ref)
+    out["moment"] = moment.summary()
+    out["reference"] = label
+    return out
+
+
+@tool
+def planet_avasthas(moment: Moment) -> dict[str, Any]:
+    """Tajika states of the seven planets named in Prasna Tantra (Deeptha, Deena, Swastha, Muditha, Suptha, Mushita, Pariheena, Suveerya)
+    and the result each gives. Nipeeditha and Athiveerya are not computed (definitions unverified)."""
+    ch = _chart(moment)
+    rows = {}
+    for p in D.SEVEN:
+        st = PT.avasthas(ch, p)
+        rows[p] = {"states": st, "results": [PT.AVASTHA_RESULTS[x] for x in st if x in PT.AVASTHA_RESULTS],
+                   "baladi": A.baladi_avastha(ch.p(p).lon), "dignity": ch.p(p).dignity.get("state")}
+    return {"moment": moment.summary(), "avasthas": rows, "result_table": PT.AVASTHA_RESULTS}
+
+
+@tool
+def natal_compatibility(moment: Moment, natal_moon_sign: Optional[str] = None, natal_nakshatra: Optional[str] = None,
+                        natal_lagna_sign: Optional[str] = None) -> dict[str, Any]:
+    """Prashna combined with the querist's birth chart (Muhurta-style checks): Chandra bala (Prashna Moon's house from the natal Moon: 1, 3, 6, 7, 10, 11
+    good; 8 is Chandrashtama), Tara bala (Prashna Moon's nakshatra counted from the birth nakshatra, remainder mod 9) and the Prashna Lagna's house
+    from the natal Lagna. Give at least one natal item."""
+    if not (natal_moon_sign or natal_nakshatra or natal_lagna_sign):
+        raise A.PrashnaError("Give natal_moon_sign, natal_nakshatra and/or natal_lagna_sign.")
+    ch = _chart(moment)
+    out: dict[str, Any] = {"moment": moment.summary(), "prashna_moon": ch.p("Moon").to_dict()["position"],
+                           "prashna_moon_nakshatra": D.NAKSHATRAS[ch.p("Moon").nak]}
+    if natal_moon_sign:
+        ns = _sign(natal_moon_sign)
+        h = D.house_of(ch.p("Moon").sign, ns)
+        out["chandra_bala"] = {"natal_moon_sign": D.SIGN_NAMES[ns], "prashna_moon_house_from_natal_moon": h,
+                               "favourable": h in (1, 3, 6, 7, 10, 11), "chandrashtama": h == 8,
+                               "rule": "Moon in the 1st, 3rd, 6th, 7th, 10th or 11th from the natal Moon is favourable; the 8th is Chandrashtama (avoid new undertakings)"}
+    if natal_nakshatra:
+        n = natal_nakshatra.strip().lower()
+        idx = next((i for i, x in enumerate(D.NAKSHATRAS) if x.lower() == n or str(i + 1) == n), None)
+        if idx is None:
+            raise A.PrashnaError("Unknown natal nakshatra (name or 1-27).")
+        count = (ch.p("Moon").nak - idx) % 27 + 1
+        r = count % 9 or 9
+        names = {1: "Janma (birth): mixed/unfavourable", 2: "Sampat (wealth): favourable", 3: "Vipat (danger): unfavourable",
+                 4: "Kshema (well-being): favourable", 5: "Pratyari (obstacle): unfavourable", 6: "Sadhaka (achievement): favourable",
+                 7: "Vadha/Naidhana (harm): unfavourable", 8: "Mitra (friend): favourable", 9: "Ati-mitra (great friend): favourable"}
+        out["tara_bala"] = {"natal_nakshatra": D.NAKSHATRAS[idx], "count_inclusive": count, "tara": names[r],
+                            "favourable": r in (2, 4, 6, 8, 9)}
+    if natal_lagna_sign:
+        nl = _sign(natal_lagna_sign)
+        out["prashna_lagna_from_natal_lagna"] = {"natal_lagna": D.SIGN_NAMES[nl], "house": D.house_of(ch.lagna_sign, nl),
+                                                  "note": "Prashna Lagna in the natal 1st, 5th, 9th, 10th or 11th is traditionally supportive (traditional)."}
+    return out
+
+
 # ======================================================================================================== KP
 @tool
 def kp_number_info(number: int) -> dict[str, Any]:
@@ -716,7 +809,7 @@ def full_prashna_report(moment: Moment, question_type: str = "general", number_1
     rep["reference_used"] = reference
     res = J.analyze(ch, qt, reference, arudha_idx, relation, orb_rule, None, querist_gender)
     rep["judgement"] = res
-    rep["summary"] = {"lean": res["lean"], "score": res["score"], "reference": res["reference"],
+    rep["summary"] = {"lean": res["lean"], "score": res["score"], "percentile": res.get("percentile"), "reference": res["reference"],
                       "tajika_formed": [y["yoga"] for y in res["tajika"]["formed_yogas"]],
                       "top_factors": [f"{e['factor']} ({e['weight']:+})" for e in res["evidence"][:6]]}
     # timing
@@ -727,6 +820,11 @@ def full_prashna_report(moment: Moment, question_type: str = "general", number_1
     if L != Kp:
         tm["degree_method"] = TM.degree_timing(ch, L, Kp, ref_sign, orb_rule)
     rep["timing"] = tm
+    pt_topic = _PT_TOPIC.get(qt, "general")
+    pt = PT.evaluate(ch, pt_topic, None, orb_rule, ref_sign)
+    rep["prasna_tantra"] = {"topic": pt_topic, "fired": [{"ref": f["ref"], "detail": f["detail"], "effect": f["effect"]}
+                                                          for f in pt["fired"] if "error" not in f],
+                            "success_fraction": pt["success_fraction"], "avasthas": pt["avasthas_of_lagnesha_and_karyesha"]}
     if qt == "marriage":
         h = res["handler_results"].get("marriage", {}).get("timing_hint")
         if h:

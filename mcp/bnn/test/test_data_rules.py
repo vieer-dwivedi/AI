@@ -212,5 +212,45 @@ check("chart15: Moon and Saturn share a sign", c15.sign("Moon") == c15.sign("Sat
 check("chart15: Sun and Mercury share a sign (dual Sagittarius)", c15.sign("Sun") == c15.sign("Mercury") and D.MODALITY[c15.sign("Sun")] == "dual")
 check("chart15: Jupiter is Rao's lone Ketu-side/Rahu-side planet? sides computed", set(R.rk_axis(c15)["rahu_side"]) | set(R.rk_axis(c15)["ketu_side"]) | set(R.rk_axis(c15)["in_node_signs_sign_only"]) == {"Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"})
 
+# ---------------- round 4: S15/S16 additions
+check("kumar_directional profile: 3rd/11th = 7th = 50, adjacent 55, trine 75", D.WEIGHT_PROFILES["kumar_directional"][3] == D.WEIGHT_PROFILES["kumar_directional"][7] == 50 and D.WEIGHT_PROFILES["kumar_directional"][2] == 55)
+check("S15 relation rows: first son Sun, second son Mars, daughter Venus, second wife Mercury, third wife Moon",
+      [D.karakas_for(r)[0][1] for r in ("first_son", "second_son", "daughter", "second_wife", "third_wife")] == ["Sun", "Mars", "Venus", "Mercury", "Moon"])
+check("S15 relation rows: second husband Jupiter, third husband Saturn, servants Saturn, friends Mercury", [D.karakas_for(r)[0][1] for r in ("second_husband", "third_husband", "servants", "friends")] == ["Jupiter", "Saturn", "Saturn", "Mercury"])
+check("Ketu grandmother (S15) and grandfather (Basic Rules) are both recorded", D.karakas_for("maternal_grandmother")[0][2] == "S15" and D.karakas_for("maternal_grandfather")[0][2] == "S2" and "DIFF-14" in {d["id"] for d in D.SCHOOL_DIFFERENCES})
+check("sign genders: 12 values, Aries male, Taurus female", len(D.SIGN_GENDER) == 12 and D.SIGN_GENDER[0] == "male" and D.SIGN_GENDER[1] == "female")
+check("every new rule resolves to a source", all(r[3] in D.SOURCES for r in D.RULES if r[0] in ("BNN-D05", "BNN-D06", "BNN-P03", "BNN-P04", "BNN-N05", "BNN-T10", "BNN-F10", "BNN-F11")))
+cn = C.build_manual({"Rahu": "Aries", "Mars": "Libra", "Sun": "Taurus", "Moon": "Gemini", "Jupiter": "Pisces"})
+ru = {r["planet"]: r for r in R.relations(cn, "Rahu", R.Opt())}
+rn = {r["planet"]: r for r in R.relations(cn, "Rahu", R.Opt(node_aspects="no_seventh_for_nodes").validate())}
+check("node_aspects=uniform keeps the 7th (Mars is the 7th from Rahu: weight 50)", ru["Mars"]["position_from"] == 7 and ru["Mars"]["weight"] == 50 and ru["Mars"]["related"])
+check("node_aspects=no_seventh_for_nodes removes it (weight 0, not related) but keeps the 5th/9th, 2nd and 12th", rn["Mars"]["weight"] == 0 and not rn["Mars"]["related"] and rn["Sun"]["weight"] == 15 and rn["Jupiter"]["weight"] == 15)
+check("node_aspects leaves non-node 7th links alone (Sun-Mars style 7th still 50)", [r for r in R.relations(C.build_manual({"Sun": "Aries", "Mars": "Libra", "Rahu": "Taurus"}), "Sun", R.Opt(node_aspects="no_seventh_for_nodes")) if r["planet"] == "Mars"][0]["weight"] == 50)
+check("linked_pairs drops the node 7th pair under the option", not any(set(p["pair"]) == {"Rahu", "Mars"} for p in R.linked_pairs(cn, R.Opt(node_aspects="no_seventh_for_nodes"))) and any(set(p["pair"]) == {"Rahu", "Mars"} for p in R.linked_pairs(cn, R.Opt())))
+raises("bad node_aspects", lambda: R.Opt(node_aspects="zzz").validate(), "node_aspects")
+check("Opt dict reports node_aspects", R.Opt(node_aspects="no_seventh_for_nodes").as_dict()["node_aspects"] == "no_seventh_for_nodes")
+pv = R.parivartana(ch)[0]
+check("chart1 exchange before/after: Venus debilitated -> own sign, Mercury -> exalted", pv["dignity_before"]["Venus"] == "debilitated" and pv["dignity_after_swap"] == {"Mercury": "exalted", "Venus": "own_sign"}, pv["dignity_after_swap"])
+check("chart1 exchange companions: Mercury with Saturn now, with the Sun after; Venus with the Sun now, Saturn after", pv["companions_before"]["Mercury"]["planets"] == ["Saturn"] and pv["companions_after_swap"]["Mercury"]["planets"] == ["Sun"] and pv["companions_before"]["Venus"]["planets"] == ["Sun"] and pv["companions_after_swap"]["Venus"]["planets"] == ["Saturn"])
+check("exchange companions carry friend/enemy attitudes (Sun is Venus's enemy)", pv["companions_before"]["Venus"]["attitudes"]["Sun"] == "enemy")
+check("no degrees -> no degree_gap fields", "degree_gap_within_sign" not in pv)
+cx = C.build_manual({"Mercury": {"sign": "Libra", "degree": 10.0}, "Venus": {"sign": "Virgo", "degree": 11.5}, "Rahu": "Gemini"})
+check("with degrees: gap within sign and close_by_degree", R.parivartana(cx)[0]["degree_gap_within_sign"] == 1.5 and R.parivartana(cx)[0]["close_by_degree"])
+nk = C.build_manual({"Mercury": {"longitude": 20.0}, "Venus": {"longitude": 350.0}, "Rahu": {"longitude": 100.0}})
+check("nakshatra exchange: Mercury in Bharani (ruled by Venus), Venus in Revati (ruled by Mercury)", [e["planets"] for e in R.nakshatra_exchange(nk)] == [["Mercury", "Venus"]])
+check("no nakshatra exchange when lords do not match", R.nakshatra_exchange(C.build_manual({"Mercury": {"longitude": 20.0}, "Venus": {"longitude": 100.0}, "Rahu": {"longitude": 200.0}})) == [])
+raises("nakshatra exchange needs degrees", lambda: R.nakshatra_exchange(ch), "degrees")
+cd = R.describe_chart(C.build_manual({"Sun": {"longitude": 100.0}, "Mercury": {"longitude": 110.0, "retro": False}, "Venus": {"longitude": 150.0}, "Moon": {"longitude": 105.0}, "Rahu": {"longitude": 10.0}}), o)
+rows = {r["planet"]: r for r in cd["planets"]}
+check("combustion: Mercury 10 deg and Moon 5 deg from the Sun are combust, Venus 50 deg is not", rows["Mercury"]["combust"] and rows["Moon"]["combust"] and not rows["Venus"]["combust"] and rows["Mercury"]["distance_from_sun_deg"] == 10.0)
+check("sign gender is reported per planet", rows["Venus"]["sign_gender"] in ("male", "female") and "stationary" not in rows["Venus"])
+cg = C.build_manual({"Jupiter": "Capricorn", "Rahu": "Gemini", "Saturn": "Aries"})
+mm = lambda p, a: (D.SIGNS[T.macro_micro(cg, p, a)["macro_sign"]], D.SIGNS[T.macro_micro(cg, p, a)["micro_sign"]])
+check("macro/micro Jupiter: age 0.5 Capricorn; 11.5 -> micro Sagittarius; 12.5 -> macro Aquarius, micro Aquarius; 13.5 -> micro Pisces", mm("Jupiter", 0.5) == ("Capricorn", "Capricorn") and mm("Jupiter", 11.5) == ("Capricorn", "Sagittarius") and mm("Jupiter", 12.5) == ("Aquarius", "Aquarius") and mm("Jupiter", 13.5) == ("Aquarius", "Pisces"), [mm("Jupiter", a) for a in (0.5, 11.5, 12.5, 13.5)])
+check("macro/micro differs from mean motion at age 13.5 (natal + 2 vs natal + 1)", D.SIGNS[T.progressed_sign(cg, "Jupiter", 13.5, 0.0)] == "Aquarius" and mm("Jupiter", 13.5)[1] == "Pisces")
+check("macro/micro Rahu goes backward: age 20 -> macro Taurus, micro Aries", mm("Rahu", 20) == ("Taurus", "Aries"), mm("Rahu", 20))
+check("macro/micro Saturn: age 31 -> macro Taurus, micro Taurus (1 year into cycle 2)", mm("Saturn", 31) == ("Taurus", "Taurus"), mm("Saturn", 31))
+raises("macro/micro only for the slow planets", lambda: T.macro_micro(cg, "Mars" if cg.has("Mars") else "Sun", 5), "jupiter, saturn")
+
 print("ALL PASSED" if not F else "FAILED %d" % len(F))
 sys.exit(1 if F else 0)

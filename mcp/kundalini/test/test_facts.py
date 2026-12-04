@@ -123,7 +123,7 @@ def test_royal_commission_wording(kb):
 
 def test_muktananda_allegations_dated(kb):
     txt = all_text(kb)
-    assert "1908-1982" in txt and "1994 magazine" in txt
+    assert "1908-1982" in txt and ("1994 magazine" in txt or "1994 New Yorker" in txt)
 
 
 def test_every_figures_checked_note_has_a_date(kb):

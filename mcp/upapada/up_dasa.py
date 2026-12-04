@@ -58,11 +58,13 @@ def sign_years(chart: c.Chart, sign: int, lordship: str = "stronger_colord", ove
     adj = 0
     if exaltation_adjustment:
         d = c.dignity(lord, ls)
-        if d == "exalted":
+        # a planet in a sign that is both its exaltation and its own sign (Mercury in Virgo) is treated as in its own sign: no adjustment
+        if d == "exalted" and ls not in c.OWN[lord]:
             adj = 1
         elif d == "debilitated":
             adj = -1
-    return {"sign": sign, "lord": lord, "lord_sign": ls, "count": count, "years_before_adjustment": years, "adjustment": adj, "years": years + adj,
+    total = max(1, min(12, years + adj))  # a Chara period lasts 1-12 years
+    return {"sign": sign, "lord": lord, "lord_sign": ls, "count": count, "years_before_adjustment": years, "adjustment": adj, "years": total,
             "note": note + (f"; {lord} {c.dignity(lord, ls)} -> {adj:+d}" if adj else ""), "lord_selection": res["trace"]}
 
 

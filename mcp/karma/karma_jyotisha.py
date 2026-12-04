@@ -93,6 +93,6 @@ CHECKLIST: list[dict] = [
 ]
 
 CROSS_REFERENCE_NOTE = (
-    "This server provides the interpretive framework. For computation, use chart/daśā/transit servers (for example the dasha, kp and transit MCP servers "
-    "that sit beside this one in /mcp, if you run them) and bring their output back here for reading in the karma lens."
+    "This server provides the interpretive framework. For computation, use chart/daśā/transit servers (for example the dasha, kp, transit, shodasha and pastlife MCP "
+    "servers that sit beside this one in /mcp, if you run them) and bring their output back here for reading in the karma lens."
 )

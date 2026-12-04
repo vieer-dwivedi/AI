@@ -302,16 +302,16 @@ def verify_claim(claim: str) -> dict[str, Any]:
 
 # --------------------------------------------------------------------------------------------------- analyse an action
 _COURSES = {
-    "killing": ("panatipata", "body", ("kill", "murder", "slaughter", "harm an animal", "hurt", "violence", "assault", "stab", "poison", "swat")),
-    "stealing": ("adinnadana", "body", ("steal", "theft", "rob", "cheat", "fraud", "embezzle", "plagiar", "take what", "shoplift", "scam")),
-    "sexual misconduct": ("kamesu micchacara", "body", ("adultery", "affair", "cheating on", "sexual misconduct", "abuse", "harass", "exploit sexually")),
-    "false speech": ("musavada", "speech", ("lie", "lying", "deceive", "false", "mislead", "fib", "perjur")),
-    "divisive speech": ("pisunavaca", "speech", ("slander", "backbit", "gossip to divide", "turn people against", "divisive", "spread rumors", "rumour", "rumor")),
-    "harsh speech": ("pharusavaca", "speech", ("insult", "abuse verbally", "yell", "shout at", "humiliate", "harsh", "bully", "curse at")),
-    "idle chatter": ("samphappalapa", "speech", ("idle talk", "chatter", "frivolous", "pointless talk", "waste time talking")),
-    "covetousness": ("abhijjha", "mind", ("covet", "envy", "jealous", "greed", "want what others have", "crave")),
-    "ill will": ("byapada", "mind", ("hatred", "ill will", "resent", "revenge", "wish harm", "grudge", "hate")),
-    "wrong view": ("miccha ditthi", "mind", ("deny that actions", "nothing matters", "no consequences", "wrong view")),
+    "killing": ("panatipata", "body", r"\b(kill|murder|slaughter|stab|poison|assault|beat up|hurt|harm(ed)? (an|the)? ?(animal|person|child)|violen|swat|squash|crush(ed)? (a|an|the)? ?(insect|ant|snail|bug))"),
+    "stealing": ("adinnadana", "body", r"\b(steal|stole|theft|rob(bed)?|cheat(ed)?|fraud|embezzl|plagiari|shoplift|scam|took (money|what) |swindl)"),
+    "sexual misconduct": ("kamesu micchacara", "body", r"(adulter|affair|cheat(ed)? on (my|his|her) (wife|husband|partner)|sexual(ly)? (abus|harass|exploit|misconduct)|harass)"),
+    "false speech": ("musavada", "speech", r"\b(lie|lied|lying|deceiv|mislead|misled|perjur|fib|false(ly)? (claim|state|accus))"),
+    "divisive speech": ("pisunavaca", "speech", r"(slander|backbit|gossip|turn(ed)? (people|colleagues|friends|them|others)? ?against|spread(ing)? (rumou?rs?|lies)|divid(e|ed|ing) (people|friends|the team)|sow(ed)? discord)"),
+    "harsh speech": ("pharusavaca", "speech", r"(insult|abus(e|ed|ive) (him|her|them|verbally)|yell(ed)? at|shout(ed)? at|humiliat|bully|bullied|curse(d)? at|screamed at|berat)"),
+    "idle chatter": ("samphappalapa", "speech", r"(idle (talk|chatter)|frivolous|pointless (talk|chatter)|chit-?chat)"),
+    "covetousness": ("abhijjha", "mind", r"(covet|envy|envied|jealous|greed|craved|wanted (what|their|his|her) )"),
+    "ill will": ("byapada", "mind", r"(hatred|hated|ill will|resent|revenge|vengeance|wished (him|her|them) harm|grudge)"),
+    "wrong view": ("miccha ditthi", "mind", r"(deny that actions|nothing matters|no consequences|wrong view|actions have no (results|consequences))"),
 }
 _WHOLESOME = ("help", "give", "donate", "share", "forgive", "volunteer", "teach", "protect", "care for", "nurse", "honest", "kindness", "generous", "support", "comfort", "serve")
 _ROOT_MAP = {"greed": "lobha", "hatred": "dosa", "delusion": "moha", "non-greed": "alobha", "generosity": "alobha", "non-hatred": "adosa",
@@ -333,7 +333,7 @@ def analyze_action(action: str, motivation: Optional[list[str]] = None, delibera
             raise KBError(f"unknown motivation {m!r}; use any of: {', '.join(_ROOT_MAP)}")
     bad_roots = [m for m in motivation if _ROOT_MAP[m] in ("lobha", "dosa", "moha")]
     good_roots = [m for m in motivation if _ROOT_MAP[m] in ("alobha", "adosa", "amoha")]
-    courses = [{"course": c, "pali": v[0], "door": v[1]} for c, v in _COURSES.items() if any(k in text for k in v[2])]
+    courses = [{"course": c, "pali": v[0], "door": v[1]} for c, v in _COURSES.items() if re.search(v[2], text)]
     looks_good = any(k in text for k in _WHOLESOME)
     # ---- Buddhist
     if bad_roots and not good_roots:

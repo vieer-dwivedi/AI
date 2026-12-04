@@ -168,6 +168,25 @@ class TestSearchTokenising(unittest.TestCase):
             ids = [e.id for _, e in APP.kb.search(q, limit=5)]
             self.assertIn(want, ids, f"{q!r} -> {ids}")
 
+
+    def test_hindi_marathi_queries(self):
+        cases = {
+            "स्वप्न शास्त्र क्या है": "swapna_shastra_overview",
+            "सपने का समय प्रहर": "prahar_timing",
+            "बुरा सपना उपाय": "sushruta_remedy",
+            "पितर सपना": "faq_dead_relatives",
+            "सपना सच होता है": "faq_do_dreams_come_true",
+        }
+        for q, want in cases.items():
+            ids = [e.id for _, e in APP.kb.search(q, limit=5)]
+            self.assertIn(want, ids, f"{q!r} -> {ids}")
+
+    def test_typo_tolerance(self):
+        for q, want in {"charka seven tipes of dreams": "charaka_seven_types", "nightmair treetment": "remedies_modern",
+                        "lusid dreaming tecniques": "lucid_dreaming_techniques"}.items():
+            ids = [e.id for _, e in APP.kb.search(q, limit=5)]
+            self.assertIn(want, ids, f"{q!r} -> {ids}")
+
     def test_search_filters(self):
         res = APP.kb.search("dream", category="science", limit=30)
         self.assertTrue(res and all(e.category == "science" for _, e in res))

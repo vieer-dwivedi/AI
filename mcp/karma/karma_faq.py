@@ -104,3 +104,8 @@ FAQS: list[dict] = [
      "a": "The word means 'set in motion' (pra + ārabdha). Translators render it as destiny because the begun portion cannot be recalled, and Jyotiṣa teaching equates it with fate. The classical image is the arrow already shot rather than a decree written in advance.",
      "tags": ["terminology"], "concepts": ["prarabdha"], "sources": ["shankara-bsb", "wikipedia-karma-hinduism"], "confidence": "high"},
 ]
+
+
+from karma_extra3 import EXTRA_FAQS  # noqa: E402
+
+FAQS.extend(EXTRA_FAQS)

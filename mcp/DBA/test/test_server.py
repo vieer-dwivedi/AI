@@ -10,7 +10,7 @@ def check(n, c, d=""):
 
 B = dict(birth="1990-05-15T10:30", timezone="Asia/Kolkata")
 tools = {t.name for t in asyncio.run(s.mcp.list_tools())}
-check("29 tools registered", tools == {"dba_year_convention_table", "dba_get_ladder", "dba_get_boundaries", "dba_find_periods",
+check("32 tools registered", tools == {"dba_year_convention_table", "dba_get_ladder", "dba_get_boundaries", "dba_find_periods",
                                       "dba_resolution_report", "dba_ayanamsa_shift_table", "dba_rahu_ketu",
                                       "dba_validation_register", "dba_backtest", "dba_stack_report", "dba_chance_baseline",
                                       "dba_window_bands", "dba_intersect_windows", "dba_stability_report",
@@ -18,7 +18,8 @@ check("29 tools registered", tools == {"dba_year_convention_table", "dba_get_lad
                                       "dba_applicability_audit", "dba_multi_system_matrix", "dba_list_event_rules",
                                       "dba_explain_rule", "dba_find_event_windows", "dba_rectify_dasha",
                                       "dba_blind_recovery_test", "dba_sandhi_windows", "dba_node_agents", "dba_yoga_activation", "dba_sade_sati_overlay",
-                                      "dba_double_transit"}, tools)
+                                      "dba_double_transit", "dba_ashtakavarga", "dba_transit_windows",
+                                      "dba_running_lord_gochara"}, tools)
 
 def call(name, **kw):
     return asyncio.run(s.mcp.call_tool(name, kw))
@@ -341,6 +342,74 @@ for bad in ({"reference": "sun"}, {"houses": [1, 1]}, {"houses": [13]}, {"refere
         call("dba_double_transit", **B, **bad); check("double transit rejects %s" % bad, False)
     except Exception:
         check("double transit rejects %s" % bad, True)
+
+
+# ---- Ashtakavarga tool
+avs = {v: data(call("dba_ashtakavarga", **B, **GN, variant=v, transit_at="2026-12-01T12:00")) for v in ("standard", "pvr_rao")}
+a = avs["standard"]
+check("ashtakavarga: totals Sun 48 ... Saturn 39, SAV 337, flags all true",
+      all(a["totals_match_table"].values()) and a["sarvashtakavarga"]["total"] == 337
+      and [a["bhinnashtakavarga"][p]["total"] for p in ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn")] == [48, 49, 39, 54, 56, 52, 39])
+check("ashtakavarga: SAV in each sign equals the sum of the seven BAVs in it",
+      all(a["sarvashtakavarga"]["by_sign"][sg] == sum(a["bhinnashtakavarga"][p]["by_sign"][sg] for p in a["bhinnashtakavarga"]) for sg in a["sarvashtakavarga"]["by_sign"]))
+check("ashtakavarga: the lagna sign agrees with the yoga tool's lagna",
+      a["lagna"]["sign"] == data(call("dba_yoga_activation", **B, **GN))["lagna"]["sign"])
+check("ashtakavarga: variants differ only where the tables differ (Moon and Venus rows), the other five planets are identical",
+      all(avs["standard"]["bhinnashtakavarga"][p] == avs["pvr_rao"]["bhinnashtakavarga"][p] for p in ("Sun", "Mars", "Mercury", "Jupiter", "Saturn"))
+     )
+tr = a["transit"]["planets"]
+check("ashtakavarga transit: each planet's gochara bindus equal its BAV / the SAV in the sign it occupies on the date",
+      all(tr[p]["own_bav_bindus"] == a["bhinnashtakavarga"][p]["by_sign"][tr[p]["sign"]] and tr[p]["sav_bindus"] == a["sarvashtakavarga"]["by_sign"][tr[p]["sign"]] for p in tr))
+pr = data(call("dba_ashtakavarga", **B, **GN, include_prastara=True))["prastara"]
+check("ashtakavarga prastara: rows sum to the BAV, eight contributors",
+      all(len(pr[p]) == 8 for p in pr) and all([sum(pr["Sun"][w][sg] for w in pr["Sun"]) for sg in pr["Sun"]["Sun"]] == list(a["bhinnashtakavarga"]["Sun"]["by_sign"].values()) for _ in [0]))
+try:
+    call("dba_ashtakavarga", **B, **GN, variant="bphs"); check("ashtakavarga rejects an unknown variant", False)
+except Exception:
+    check("ashtakavarga rejects an unknown variant", True)
+ssa = data(call("dba_sade_sati_overlay", **B, **GN))
+check("sade sati with a lagna: each phase reports Saturn's own bindus and the SAV of its sign (0..8 and 0..56)",
+      set(ssa["ashtakavarga"]["phases"]) == set(ssa["phases"]) and all(0 <= v["saturn_bav_bindus"] <= 8 and 0 <= v["sav_bindus"] <= 56 for v in ssa["ashtakavarga"]["phases"].values()))
+
+
+# ---- transit windows for Rahu / Ketu / Saturn and the running-lord gochara
+tw = data(call("dba_transit_windows", **B, planet="Saturn", houses=[12, 1, 2], reference="moon", start="2015-01-01T00:00", end="2035-01-01T00:00"))
+ss_ = data(call("dba_sade_sati_overlay", **B, start="2015-01-01T00:00", end="2035-01-01T00:00"))
+check("transit windows: Saturn in the 12th, 1st and 2nd from the Moon reproduces the Sade Sati union exactly",
+      tw["union"]["windows"] == ss_["sade_sati_union"]["windows"] and tw["union"]["coverage"] == ss_["sade_sati_union"]["coverage"])
+rw = data(call("dba_transit_windows", **B, planet="Rahu", signs=["Aries", "Libra"], start="2000-01-01T00:00", end="2040-01-01T00:00"))
+check("transit windows: the mean Rahu spends about 18.6 years per circuit, so 2 of 12 signs over 40 years is about a sixth of the time",
+      0.12 < rw["union"]["coverage"] < 0.22 and rw["planet"] == "Rahu", rw["union"]["coverage"])
+kw = data(call("dba_transit_windows", **B, planet="Ketu", signs=["Libra"], start="2000-01-01T00:00", end="2040-01-01T00:00"))
+rw1 = data(call("dba_transit_windows", **B, planet="Rahu", signs=["Aries"], start="2000-01-01T00:00", end="2040-01-01T00:00"))
+check("transit windows: Ketu is always opposite Rahu, so Ketu in Libra = Rahu in Aries window for window",
+      [(w["start"]["utc"], w["end"]["utc"]) for w in kw["union"]["windows"]] == [(w["start"]["utc"], w["end"]["utc"]) for w in rw1["union"]["windows"]])
+for bad in ({"planet": "Mars", "houses": [1]}, {"planet": "Saturn"}, {"planet": "Saturn", "houses": [1], "signs": ["Aries"]},
+            {"planet": "Saturn", "houses": [13]}, {"planet": "Saturn", "signs": ["Ariez"]}, {"planet": "Saturn", "houses": [1], "reference": "lagna"}):
+    try:
+        call("dba_transit_windows", **B, **bad); check("transit windows reject %s" % bad, False)
+    except Exception:
+        check("transit windows reject %s" % bad, True)
+tl = data(call("dba_transit_windows", **B, **GN, planet="Jupiter", houses=[1, 7], reference="lagna", dasha_rule={"lords_by_level": [["Jupiter"]], "mode": "all"}))
+o = tl["dasha_overlay"]
+check("transit windows x dasha rule (lagna reference): baseline = product of coverages",
+      abs(o["expected_by_chance"] - o["transit_coverage"] * o["dasha_coverage"]) < 1e-9)
+gg = data(call("dba_running_lord_gochara", **B, **GN, at="2026-12-01T12:00"))
+lords_ = gg["running_lords"]
+ladder_lords = {p["path"][-1] for p in gg["timing"]["ladder"]}
+check("gochara: one entry per running lord, houses are 1..12, the Saturn row agrees with the transit-window tool's sign",
+      set(lords_) == ladder_lords and all(1 <= r["transit"]["house_from_natal_moon"] <= 12 and 1 <= r["natal"]["house_from_lagna"] <= 12 for r in lords_.values())
+      and set(gg["slow_planets"]) == {"Saturn", "Jupiter", "Rahu", "Ketu"})
+sat = gg["slow_planets"]["Saturn"]
+tws = data(call("dba_transit_windows", **B, planet="Saturn", signs=[sat["transit"]["sign"]], start="2026-11-01T00:00", end="2027-01-01T00:00"))
+check("gochara: Saturn's transit sign on 1 Dec 2026 is a window of that sign that contains the date",
+      any(w["start"]["utc"] <= gg["at"]["utc"] <= w["end"]["utc"] for w in tws["union"]["windows"]), (sat["transit"]["sign"], gg["at"]))
+avt = data(call("dba_ashtakavarga", **B, **GN, transit_at="2026-12-01T12:00"))
+check("gochara: bindus in the transit sign equal the ashtakavarga tool's transit rows",
+      all(gg["slow_planets"][p]["bindus_in_transit_sign"]["own_bav"] == avt["transit"]["planets"][p]["own_bav_bindus"] for p in ("Saturn", "Jupiter"))
+      and all("bindus_in_transit_sign" not in gg["slow_planets"][p] for p in ("Rahu", "Ketu")))
+check("gochara: the retrograde flag of the node is true (the mean node always moves backward)",
+      gg["slow_planets"]["Rahu"]["transit"]["retrograde"] and gg["slow_planets"]["Ketu"]["transit"]["retrograde"])
 
 print("ALL PASSED" if not F else "FAILED %d" % len(F))
 sys.exit(1 if F else 0)

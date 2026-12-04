@@ -32,7 +32,7 @@ def _date_to_jd(d: date) -> float:
 
 
 def activation_targets(ch: c.Chart, ul: int, lordship: str, nav: Optional[c.Chart] = None, dk: Optional[str] = None,
-                       override: Optional[dict[str, str]] = None) -> dict[str, list[str]]:
+                       override: Optional[dict[str, str]] = None, a7: Optional[int] = None) -> dict[str, list[str]]:
     """Map sign index (as str) -> list of reasons it matters for marriage timing."""
     ov = lambda s: (override or {}).get(c.SIGNS_EN[s]) or (override or {}).get(c.SIGNS_SA[s])  # noqa: E731
     out: dict[int, list[str]] = {}
@@ -54,8 +54,12 @@ def activation_targets(ch: c.Chart, ul: int, lordship: str, nav: Optional[c.Char
     add(h7, "7th house from lagna")
     l7 = c.resolve_lord(ch, h7, lordship, ov(h7))["lord"]
     add(ch.sign_of(l7), f"sign of the 7th lord ({l7})")
+    if a7 is not None:
+        add(a7, "Darapada (A7) - K.N. Rao connection point")
     if dk:
-        add(ch.sign_of(dk), f"Darakaraka's sign ({dk})")
+        add(ch.sign_of(dk), f"Darakaraka's sign ({dk}) - K.N. Rao: Saturn and Jupiter aspecting the DK")
+        if nav is not None:
+            add(nav.sign_of(dk), f"Darakaraka in Navamsa (DKN) of {dk} - K.N. Rao connection point")
     if nav is not None:
         n7 = c.sign_at(nav.lagna, 7)
         ln7 = c.resolve_lord(nav, n7, lordship)["lord"]
@@ -105,14 +109,14 @@ def _activates(planet_sign: int, target: int) -> Optional[str]:
 
 def transit_windows(ch: c.Chart, ul: int, lordship: str, start: date, end: date, ayanamsa: str = "LAHIRI", node: str = "mean",
                     nav: Optional[c.Chart] = None, dk: Optional[str] = None, override: Optional[dict[str, str]] = None,
-                    max_rows: int = 60) -> dict[str, Any]:
+                    max_rows: int = 60, a7: Optional[int] = None) -> dict[str, Any]:
     if end <= start:
         raise c.UpapadaError("end must be after start")
     if (end - start).days > 366 * 40:
         raise c.UpapadaError("Date range too long (max 40 years).")
     jd0, jd1 = _date_to_jd(start), _date_to_jd(end)
-    targets = activation_targets(ch, ul, lordship, nav, dk, override)
-    primary_reasons = ("Upapada Lagna (UL)", "2nd from UL", "7th house from lagna", "sign of the 7th lord", "7th from UL")
+    targets = activation_targets(ch, ul, lordship, nav, dk, override, a7)
+    primary_reasons = ("Upapada Lagna (UL)", "2nd from UL", "7th house from lagna", "sign of the 7th lord", "7th from UL", "Darapada", "Darakaraka")
 
     def is_primary(reasons: list[str]) -> bool:
         return any(r.startswith(pr) for r in reasons for pr in primary_reasons)
@@ -147,12 +151,14 @@ def transit_windows(ch: c.Chart, ul: int, lordship: str, start: date, end: date,
             sh = [h for h in hits(ss) if h["primary"]]
             if not sh:
                 continue
+            dk_both = any("Darakaraka" in r for h in jh for r in h["reasons"]) and any("Darakaraka" in r for h in sh for r in h["reasons"])
             double.append({
                 "from": _jd_to_date(lo), "to": _jd_to_date(hi), "days": round(hi - lo, 1),
+                "rao_dk_rule": dk_both,
                 "jupiter_in": c.SIGNS_EN[js], "saturn_in": c.SIGNS_EN[ss],
                 "jupiter_activates": [f"{h['how']} {h['target_sign']} ({'; '.join(h['reasons'][:2])})" for h in jh],
                 "saturn_activates": [f"{h['how']} {h['target_sign']} ({'; '.join(h['reasons'][:2])})" for h in sh],
-                "score": len({h['target_sign'] for h in jh}) + len({h['target_sign'] for h in sh}),
+                "score": len({h['target_sign'] for h in jh}) + len({h['target_sign'] for h in sh}) + (2 if dk_both else 0),
             })
     double.sort(key=lambda d: (-d["score"], d["from"]))
     return {
@@ -162,7 +168,8 @@ def transit_windows(ch: c.Chart, ul: int, lordship: str, start: date, end: date,
         "saturn_timeline": rows["Saturn"][:max_rows],
         "double_transit_windows": sorted(double[:max_rows], key=lambda d: d["from"]),
         "method_note": ("Jupiter/Saturn (sidereal) occupy or Jaimini-rasi-aspect the listed signs. A 'double transit' window needs BOTH planets activating a primary "
-                        "target (UL, 2nd from UL, 7th from UL, 7th house, 7th lord's sign). These are candidate windows only: combine with the running "
+                        "target (UL, 2nd/7th from UL, 7th house, 7th lord's sign, Darapada, Darakaraka sign or its Navamsa sign); windows where both also activate the "
+                        "Darakaraka carry rao_dk_rule=true (K.N. Rao's Saturn+Jupiter-on-DK rule) and score higher. These are candidate windows only: combine with the running "
                         "Chara/Narayana dasa (see the dasha MCP) and Vimshottari before concluding. Dates are UTC calendar dates."),
     }
 

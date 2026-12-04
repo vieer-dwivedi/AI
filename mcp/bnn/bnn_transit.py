@@ -55,6 +55,9 @@ def ctx_for(chart: Chart) -> Ctx:
 
 
 def birth_jd(chart: Chart) -> float:
+    if chart.source != "birth" or "jd_ut" not in chart.meta:
+        raise ValueError("real transit dates need birth data (date, time, time zone). For a manual chart use bnn_progression, "
+                         "which gives the chart-only Nadi age estimate.")
     return chart.meta["jd_ut"]
 
 
@@ -278,6 +281,77 @@ def progressed_sign(chart: Chart, planet: str, age: float, assume_degree: float 
         return s0
     j = 1 + int((age - rem) // yps)
     return (s0 + d * j) % 12
+
+
+# ------------------------------------------------------------------------------------------ retrograde episodes (S15)
+RETRO_PLANETS = ["Mercury", "Venus", "Mars", "Jupiter", "Saturn"]
+RETRO_STEP = {"Mercury": 1.0, "Venus": 2.0, "Mars": 2.0, "Jupiter": 5.0, "Saturn": 5.0}
+
+
+def _station(ctx: Ctx, planet: str, lo: float, hi: float) -> float:
+    """Time at which the speed changes sign between lo and hi (bisection)."""
+    s_lo = ctx.lon_speed(planet, lo)[1] < 0
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        if (ctx.lon_speed(planet, mid)[1] < 0) == s_lo:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
+def retro_episodes(ctx: Ctx, planet: str, jd0: float, jd1: float) -> list[dict]:
+    """Retrograde stretches of `planet` between jd0 and jd1: station dates, longitudes, signs, and the arc covered (backward)."""
+    if planet not in RETRO_PLANETS:
+        raise ValueError("planet must be one of %s (Rahu and Ketu are always retrograde; Sun and Moon never)" % RETRO_PLANETS)
+    step = RETRO_STEP[planet]
+    eps = []
+    t = jd0
+    lon, sp = ctx.lon_speed(planet, t)
+    cur = None
+    if sp < 0:
+        cur = {"start": jd0, "start_lon": lon, "began_before_range": True}
+    prev_retro = sp < 0
+    while t < jd1:
+        t2 = min(t + step, jd1)
+        lon2, sp2 = ctx.lon_speed(planet, t2)
+        r2 = sp2 < 0
+        if r2 != prev_retro:
+            st = _station(ctx, planet, t, t2)
+            slon = ctx.lon(planet, st)
+            if r2:
+                cur = {"start": st, "start_lon": slon, "began_before_range": False}
+            elif cur is not None:
+                cur.update({"end": st, "end_lon": slon, "ended_after_range": False})
+                eps.append(cur)
+                cur = None
+        prev_retro, t = r2, t2
+    if cur is not None:
+        cur.update({"end": jd1, "end_lon": ctx.lon(planet, jd1), "ended_after_range": True})
+        eps.append(cur)
+    for e in eps:
+        e["arc_deg"] = (e["start_lon"] - e["end_lon"]) % 360.0
+        e["start_sign"], e["end_sign"] = A.sign_of(e["start_lon"]), A.sign_of(e["end_lon"])
+        e["kind"] = "within one sign" if e["start_sign"] == e["end_sign"] else "crosses back into the previous sign"
+    return eps
+
+
+# ------------------------------------------------------------------------------------------ macro / micro progression (S15)
+def macro_micro(chart: Chart, planet: str, age: float) -> dict:
+    """S15 progression: the macro sign advances every cycle (Jupiter 12 y, Saturn 30 y, Rahu/Ketu 18 y backward); the micro sign restarts from the
+    macro sign and advances one sign per 1 / 2.5 / 1.5 years."""
+    if planet not in D.MACRO_MICRO:
+        raise ValueError("macro_micro progression exists for Jupiter, Saturn, Rahu, Ketu")
+    cyc, step = D.MACRO_MICRO[planet]
+    d = -1 if planet in D.NODES else 1
+    s0 = chart.sign(planet)
+    mi = int(age // cyc)
+    within = age - mi * cyc
+    ni = int(within // step)
+    macro = (s0 + d * mi) % 12
+    micro = (macro + d * ni) % 12
+    return {"macro_sign": macro, "micro_sign": micro, "macro_cycle_number": mi + 1, "years_into_cycle": round(within, 3),
+            "degrees_per_year": round(D.DEGREES_PER_YEAR[planet], 4)}
 
 
 # ------------------------------------------------------------------------------------------ Bhrigu Bindu

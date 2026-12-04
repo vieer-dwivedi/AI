@@ -20,7 +20,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from kp_core import KPError
-from kp_tables import SIGNS, kp_lords
+from kp_tables import kp_lords
 
 CUSP_FOR_CHILD = {1: 5, 2: 7, 3: 9}
 MALE = {"Sun", "Mars", "Jupiter"}

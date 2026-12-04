@@ -47,7 +47,7 @@ def collect_rule_ids(x, acc):
     return acc
 
 tools = {t.name: t for t in asyncio.run(S.mcp.list_tools())}
-check("tool count is 39", len(tools) == 39, len(tools))
+check("tool count is 41", len(tools) == 41, len(tools))
 check("every tool has a description", all((t.description or "").strip() for t in tools.values()))
 check("tool names are prefixed bnn_", all(n.startswith("bnn_") for n in tools))
 reg = {r[0]: r for r in D.RULES}
@@ -155,6 +155,34 @@ check("bnn_event_windows bad event errors", fails("bnn_event_windows", {"chart":
 check("bnn_event_windows bad max errors", fails("bnn_event_windows", {"chart": BIRTH, "event": "marriage", "max_windows": 0}, "max_windows"))
 ok("bnn_progression manual", {"chart": RAO_DEG, "ages": [7, 19, 31]}, lambda r: len(r["progression"]) == 3 and r["progression"][2]["progressed"][0]["sign"])
 check("bnn_progression bad ages errors", fails("bnn_progression", {"chart": RAO1, "ages": []}, "ages"))
+
+
+# ---- round 4 tools and options
+ok("bnn_retrograde_episodes Jupiter", {"chart": BIRTH, "planet": "Jupiter", "start": "2024-01-01", "end": "2026-06-01"}, lambda r: r["count"] == 2 and r["episodes"][0]["kind"] == "within one sign" and r["tier"] == "C")
+ok("bnn_retrograde_episodes default range", {"chart": BIRTH, "planet": "saturn"}, lambda r: r["count"] >= 50 and "natal_planets_inside_the_retro_arc" in r["episodes"][0])
+check("bnn_retrograde_episodes refuses Rahu", fails("bnn_retrograde_episodes", {"chart": BIRTH, "planet": "Rahu"}, "always retrograde"))
+check("bnn_retrograde_episodes refuses manual charts", fails("bnn_retrograde_episodes", {"chart": RAO1}, "birth data"))
+ok("bnn_exchange_triggers (chart without an exchange)", {"chart": BIRTH, "from_age": 0, "to_age": 40}, lambda r: r["has_exchange"] is False and r["exchanges"] == [] and r["tier"] == "C")
+check("bnn_exchange_triggers refuses manual charts", fails("bnn_exchange_triggers", {"chart": RAO1}, "birth data"))
+ok("bnn_progression macro_micro", {"chart": RAO_DEG, "ages": [0.5, 12.5, 13.5], "planets": ["Jupiter"], "method": "macro_micro"}, lambda r: r["method_name"] == "macro_micro" and r["progression"][2]["progressed"][0]["micro_sign"] == "Pisces" and r["progression"][1]["progressed"][0]["macro_sign"] == "Aquarius")
+ok("bnn_progression default stays mean_motion", {"chart": RAO_DEG, "ages": [5]}, lambda r: r["method_name"] == "mean_motion")
+check("bnn_progression bad method errors", fails("bnn_progression", {"chart": RAO1, "ages": [5], "method": "zzz"}, "method"))
+ok("bnn_planet_relations node_aspects option", {"chart": RAO1, "planet": "Rahu", "node_aspects": "no_seventh_for_nodes"}, lambda r: all(x["weight"] == 0 for x in r["relations"] if x["position_from"] == 7) and r["options_used"]["node_aspects"] == "no_seventh_for_nodes")
+check("bnn_planet_relations bad node_aspects errors", fails("bnn_planet_relations", {"chart": RAO1, "node_aspects": "x"}, "node_aspects"))
+ok("bnn_planet_relations kumar_directional profile", {"chart": RAO1, "planet": "Jupiter", "weights": "kumar_directional"}, lambda r: r["options_used"]["weights"] == "kumar_directional")
+ok("bnn_read_planet node_aspects", {"chart": RAO1, "planet": "Ketu", "node_aspects": "no_seventh_for_nodes"}, lambda r: r["options_used"]["node_aspects"] == "no_seventh_for_nodes")
+ok("bnn_conjunction_themes node_aspects", {"chart": RAO1, "node_aspects": "no_seventh_for_nodes"}, lambda r: r["options_used"]["node_aspects"] == "no_seventh_for_nodes")
+ok("bnn_parivartana manual: before/after + nakshatra skipped", {"chart": RAO1}, lambda r: r["exchanges"][0]["dignity_after_swap"]["Mercury"] == "exalted" and "skipped" in r["nakshatra_exchanges"])
+ok("bnn_parivartana birth: nakshatra exchange found", {"chart": BIRTH}, lambda r: r["nakshatra_exchanges"][0]["planets"] == ["Mercury", "Venus"])
+ok("bnn_build_chart has combust, stationary, sign gender", {"chart": BIRTH}, lambda r: all("sign_gender" in x for x in r["planets"]) and any("combust" in x for x in r["planets"]) and any("stationary" in x for x in r["planets"]))
+ok("bnn_karakatwas S15 relation", {"relation": "second_wife"}, lambda r: r["karakas"][0]["planet"] == "Mercury" and r["karakas"][0]["source"] == "S15")
+ok("bnn_relationship_hierarchy lists kumar profile note", {}, lambda r: len(r["positions"]) == 12)
+
+for _tool, _args in (("bnn_transit_contacts", {"chart": RAO1}), ("bnn_slow_rounds", {"chart": RAO1}), ("bnn_double_transit", {"chart": RAO1, "natal_planet": "Saturn"}),
+                     ("bnn_event_windows", {"chart": RAO1, "event": "marriage"}), ("bnn_bandhana", {"chart": RAO1, "planet": "Venus", "from_age": 1, "to_age": 5})):
+    if _tool == "bnn_bandhana":
+        continue  # bandhana has a natal part that works for manual charts
+    check("%s on a manual chart gives the clear 'needs birth data' error" % _tool, fails(_tool, _args, "birth data"))
 
 # ---- cross-cutting
 unknown = seen_rules - set(reg)

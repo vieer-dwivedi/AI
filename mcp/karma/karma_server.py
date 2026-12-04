@@ -180,6 +180,12 @@ def get_thinkers(name: str | None = None) -> dict:
 
 
 @mcp.tool()
+def get_reading_list(kind: str | None = None) -> dict:
+    """Curated further reading: scholarship and translations, primary texts with online copies, and online studies used while building this server. kind: scholarship | primary | online."""
+    return kb.get_reading_list(kind)
+
+
+@mcp.tool()
 def study_path(level: str | None = None) -> dict:
     """A guided curriculum of tool calls. level: beginner | intermediate | advanced | practitioner (omit to list)."""
     return kb.study_path(level)

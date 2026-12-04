@@ -8,6 +8,7 @@ from typing import Any, Optional
 import up_analysis as AN
 import up_astro as A
 import up_core as c
+import up_dasa as D
 import up_knowledge as K
 import up_tables as T
 import up_timing as TM
@@ -97,7 +98,8 @@ def _ul_dk(state: A.ChartState, ch: c.Chart) -> tuple[int, str]:
 def marriage_activation_signs(state: A.ChartState) -> dict[str, Any]:
     ch = _chart(state)
     ul, dk = _ul_dk(state, ch)
-    t = TM.activation_targets(ch, ul, state.lordship, c.navamsa_chart(ch), dk, state.colord_override)
+    a7 = c.bhava_pada(ch, 7, state.lordship, state.exceptions, _ov(state, c.sign_at(ch.lagna, 7)))["pada_index"]
+    t = TM.activation_targets(ch, ul, state.lordship, c.navamsa_chart(ch), dk, state.colord_override, a7)
     return {**_header(state, ch), "upapada": c.sgd(ul), "darakaraka": dk,
             "activation_signs": {c.SIGNS_EN[int(k)]: v for k, v in t.items()},
             "use": "Match these against the running Chara/Narayana dasa sign (Dasha MCP) and against Jupiter/Saturn transits (upapada_timing)."}
@@ -111,7 +113,8 @@ def upapada_timing(state: A.ChartState, start: date, end: date, max_rows: int = 
         ch = _chart(state)
         ay, nd = state.ayanamsa, state.node
     ul, dk = _ul_dk(state, ch)
-    res = TM.transit_windows(ch, ul, state.lordship, start, end, ay, nd, c.navamsa_chart(ch), dk, state.colord_override, max_rows)
+    a7 = c.bhava_pada(ch, 7, state.lordship, state.exceptions, _ov(state, c.sign_at(ch.lagna, 7)))["pada_index"]
+    res = TM.transit_windows(ch, ul, state.lordship, start, end, ay, nd, c.navamsa_chart(ch), dk, state.colord_override, max_rows, a7)
     return {**_header(state, ch), "upapada": c.sgd(ul), **res}
 
 
@@ -279,3 +282,27 @@ def alternate_upapadas(state: A.ChartState) -> dict[str, Any]:
                       "exception": r["exception_applied"], "upapada": r["pada"]["name"], "house_from_lagna": r["pada_house_from_lagna"]}
     return {**_header(state, ch), "upapadas": out,
             "note": "The lagna-based UL is the classical one. Chandra/Surya versions are extensions used by some practitioners (PyJHora/Jagannatha Hora list the Chandra and Surya arudhas)."}
+
+
+def chara_dasha(state: A.ChartState, exaltation_adjustment: bool = True, cycles: int = 2, with_antardashas: bool = True) -> dict[str, Any]:
+    """Jaimini Chara dasa (K.N. Rao convention). Dates need birth data; a manual chart gets offsets in years from birth only."""
+    ch = _chart(state)
+    birth = None if state.is_manual else state.utc_datetime()
+    res = D.chara_dasha(ch, birth, state.lordship, state.colord_override, exaltation_adjustment, cycles, with_antardashas)
+    return {**_header(state, ch), **res}
+
+
+def chara_marriage_windows(state: A.ChartState, start: date, end: date, min_antardasha_score: int = 2, exaltation_adjustment: bool = True,
+                           cycles: int = 2, max_rows: int = 40) -> dict[str, Any]:
+    """Chara antardashas in [start, end] connected to the K.N. Rao marriage points (DK, DKN, A7, UL, 7th lord, 7th from navamsa lagna)."""
+    if state.is_manual:
+        raise UpapadaError("chara_marriage_windows needs birth data (dates), not a manual chart. Use chara_dasha for offsets.")
+    from datetime import datetime, timezone as _tz
+    ch = _chart(state)
+    ul = c.bhava_pada(ch, 12, state.lordship, state.exceptions, _ov(state, c.sign_at(ch.lagna, 12)))["pada_index"]
+    a7 = c.bhava_pada(ch, 7, state.lordship, state.exceptions, _ov(state, c.sign_at(ch.lagna, 7)))["pada_index"]
+    dk = next(k for k in c.chara_karakas(ch, state.karaka_scheme) if k["karaka"] == "Darakaraka")["planet"]
+    res = D.marriage_windows(ch, ul, a7, dk, state.utc_datetime(), datetime(start.year, start.month, start.day, tzinfo=_tz.utc),
+                             datetime(end.year, end.month, end.day, tzinfo=_tz.utc), state.lordship, state.colord_override, exaltation_adjustment,
+                             cycles, min_antardasha_score, max_rows)
+    return {**_header(state, ch), "upapada": c.sgd(ul), "darapada": c.sgd(a7), "darakaraka": dk, **res}

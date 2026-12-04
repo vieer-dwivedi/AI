@@ -157,10 +157,10 @@ def get_arudha_yogas(state: BirthState) -> dict[str, Any]:
 
 
 @tool
-def get_arudha_ashtakavarga(state: BirthState) -> dict[str, Any]:
+def get_arudha_ashtakavarga(state: BirthState, shodhana: bool = False, rasimana: str = "pvr") -> dict[str, Any]:
     """Ashtakavarga (standard BPHS tables) read against the arudhas: Bhinna points of the seven planets, Sarva points per sign, and the bindus in the lagna and in each pada sign
-    (A1-A12), plus Sarva points of the houses counted from Lagna and from AL. Rath uses these with Narayana Dasa."""
-    return engine.get_arudha_ashtakavarga(state)
+    (A1-A12), plus Sarva points of the houses counted from Lagna and from AL. Rath uses these with Narayana Dasa. `shodhana=true` adds trikona and ekadhipatya reductions with rasi/graha/sodhya pindas (`rasimana` 'pvr' or 'alternate')."""
+    return engine.get_arudha_ashtakavarga(state, shodhana, rasimana)
 
 
 @tool

@@ -26,7 +26,7 @@ SOURCES: list[dict] = [
      "note": "Source of the word kriyamāṇa (3.27), of jñānāgni burning all karmas (4.37), the five factors incl. daiva (18.14), and surrender (18.66). All nine verses used here were machine-compared against an open Gītā text dataset (gita/gita on GitHub) and matched apart from sandhi/spelling.",
      "url": "https://www.wisdomlib.org/hinduism/book/shrimad-bhagavad-gita/d/doc419893.html"},
     {"id": "mahabharata", "title": "Mahābhārata", "kind": "smriti", "tradition": "Itihāsa",
-     "date": "composed over c. 400 BCE–400 CE", "refs": ["Ādi Parva (Māṇḍavya)", "Vana Parva (Sāvitrī)"],
+     "date": "composed over c. 400 BCE–400 CE", "refs": ["Ādi Parva (Māṇḍavya)", "Vana Parva (Sāvitrī)", "Anuśāsana Parva 6 (daiva and puruṣakāra)"],
      "note": "Narrative illustrations (Māṇḍavya, Sāvitrī, Yudhiṣṭhira's dice). Section numbers differ by edition; verify before quoting."},
     {"id": "ramayana", "title": "Vālmīki Rāmāyaṇa", "kind": "smriti", "tradition": "Itihāsa",
      "date": "c. 5th c. BCE–3rd c. CE (approx.)", "refs": ["Ayodhyā-kāṇḍa 63–64"],
@@ -42,11 +42,11 @@ SOURCES: list[dict] = [
      "date": "c. 2nd c. BCE–3rd c. CE (approx.)", "refs": ["4.172", "12"],
      "note": "Delayed ripening of adharma; ch. 12 classifies karma by body/speech/mind and its births."},
     {"id": "yoga-vasistha", "title": "Yoga Vāsiṣṭha", "kind": "smriti", "tradition": "Advaita / Kashmir recension",
-     "date": "c. 10th–14th c. CE (approx.)", "refs": ["Book II (Mumukṣu-vyavahāra), discourses on pauruṣa vs daiva"],
+     "date": "c. 10th–14th c. CE (approx.)", "refs": ["II.6.1", "II.9.2", "Book II (Mumukṣu-vyavahāra) discourses on pauruṣa vs daiva"],
      "note": "Champions self-effort (puruṣakāra) and treats 'daiva' as past effort. Sarga numbers vary by edition."},
     # ---------- Sūtra / Bhāṣya ----------
     {"id": "brahma-sutra", "title": "Brahma Sūtras (Bādarāyaṇa)", "kind": "scripture", "tradition": "Vedanta",
-     "date": "c. 200 BCE–200 CE (approx.)", "refs": ["3.2.38–41", "4.1.13–19"],
+     "date": "c. 200 BCE–200 CE (approx.)", "refs": ["2.1.34–36", "3.2.38–41", "4.1.13–19"],
      "note": "4.1.13–19 is the locus classicus on which karmas knowledge destroys (anārabdha) and which must be exhausted (ārabdha).",
      "url": "https://www.wisdomlib.org/hinduism/book/brahma-sutras/d/doc78350.html"},
     {"id": "shankara-bsb", "title": "Śaṅkara, Brahmasūtra-bhāṣya", "kind": "commentary", "tradition": "Advaita",
@@ -159,4 +159,7 @@ SOURCES: list[dict] = [
      "note": "Reported (via B.V. Raman) as holding that sañcita can be exhausted by heaven/hell sojourns while prārabdha must be borne in this life — secondhand in this build."},
 ]
 
+from karma_extra1 import EXTRA_SOURCES  # noqa: E402
+
+SOURCES.extend(EXTRA_SOURCES)
 SOURCE_BY_ID = {s["id"]: s for s in SOURCES}

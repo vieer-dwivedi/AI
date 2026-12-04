@@ -23,7 +23,9 @@ from karma_util import BM25Index, best_snippet, flatten, normalize, tokenize
 SERVER_VERSION = "1.0.0"
 KIND_WEIGHT = {"concept": 1.15, "faq": 1.1, "debate": 1.05, "text": 1.0, "story": 1.0, "analogy": 1.0, "school": 0.95,
                "practice": 0.95, "situation": 0.95, "jyotisha": 1.0, "thinker": 0.8, "source": 0.65, "glossary": 0.6}
-CONCEPTS = CONCEPTS_1 + CONCEPTS_2
+from karma_extra2 import EXTRA_CONCEPTS  # noqa: E402
+
+CONCEPTS = CONCEPTS_1 + CONCEPTS_2 + EXTRA_CONCEPTS
 KINDS = ["concept", "text", "faq", "story", "analogy", "school", "debate", "practice", "situation", "jyotisha", "glossary", "thinker", "source"]
 
 SCRIPTURE_NOTE = (
@@ -157,7 +159,7 @@ class KarmaKB:
             "how_to_use": [
                 "Start with get_concept('sanchita' | 'prarabdha' | 'kriyamana' | 'agami') and compare_karma_types().",
                 "Ask free-form questions with answer_question(); look across everything with search_knowledge().",
-                "Check the sources: get_scripture(), get_sources(), verification_report().",
+                "Check the sources: get_scripture(), get_sources(), get_reading_list(), verification_report().",
                 "See how traditions differ: list_schools(), compare_schools(), list_debates().",
                 "Apply: get_practices(), apply_framework(situation), get_jyotisha_framework().",
                 "Follow a curriculum with study_path(level).",
@@ -538,6 +540,25 @@ class KarmaKB:
                 return p
         return {"error": f"Unknown level '{level}'.", "levels": [p["level"] for p in STUDY_PATHS]}
 
+    def get_reading_list(self, kind: str | None = None) -> dict:
+        """Curated further reading: scholarship, translations and the online pages used in this build."""
+        books = [s for s in SOURCES if s["tradition"] in ("scholarship", "translation")]
+        online = [s for s in SOURCES if s.get("url") and s["kind"] in ("modern", "reference", "teacher")]
+        primary = [s for s in SOURCES if s["kind"] in ("scripture", "commentary", "treatise") and s.get("url")]
+        groups = {
+            "scholarship_and_translations": [{"id": s["id"], "title": s["title"], "note": s["note"], "opened_in_build": bool(s.get("url"))} for s in books],
+            "primary_texts_with_online_copies": [{"id": s["id"], "title": s["title"], "url": s["url"]} for s in primary],
+            "online_discussions_and_studies": [{"id": s["id"], "title": s["title"], "url": s["url"]} for s in online],
+        }
+        if kind:
+            k = _slug(kind)
+            groups = {n: v for n, v in groups.items() if k in _slug(n)}
+            if not groups:
+                return {"error": f"Unknown group '{kind}'.", "groups": ["scholarship", "primary", "online"]}
+        return {"groups": groups,
+                "advice": "For Śaṅkara's own account start with the Brahma-sūtra-bhāṣya passages 4.1.13–19, 3.2.38–41 and 2.1.34–36, then the Tattvabodha, then Pañcadaśī 7. "
+                          "Items with opened_in_build=false are listed from standard bibliography knowledge and were not opened; check publication details before citing."}
+
     def verification_report(self) -> dict:
         by_ver = Counter(t["verification"] for t in TEXTS)
         weak_concepts = [c["id"] for c in CONCEPTS if c["confidence"].startswith(("low", "medium-low", "medium"))]
@@ -555,6 +576,9 @@ class KarmaKB:
                 "Dṛḍha/adṛḍha and sañcita↔D60 mappings are modern Jyotiṣa pedagogy without a verified classical source.",
                 "Anubhūti-prakāśa intensity classes are reported from a secondary survey.",
                 "Section numbers for Mahābhārata and Purāṇic narratives vary by edition.",
+                "Books in the reading list (Doniger, Bronkhorst, Obeyesekere, Neufeldt, Gambhirananda, Medhananda) were not opened; details are from standard bibliographic knowledge or a publisher page.",
+                "Śaiva Siddhānta, Mādhva and Sikh entries rest on secondary summaries or recalled doctrine; the primary texts were not read.",
+                "Four short passages remain 'recalled_standard' (see recalled_standard_passages).",
             ],
             "advice": "Treat verified_online items as checked against an online page; verify all others in an edition before citing.",
         }

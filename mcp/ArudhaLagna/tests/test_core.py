@@ -321,6 +321,32 @@ class AlYogas(unittest.TestCase):
             self.assertIn(v["reading"], ("benefic-leaning", "malefic-leaning", "balanced"))
 
 
+class SutraRules(unittest.TestCase):
+    def test_js14_known_cases(self):
+        # Saturn and Rahu in the 2nd from UL -> sutra 1.4.12 holds; a benefic aspect is reported as cancelling
+        ch = chart("Aries", Saturn="Taurus", Rahu="Taurus", Jupiter="Virgo")  # Ketu in Scorpio
+        res = {r["sutra"]: r for r in Y.upapada_js14(ch, 0, {"mode": "classical"}, C.SUN)}
+        self.assertTrue(res["1.4.12"]["holds"])
+        self.assertTrue(res["1.4.2"]["holds"])
+        self.assertTrue(res["1.4.7"]["holds"] is False)
+        ch2 = chart("Aries", Moon="Gemini")  # UL Aries -> 2nd from it is Taurus; Gemini case needs UL in Aquarius
+        res2 = {r["sutra"]: r for r in Y.upapada_js14(ch2, 10, {"mode": "classical"}, None)}
+        self.assertTrue(res2["1.4.7"]["holds"] is False)   # 2nd from Aquarius is Pisces
+        res3 = {r["sutra"]: r for r in Y.upapada_js14(ch2, 0, {"mode": "classical"}, None)}
+        self.assertFalse(res3["1.4.7"]["holds"])           # 2nd from Aries is Taurus
+        res4 = {r["sutra"]: r for r in Y.upapada_js14(ch2, 1, {"mode": "classical"}, None)}
+        self.assertTrue(res4["1.4.7"]["holds"])            # 2nd from Taurus is Gemini
+
+    def test_karakamsa_readings(self):
+        d1 = chart("Aries", Jupiter="Leo")
+        d9 = C.chart_from_signs("Aries", {"Sun": "Leo", "Moon": "Aries", "Mars": "Aries", "Mercury": "Aries", "Jupiter": "Leo", "Venus": "Aries", "Saturn": "Aries", "Rahu": "Aries"})
+        out = Y.karakamsa_readings(d1, d9, C.SUN, C.parse_sign("Leo"))
+        by = {r["sutra"]: r for r in out}
+        self.assertTrue(by["1.2.14-22"]["holds"])
+        self.assertIn("Jupiter", by["1.2.14-22"]["detail"]["planets"])
+        self.assertTrue(by["1.2.72-79"]["holds"])
+
+
 class Ashtaka(unittest.TestCase):
     def test_standard_totals_for_any_chart(self):
         rnd = random.Random(9)

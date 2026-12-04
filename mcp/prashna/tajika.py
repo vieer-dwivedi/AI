@@ -21,7 +21,8 @@ def tajika_aspect(sign_a: int, sign_b: int) -> dict[str, Any]:
     4/10, opposition 7); none for 2/12 and 6/8 (no aspect between planets so placed)."""
     n = D.count_from(sign_a, sign_b)
     if n == 1:
-        return {"type": "conjunction", "kind": "conjunction", "count": n}
+        return {"type": "conjunction", "kind": "conjunction", "count": n,
+                "strength": "full strength (Neelakantha calls the 1st/7th 'secretly hostile'; many Tajika writers treat the conjunction as neutral)"}
     if n in (3, 11):
         return {"type": "sextile", "kind": "friendly", "count": n, "strength": "friendly (mitra)"}
     if n in (5, 9):
@@ -67,7 +68,8 @@ def pair(ch: A.Chart, p: str, q: str, rule: str = "half_sum") -> dict[str, Any]:
     out["difference"] = round(diff, 3)
     if 0 <= diff <= orb:
         out["status"] = "ithasala"
-        out["subtype"] = "poorna (within 1 degree: ripe/complete)" if diff < 1.0 else "vartamana (present, in orb)"
+        out["subtype"] = ("poorna (complete: within about one arc-minute; Prasna Tantra)" if diff <= 1.0 / 60.0
+                          else "vartamana (present, in orb)")
         out["degrees_to_perfect"] = round(diff, 3)
     elif orb < diff <= orb + 1.0:
         out["status"] = "ithasala"
@@ -226,11 +228,15 @@ def sixteen_yogas(ch: A.Chart, lagnesha: str, karyesha: str, rule: str = "half_s
     moon_links = [m["planet"] for m in mr["applying"]]
     moon_with_LK = [p for p in (L, K) if p != "Moon" and p in moon_links]
     moon_other = [p for p in moon_links if p not in (L, K)]
+    mdig = ch.p("Moon").dignity.get("state")
+    kam_class = ("exalted (superior)" if mdig in ("exalted", "own", "moolatrikona") else
+                 "debilitated (inferior)" if mdig == "debilitated" else "mediocre")
     out.append(_y("Kamboola", ith and bool(moon_with_LK) or (L == "Moon" or K == "Moon") and ith,
                   f"Ithasala L-K together with the Moon applying to {moon_with_LK}" if moon_with_LK else
                   "needs Ithasala between lagnesha and karyesha, and the Moon in Ithasala with either of them",
                   "the best yoga: the matter is accomplished with ease and good fortune; stronger if the Moon is "
-                  "well placed (own/exalted/kendra)", 3.0, moon_with=moon_with_LK))
+                  "well placed (own/exalted/kendra). Prasna Tantra names three grades by the Moon: exalted, mediocre, debilitated",
+                  3.0, moon_with=moon_with_LK, kamboola_class=kam_class))
     gk = ith and not moon_with_LK and bool(moon_other) and "Moon" not in (L, K)
     out.append(_y("Gairikamboola", gk,
                   f"Ithasala L-K; the Moon applies to {moon_other} but not to lagnesha/karyesha" if gk else
